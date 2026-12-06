@@ -83,6 +83,7 @@ import 'package:juanderquest_app/features/ar_experience/core/ar_hunt.dart';
 import 'package:juanderquest_app/features/ar_experience/core/heading_fusion.dart';
 import 'package:juanderquest_app/features/ar_experience/screens/ar_diagnostics_screen.dart';
 import 'package:juanderquest_app/features/ar_experience/screens/ar_quest_screen.dart';
+import 'package:juanderquest_app/features/ar_experience/screens/arcade_screen.dart';
 import 'package:juanderquest_app/features/ar_experience/widgets/ar_overlay.dart';
 import 'package:juanderquest_app/features/quests/screens/qr_scan_screen.dart';
 import 'package:juanderquest_app/features/auth/screens/forgot_password_screen.dart';
@@ -1087,6 +1088,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('WK'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final size in [const Size(320, 568), const Size(568, 320)]) {
+      testWidgets(
+          'ArcadeScreen does not overflow at ${size.width}x${size.height} 2x text',
+          (tester) async {
+        await testScreenOverflow(tester, const ArcadeScreen(), size, 2.0);
       });
     }
 
@@ -2363,6 +2372,76 @@ void main() {
         const Size(568, 320),
         2.0,
       );
+    });
+
+    testWidgets(
+        'CulturalQuizPlayScreen revealed answer & streak do not overflow at 2.0x',
+        (tester) async {
+      final now = DateTime.now();
+      final session = (
+        attempt: CulturalQuizAttemptModel(
+          id: 'att-rev',
+          quizId: 'quiz-rev',
+          versionId: 'v-1',
+          userId: 'u-1',
+          rewardScopeId: 's-1',
+          status: 'in_progress',
+          totalQuestions: 1,
+          xpAwarded: 0,
+          startedAt: now,
+          expiresAt: now.add(const Duration(minutes: 10)),
+        ),
+        questions: const [
+          CulturalQuizQuestionModel(
+            id: 'q-rev',
+            versionId: 'v-1',
+            ordinal: 1,
+            questionType: 'multiple_choice',
+            questionText: 'Which town hosts the Hundred Islands National Park?',
+            explanation:
+                'Alaminos City is home to the Hundred Islands National Park.',
+            options: [
+              CulturalQuizOptionModel(
+                  id: 'r-1', questionId: 'q-rev', optionText: 'Alaminos'),
+              CulturalQuizOptionModel(
+                  id: 'r-2', questionId: 'q-rev', optionText: 'Lingayen'),
+            ],
+          ),
+        ],
+      );
+
+      for (final size in [const Size(320, 568), const Size(568, 320)]) {
+        await testScreenOverflow(
+          tester,
+          ProviderScope(
+            overrides: [
+              culturalQuizControllerProvider
+                  .overrideWith((_) => _OverflowRevealQuizController()),
+            ],
+            child: CulturalQuizPlayScreen(quizId: 'quiz-rev', session: session),
+          ),
+          size,
+          2.0,
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('quiz_option_r-1')),
+        );
+        await tester.pumpAndSettle();
+        final optFinder = find.byKey(const ValueKey('quiz_option_r-1'));
+        await tester.tapAt(tester.getCenter(optFinder));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('quiz_reveal_banner')),
+        );
+        expect(find.byKey(const ValueKey('quiz_reveal_banner')), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('quiz_streak_chip')),
+          -100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.byKey(const ValueKey('quiz_streak_chip')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('AboutScreen does not overflow in small landscape',
@@ -3973,6 +4052,31 @@ class _FixedQuizRadarNotifier extends QuizRadarNotifier {
 }
 
 /// Plan 95: a long-named merchant with an unfinished checklist.
+class _OverflowRevealQuizController extends CulturalQuizController {
+  _OverflowRevealQuizController() : super(ApiClient(enableRetries: false));
+
+  @override
+  Future<({
+    bool correct,
+    String? correctOptionId,
+    List<String>? correctOptionIds,
+    String? explanation,
+  })> recordQuestionAnswer({
+    required String attemptId,
+    required String questionId,
+    String? selectedOptionId,
+    List<String>? orderedOptionIds,
+    bool? skipped,
+  }) async =>
+      const (
+        correct: true,
+        correctOptionId: 'r-1',
+        correctOptionIds: null,
+        explanation:
+            'Alaminos City is home to the Hundred Islands National Park.',
+      );
+}
+
 class _OverflowMerchantApi extends MerchantApi {
   _OverflowMerchantApi() : super(ApiClient(enableRetries: false));
 

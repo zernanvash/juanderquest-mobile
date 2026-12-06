@@ -5,10 +5,15 @@ sealed class Celebration {
 }
 
 class QuestComplete extends Celebration {
-  const QuestComplete({required this.questTitle, required this.reward});
+  const QuestComplete({
+    required this.questTitle,
+    required this.reward,
+    this.pending = false,
+  });
 
   final String questTitle;
   final int reward; // mJDQ
+  final bool pending;
 }
 
 class LevelUp extends Celebration {

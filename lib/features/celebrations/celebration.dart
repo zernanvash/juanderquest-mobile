@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/audio/game_audio.dart';
 import '../../core/pixel/generated/pixel_palette.g.dart';
 import '../../core/pixel/pixel_box.dart';
 import '../../core/pixel/pixel_grid.dart';
@@ -53,13 +54,29 @@ class _CelebrationPageState extends State<CelebrationPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (PixelScope.of(context).haptics) {
+        HapticFeedback.heavyImpact();
+      }
+      if (GameAudio.instance.buttonSounds.value) {
+        switch (widget.celebration) {
+          case LevelUp():
+            GameAudio.instance.playSfx('level_up');
+          case QuestComplete():
+            GameAudio.instance.playSfx('quest_complete');
+          case StampEarned():
+            break;
+        }
+      }
       _announceForScreenReader();
     });
   }
 
   void _announceForScreenReader() {
     final message = switch (widget.celebration) {
-      QuestComplete qc => 'Quest complete. ${qc.reward} mJDQ.',
+      QuestComplete qc => qc.pending
+          ? 'Quest done! Your points arrive after a reviewer checks your photo.'
+          : 'Quest complete. ${qc.reward} mJDQ.',
       LevelUp lu => 'Level up. Level ${lu.toLevel}.',
       StampEarned se => 'New stamp. ${se.stampName}.',
     };
@@ -85,7 +102,7 @@ class _CelebrationPageState extends State<CelebrationPage>
 
   void _triggerHaptic(BuildContext context) {
     if (PixelScope.of(context).haptics) {
-      HapticFeedback.selectionClick();
+      HapticFeedback.mediumImpact();
     }
   }
 
@@ -103,9 +120,15 @@ class _CelebrationPageState extends State<CelebrationPage>
           font: PixelType.headerFont,
           questTitle: c.questTitle,
           reward: c.reward,
+          pending: c.pending,
           fontScale: settings.fontScale(),
           reducedMotion: reducedMotion,
           onHaptic: () => _triggerHaptic(context),
+          onBurst: () {
+            if (GameAudio.instance.buttonSounds.value) {
+              GameAudio.instance.playSfx('coin');
+            }
+          },
         );
       case LevelUp():
         return LevelUpGame(
@@ -144,8 +167,8 @@ class _CelebrationPageState extends State<CelebrationPage>
 
     final (buttonLabel, buttonStyle, buttonTextColor) =
         switch (widget.celebration) {
-      QuestComplete() => (
-          'Claim reward',
+      QuestComplete qc => (
+          qc.pending ? 'Continue' : 'Claim reward',
           PixelBoxStyle.gold,
           PixelPalette.ink,
         ),

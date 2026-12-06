@@ -16,6 +16,7 @@ import '../features/ar_experience/screens/ar_diagnostics_screen.dart';
 import '../features/auth/screens/forgot_password_screen.dart';
 import '../features/spots/screens/interests_screen.dart';
 import '../features/ar_experience/screens/ar_quest_screen.dart';
+import '../features/ar_experience/screens/arcade_screen.dart';
 import '../features/submissions/screens/submission_history_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../features/profile/screens/badges_screen.dart';
@@ -229,6 +230,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/almanac',
                 builder: (context, state) => const AlmanacScreen(),
+              ),
+              GoRoute(
+                path: '/arcade',
+                builder: (context, state) => const ArcadeScreen(),
               ),
               GoRoute(
                 path: '/quests',

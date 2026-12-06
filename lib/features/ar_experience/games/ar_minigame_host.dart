@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/audio/game_audio.dart';
+import '../../../core/pixel/pixel_grid.dart';
 import '../core/geo_anchor.dart';
 import '../core/world_ar.dart';
 import 'ar_minigame.dart';
@@ -96,6 +98,7 @@ class _ArMiniGameHostState extends State<ArMiniGameHost> with SingleTickerProvid
   bool _placePending = false;
   bool _pressed = false;
   bool _wasOver = false;
+  int _lastHits = 0;
   String? _callout;
   Timer? _calloutTimer;
   GamePose? _pose;
@@ -147,11 +150,18 @@ class _ArMiniGameHostState extends State<ArMiniGameHost> with SingleTickerProvid
         if (mounted) setState(() => _callout = null);
       });
     }
-    switch (_game.takeHaptic()) {
+    final haptic = _game.takeHaptic();
+    final hapticsOn = PixelScope.maybeOf(context)?.haptics ?? true;
+    switch (haptic) {
       case ArHaptic.heavy:
-        HapticFeedback.heavyImpact();
+        if (hapticsOn) HapticFeedback.heavyImpact();
       case ArHaptic.light:
-        HapticFeedback.lightImpact();
+        if (hapticsOn) HapticFeedback.lightImpact();
+        if (!_game.over &&
+            _game.hits == _lastHits &&
+            GameAudio.instance.buttonSounds.value) {
+          GameAudio.instance.playSfx('ar_miss', vary: true);
+        }
       case ArHaptic.none:
         break;
     }
@@ -164,10 +174,26 @@ class _ArMiniGameHostState extends State<ArMiniGameHost> with SingleTickerProvid
       _placePending = false;
       _placing = false;
       _game.place(_now, _pose);
+      _lastHits = _game.hits;
+      if (GameAudio.instance.buttonSounds.value) {
+        GameAudio.instance.playSfx('ar_countdown');
+      }
     }
     _game.update(_now, _pose);
+    final hitsNow = _game.hits;
+    if (hitsNow > _lastHits) {
+      _lastHits = hitsNow;
+      if (GameAudio.instance.buttonSounds.value) {
+        GameAudio.instance.playSfx('ar_hit', vary: true);
+      }
+    }
     _flush();
-    if (_game.over && !_wasOver) widget.onOver?.call(_game);
+    if (_game.over && !_wasOver) {
+      if (GameAudio.instance.buttonSounds.value) {
+        GameAudio.instance.playSfx(_game.passed ? 'ar_win' : 'ar_lose');
+      }
+      widget.onOver?.call(_game);
+    }
     _wasOver = _game.over;
     setState(() {});
   }
@@ -210,6 +236,7 @@ class _ArMiniGameHostState extends State<ArMiniGameHost> with SingleTickerProvid
     _placePending = false;
     _placing = false;
     _game.unplace();
+    _lastHits = 0;
     _flush();
     await _world?.clearAnchor();
     setState(() {});
@@ -221,6 +248,7 @@ class _ArMiniGameHostState extends State<ArMiniGameHost> with SingleTickerProvid
       return;
     }
     _game.restart(_now, _pose);
+    _lastHits = _game.hits;
     _flush();
     setState(() {});
   }

@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/open_route.dart';
+import '../../../core/audio/game_audio.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_ink.dart';
@@ -401,6 +402,9 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
         },
       );
       if (res.data['success'] == true) {
+        if (GameAudio.instance.buttonSounds.value) {
+          GameAudio.instance.playSfx('checkin');
+        }
         await _loadProgress();
         if (mounted) {
           showPixelToast(context, 'Location verified successfully!');
@@ -465,6 +469,9 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
                   },
                 );
                 if (res.data['success'] == true) {
+                  if (GameAudio.instance.buttonSounds.value) {
+                    GameAudio.instance.playSfx('checkin');
+                  }
                   if (ctx.mounted) Navigator.pop(ctx);
                   await _loadProgress();
                   if (mounted) {
@@ -754,6 +761,14 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
                                         data: formData,
                                       );
                                   if (res.data['success'] == true) {
+                                    final stepData = res.data['data'];
+                                    final isPendingReview = stepData is Map &&
+                                        stepData['status'] == 'pending_review';
+                                    if (isPendingReview &&
+                                        GameAudio
+                                            .instance.buttonSounds.value) {
+                                      GameAudio.instance.playSfx('stamp');
+                                    }
                                     if (ctx.mounted) Navigator.pop(ctx);
                                     await _loadProgress();
                                     if (mounted) {
@@ -804,11 +819,16 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
         final points = data is Map && data['awarded_points'] is num
             ? (data['awarded_points'] as num).toInt()
             : 0;
-        // Celebrate only a paid reward; a quest sent to review gets just the dialog.
-        if (awarded && mounted) {
+        // Celebrate paid rewards immediately, and celebrate pending-review
+        // quests without showing an unpaid +N reward.
+        if (mounted) {
           await showCelebration(
             context,
-            QuestComplete(questTitle: widget.quest.title, reward: points),
+            QuestComplete(
+              questTitle: widget.quest.title,
+              reward: points,
+              pending: !awarded,
+            ),
           );
         }
         if (!mounted) return;
