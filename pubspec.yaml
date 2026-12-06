@@ -39,6 +39,8 @@ dependencies:
   flutter_tts: ^4.0.0
   share_plus: ^11.0.0
   web_socket_channel: ^3.0.3
+  # Plan 128.3: crash reporting (on only when the build passes --dart-define=SENTRY_DSN).
+  sentry_flutter: ^10.7.0
 
 
 dev_dependencies:

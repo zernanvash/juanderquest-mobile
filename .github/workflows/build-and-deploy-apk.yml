@@ -119,6 +119,8 @@ jobs:
           REOWN_PROJECT_ID: ${{ vars.REOWN_PROJECT_ID }}
           # Esri satellite imagery (owner 2026-10-30). Empty secret = no Satellite switch.
           ARCGIS_KEY: ${{ secrets.ARCGIS_KEY }}
+          # Plan 128.3: Sentry crash reporting. Empty secret = Sentry off.
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: >-
           flutter build apk --release
           --build-name="${{ steps.release.outputs.version_name }}"
@@ -127,6 +129,7 @@ jobs:
           --dart-define=API_BASE_URL=${{ vars.API_BASE_URL || 'https://api.juanderquest.app/api/v1' }}
           --dart-define=REOWN_PROJECT_ID=$REOWN_PROJECT_ID
           --dart-define=ARCGIS_KEY=$ARCGIS_KEY
+          --dart-define=SENTRY_DSN=$SENTRY_DSN
       - name: Create release assets and manifest
         env:
           CHANGELOG_INPUT: ${{ inputs.changelog }}
