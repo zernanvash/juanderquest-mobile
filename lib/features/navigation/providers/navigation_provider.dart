@@ -891,9 +891,6 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
     _lastRerouteTime = null;
     _lastPolylineTrimTime = null;
     _spokenCues.clear();
-    if (GameAudio.instance.buttonSounds.value) {
-      GameAudio.instance.playSfx('go');
-    }
     unawaited(_voiceGuide?.stop());
     state = state.copyWith(
       isAdventureActive: false,
