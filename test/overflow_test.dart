@@ -2374,6 +2374,61 @@ void main() {
       );
     });
 
+    testWidgets(
+        'CulturalQuizPlayScreen revealed answer & streak do not overflow at 2.0x',
+        (tester) async {
+      final now = DateTime.now();
+      final session = (
+        attempt: CulturalQuizAttemptModel(
+          id: 'att-rev',
+          quizId: 'quiz-rev',
+          versionId: 'v-1',
+          userId: 'u-1',
+          rewardScopeId: 's-1',
+          status: 'in_progress',
+          totalQuestions: 1,
+          xpAwarded: 0,
+          startedAt: now,
+          expiresAt: now.add(const Duration(minutes: 10)),
+        ),
+        questions: const [
+          CulturalQuizQuestionModel(
+            id: 'q-rev',
+            versionId: 'v-1',
+            ordinal: 1,
+            questionType: 'multiple_choice',
+            questionText: 'Which town hosts the Hundred Islands National Park?',
+            explanation:
+                'Alaminos City is home to the Hundred Islands National Park.',
+            options: [
+              CulturalQuizOptionModel(
+                  id: 'r-1', questionId: 'q-rev', optionText: 'Alaminos'),
+              CulturalQuizOptionModel(
+                  id: 'r-2', questionId: 'q-rev', optionText: 'Lingayen'),
+            ],
+          ),
+        ],
+      );
+
+      for (final size in [const Size(320, 568), const Size(568, 320)]) {
+        await testScreenOverflow(
+          tester,
+          CulturalQuizPlayScreen(quizId: 'quiz-rev', session: session),
+          size,
+          2.0,
+          overrides: [
+            culturalQuizControllerProvider
+                .overrideWith((_) => _OverflowRevealQuizController()),
+          ],
+        );
+        await tester.tap(find.byKey(const ValueKey('quiz_option_r-1')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('quiz_reveal_banner')), findsOneWidget);
+        expect(find.byKey(const ValueKey('quiz_streak_chip')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('AboutScreen does not overflow in small landscape',
         (tester) async {
       await testScreenOverflow(
@@ -3982,6 +4037,31 @@ class _FixedQuizRadarNotifier extends QuizRadarNotifier {
 }
 
 /// Plan 95: a long-named merchant with an unfinished checklist.
+class _OverflowRevealQuizController extends CulturalQuizController {
+  _OverflowRevealQuizController() : super(ApiClient(enableRetries: false));
+
+  @override
+  Future<({
+    bool correct,
+    String? correctOptionId,
+    List<String>? correctOptionIds,
+    String? explanation,
+  })> recordQuestionAnswer({
+    required String attemptId,
+    required String questionId,
+    String? selectedOptionId,
+    List<String>? orderedOptionIds,
+    bool? skipped,
+  }) async =>
+      const (
+        correct: true,
+        correctOptionId: 'r-1',
+        correctOptionIds: null,
+        explanation:
+            'Alaminos City is home to the Hundred Islands National Park.',
+      );
+}
+
 class _OverflowMerchantApi extends MerchantApi {
   _OverflowMerchantApi() : super(ApiClient(enableRetries: false));
 

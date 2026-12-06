@@ -48,7 +48,7 @@ class PixelSettings {
     this.haptics = true,
     this.textSize = PixelTextSize.followPhone,
     this.language = AppLanguage.english,
-    this.music = true,
+    this.music = false,
     this.sounds = true,
     this.reduceMotion = false,
     this.darkMode = false,
