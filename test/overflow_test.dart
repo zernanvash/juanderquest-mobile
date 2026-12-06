@@ -2426,12 +2426,19 @@ void main() {
         await tester.ensureVisible(
           find.byKey(const ValueKey('quiz_option_r-1')),
         );
-        await tester.tap(find.byKey(const ValueKey('quiz_option_r-1')));
+        await tester.pumpAndSettle();
+        final optFinder = find.byKey(const ValueKey('quiz_option_r-1'));
+        await tester.tapAt(tester.getCenter(optFinder));
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const ValueKey('quiz_reveal_banner')),
         );
         expect(find.byKey(const ValueKey('quiz_reveal_banner')), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('quiz_streak_chip')),
+          -100,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.byKey(const ValueKey('quiz_streak_chip')), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
