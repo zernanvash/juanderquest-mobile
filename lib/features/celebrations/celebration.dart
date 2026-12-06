@@ -74,7 +74,9 @@ class _CelebrationPageState extends State<CelebrationPage>
 
   void _announceForScreenReader() {
     final message = switch (widget.celebration) {
-      QuestComplete qc => 'Quest complete. ${qc.reward} mJDQ.',
+      QuestComplete qc => qc.pending
+          ? 'Quest done! Your points arrive after a reviewer checks your photo.'
+          : 'Quest complete. ${qc.reward} mJDQ.',
       LevelUp lu => 'Level up. Level ${lu.toLevel}.',
       StampEarned se => 'New stamp. ${se.stampName}.',
     };
@@ -118,6 +120,7 @@ class _CelebrationPageState extends State<CelebrationPage>
           font: PixelType.headerFont,
           questTitle: c.questTitle,
           reward: c.reward,
+          pending: c.pending,
           fontScale: settings.fontScale(),
           reducedMotion: reducedMotion,
           onHaptic: () => _triggerHaptic(context),
@@ -164,8 +167,8 @@ class _CelebrationPageState extends State<CelebrationPage>
 
     final (buttonLabel, buttonStyle, buttonTextColor) =
         switch (widget.celebration) {
-      QuestComplete() => (
-          'Claim reward',
+      QuestComplete qc => (
+          qc.pending ? 'Continue' : 'Claim reward',
           PixelBoxStyle.gold,
           PixelPalette.ink,
         ),

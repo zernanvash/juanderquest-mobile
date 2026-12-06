@@ -20,6 +20,7 @@ class QuestCompleteGame extends FlameGame {
     required this.questTitle,
     required this.reward,
     required this.fontScale,
+    this.pending = false,
     this.reducedMotion = false,
     this.onHaptic,
     this.onBurst,
@@ -30,6 +31,7 @@ class QuestCompleteGame extends FlameGame {
   final String questTitle;
   final int reward;
   final double fontScale;
+  final bool pending;
   final bool reducedMotion;
   final VoidCallback? onHaptic;
   final VoidCallback? onBurst;
@@ -45,6 +47,9 @@ class QuestCompleteGame extends FlameGame {
   late final RewardCounterStepper _rewardStepper;
 
   static const _fullTitle = 'QUEST COMPLETE!';
+  static const _pendingTitle = 'QUEST DONE!';
+  static const _pendingNote =
+      'Your points arrive after\na reviewer checks your photo.';
   double _t = 0;
   double _typewriterAccumulator = 0;
   double _counterAccumulator = 0;
@@ -74,8 +79,12 @@ class QuestCompleteGame extends FlameGame {
 
   @override
   Future<void> onLoad() async {
-    _titleStepper = TypewriterStepper(_fullTitle);
-    _rewardStepper = RewardCounterStepper(targetReward: reward, stepSize: 5);
+    final titleText = pending ? _pendingTitle : _fullTitle;
+    _titleStepper = TypewriterStepper(titleText);
+    _rewardStepper = RewardCounterStepper(
+      targetReward: pending ? 0 : reward,
+      stepSize: 5,
+    );
 
     add(StarsComponent(unit));
 
@@ -94,7 +103,7 @@ class QuestCompleteGame extends FlameGame {
     _coins = _CoinBurstComponent(unit);
 
     _title = TextComponent(
-      text: reducedMotion ? _fullTitle : '',
+      text: reducedMotion ? titleText : '',
       anchor: Anchor.center,
       textRenderer: _textPaint(20, PixelPalette.sun),
     );
@@ -114,9 +123,13 @@ class QuestCompleteGame extends FlameGame {
     );
 
     _counter = TextComponent(
-      text: reducedMotion ? '+$reward' : '',
+      text: pending ? _pendingNote : (reducedMotion ? '+$reward' : ''),
       anchor: Anchor.center,
-      textRenderer: _textPaint(18, PixelPalette.white),
+      textRenderer: _textPaint(
+        pending ? 11 : 18,
+        pending ? PixelPalette.paperDim : PixelPalette.white,
+        fontWeight: pending ? FontWeight.w400 : FontWeight.w700,
+      ),
     );
 
     _counterCoin = _CounterCoinComponent(unit, reducedMotion: reducedMotion);
@@ -126,7 +139,14 @@ class QuestCompleteGame extends FlameGame {
       _rewardStepper.complete();
     }
 
-    addAll([_chest, _coins, _title, _questCaption, _counter, _counterCoin]);
+    addAll([
+      _chest,
+      _coins,
+      _title,
+      _questCaption,
+      _counter,
+      if (!pending) _counterCoin,
+    ]);
     _layout(size);
   }
 
@@ -152,7 +172,10 @@ class QuestCompleteGame extends FlameGame {
       _title.position = Vector2(s.x / 2, s.y * 0.15);
       _questCaption.position = Vector2(s.x / 2, s.y * 0.22);
       _chest.position = Vector2(s.x / 2, s.y * 0.44);
-      _counter.position = Vector2(s.x / 2 - unit * 4, s.y * 0.64);
+      _counter.position = Vector2(
+        pending ? s.x / 2 : s.x / 2 - unit * 4,
+        s.y * 0.64,
+      );
       _counterCoin.position = Vector2(
         _counter.position.x + _counter.size.x / 2 + unit * 6,
         _counter.position.y,
@@ -178,7 +201,7 @@ class QuestCompleteGame extends FlameGame {
     }
 
     // Reward counter: starts once chest opens (t >= 0.9s), steps every 0.08s
-    if (_t >= 0.9 && !_rewardStepper.isComplete) {
+    if (!pending && _t >= 0.9 && !_rewardStepper.isComplete) {
       _counterCoin.spinning = true;
       _counterAccumulator += dt;
       while (_counterAccumulator >= 0.08) {
