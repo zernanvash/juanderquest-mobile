@@ -84,8 +84,11 @@ class _MainShellState extends ConsumerState<MainShell> {
     final onMainPage = MainShell.showsHotbar(widget.location);
     final coordinatorActive =
         ref.watch(tutorialCoordinatorProvider).activePage != null;
-    final showTips =
-        tips.showing && currentIndex == 0 && onMainPage && !_menuOpen && !coordinatorActive;
+    final showTips = tips.showing &&
+        currentIndex == 0 &&
+        onMainPage &&
+        !_menuOpen &&
+        !coordinatorActive;
 
     return PopScope(
       canPop: false,
@@ -206,8 +209,8 @@ class _MainShellState extends ConsumerState<MainShell> {
                         label: tr(context, en: 'Shop', tl: 'Tindahan'),
                         icon: DesignerArt.navShop,
                       ),
-                      const PixelHotbarItem(
-                        label: 'Profile',
+                      PixelHotbarItem(
+                        label: tr(context, en: 'Profile', tl: 'Profil'),
                         icon: DesignerArt.navProfile,
                       ),
                     ],

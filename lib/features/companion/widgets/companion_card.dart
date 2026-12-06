@@ -34,8 +34,8 @@ class CompanionCard extends ConsumerWidget {
               margin: const EdgeInsets.fromLTRB(
                   AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
               decoration: const BoxDecoration(
+                // Plan 126e: square corners, like the PixelPanel on top.
                 color: AppColors.surfaceContainerHigh,
-                borderRadius: AppSpacing.roundedLg,
               ),
               alignment: Alignment.centerLeft,
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -46,8 +46,8 @@ class CompanionCard extends ConsumerWidget {
               margin: const EdgeInsets.fromLTRB(
                   AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
               decoration: const BoxDecoration(
+                // Plan 126e: square corners, like the PixelPanel on top.
                 color: AppColors.surfaceContainerHigh,
-                borderRadius: AppSpacing.roundedLg,
               ),
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'generated/pixel_palette.g.dart';
+import 'pixel_ink.dart';
 import 'pixel_box.dart';
 import 'pixel_grid.dart';
 import 'pixel_text.dart';
@@ -139,7 +140,7 @@ class _PixelTextFieldState extends State<PixelTextField> {
           decoration: InputDecoration.collapsed(
             hintText: widget.hint,
             hintStyle:
-                _inputStyle(PixelType.body(context, color: PixelPalette.stone)),
+                _inputStyle(PixelType.body(context, color: PixelInk.muted)),
           ),
         );
         return Column(

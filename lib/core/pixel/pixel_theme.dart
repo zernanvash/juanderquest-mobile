@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'generated/pixel_palette.g.dart';
+import 'pixel_ink.dart';
 
 abstract final class PixelFonts {
   /// Glyphs Silkscreen does not have (→ ◀ ▶ ▼ ♥ ♡ ⚑ ₱ …) come from
@@ -222,7 +223,7 @@ abstract final class PixelTheme {
           borderRadius: BorderRadius.zero,
           borderSide: BorderSide(color: PixelPalette.alert, width: 1),
         ),
-        hintStyle: _text(16, color: PixelPalette.stone),
+        hintStyle: _text(16, color: PixelInk.muted),
         labelStyle: _text(16, color: PixelPalette.slate),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(

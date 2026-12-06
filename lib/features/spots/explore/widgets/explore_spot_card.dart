@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/pixel/generated/designer_art.g.dart';
 import '../../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../../core/pixel/pixel_ink.dart';
 import '../../../../core/pixel/pixel_box.dart';
 import '../../../../core/pixel/pixel_controls.dart';
 import '../../../../core/pixel/pixel_grid.dart';
 import '../../../../core/pixel/pixel_text_3d.dart';
 import '../../../../core/pixel/pixel_text.dart';
 import '../../models/spot_model.dart';
-import '../../theater/theater_backdrop.dart';
 import '../../widgets/spot_like_heart.dart';
 import '../explore_art.dart';
 import '../recommendation_reason.dart';
@@ -25,7 +25,6 @@ class ExploreSpotCard extends StatelessWidget {
     required this.isSaved,
     required this.onTapCard,
     required this.onToggleLike,
-    this.onDoubleTapLike,
     required this.onToggleSave,
     required this.onPlayQuest,
     this.badges = const [],
@@ -41,8 +40,6 @@ class ExploreSpotCard extends StatelessWidget {
   final VoidCallback onTapCard;
   final VoidCallback onToggleLike;
 
-  /// Plan 93b WP-13: double-tapping the photo likes the spot.
-  final VoidCallback? onDoubleTapLike;
   final VoidCallback onToggleSave;
   final VoidCallback? onPlayQuest;
 
@@ -116,7 +113,7 @@ class ExploreSpotCard extends StatelessWidget {
                           '${spot.municipality.toUpperCase()} · ${categoryLabel(spot.category).toUpperCase()}',
                           style: PixelType.small(
                             context,
-                            color: PixelPalette.stone,
+                            color: PixelInk.muted,
                           ),
                         ),
                         if (recommendationReason != null)
@@ -153,23 +150,19 @@ class ExploreSpotCard extends StatelessWidget {
               SizedBox(height: grid.px(2)),
 
               // Photo (takes no space when there is none or it fails)
-              TheaterDoubleTapHearts(
-                onDoubleTapLike: onDoubleTapLike,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    pixelTick(context);
-                    onTapCard();
-                  },
-                  // A double-tap handler makes a single tap wait briefly, so the
-                  // first tap of a double-tap does not open the spot.
-                  onDoubleTap: onDoubleTapLike == null ? null : () {},
-                  child: CollapsibleSpotPhoto(
-                    url: spot.imageUrl,
-                    aspectRatio: 16 / 10,
-                    gapBelow: grid.px(1),
-                    cacheWidth: cacheWidth > 0 ? cacheWidth : null,
-                  ),
+              // Plan 126e: no double-tap-to-like here; a double-tap handler made
+              // every single tap wait ~300 ms before opening the spot.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  pixelTick(context);
+                  onTapCard();
+                },
+                child: CollapsibleSpotPhoto(
+                  url: spot.imageUrl,
+                  aspectRatio: 16 / 10,
+                  gapBelow: grid.px(1),
+                  cacheWidth: cacheWidth > 0 ? cacheWidth : null,
                 ),
               ),
 
@@ -192,11 +185,11 @@ class ExploreSpotCard extends StatelessWidget {
                           pixelTick(context);
                           onToggleLike();
                         },
-                        // Owner 2026-11-17: a wide, short hit area so the
-                        // row stays compact.
+                        // Owner 2026-11-17: a wide hit area; Plan 126e: 48 tall
+                        // (was 36) to meet the touch-target minimum.
                         child: ConstrainedBox(
                           constraints:
-                              const BoxConstraints(minHeight: 36, minWidth: 72),
+                              const BoxConstraints(minHeight: 48, minWidth: 72),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -238,7 +231,7 @@ class ExploreSpotCard extends StatelessWidget {
                         },
                         child: ConstrainedBox(
                           constraints:
-                              const BoxConstraints(minHeight: 36, minWidth: 72),
+                              const BoxConstraints(minHeight: 48, minWidth: 72),
                           child: Align(
                             alignment: Alignment.centerRight,
                             widthFactor: 1,

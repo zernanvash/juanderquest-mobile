@@ -23,8 +23,9 @@ abstract final class PixelType {
       height: font == plainFont ? plainHeight : 1.25,
       color: color,
       fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-      // PressStart2P sets its letters far apart; pull them together.
-      letterSpacing: font == headerFont ? -size * scale * 0.09 : 0,
+      // PressStart2P sets its letters far apart; pull them together a little
+      // (Plan 126e: -0.02 em, was -0.09 em, which squeezed long names).
+      letterSpacing: font == headerFont ? -size * scale * 0.02 : 0,
       fontFeatures: feature == null ? null : [feature],
     );
   }
@@ -42,9 +43,9 @@ abstract final class PixelType {
   /// pixel fonts' size scale.
   static const plainScale = 1.55;
 
-  /// Line height that keeps a row of plain text as tall as it was with
-  /// VT323 (1.2 scale x 1.25 height), so layouts keep their sizes.
-  static const plainHeight = 1.5 / plainScale;
+  /// Line height for plain text. Plan 126e: 1.3 (was 1.5 / plainScale =
+  /// 0.97, which cramped multi-line descriptions).
+  static const plainHeight = 1.3;
 
   static TextStyle display(BuildContext context,
           {Color color = PixelPalette.ink}) =>

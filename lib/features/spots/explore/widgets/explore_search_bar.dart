@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/pixel/generated/designer_art.g.dart';
 import '../../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../../core/pixel/pixel_ink.dart';
 import '../../../../core/pixel/pixel_box.dart';
 import '../../../../core/pixel/pixel_grid.dart';
 import '../../../../core/pixel/pixel_text.dart';
@@ -67,8 +68,7 @@ class ExploreSearchBar extends StatelessWidget {
                   filled: false,
                   contentPadding: EdgeInsets.zero,
                   hintText: 'SEARCH',
-                  hintStyle:
-                      PixelType.label(context, color: PixelPalette.stone),
+                  hintStyle: PixelType.label(context, color: PixelInk.muted),
                 ),
               ),
             ),

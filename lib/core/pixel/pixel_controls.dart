@@ -89,6 +89,7 @@ class PixelButton extends StatefulWidget {
 
 class _PixelButtonState extends State<PixelButton> {
   bool _down = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -120,19 +121,18 @@ class _PixelButtonState extends State<PixelButton> {
             PixelSprite(widget.icon!, scale: widget.iconScale),
           SizedBox(width: grid.px(2)),
         ],
+        // Plan 126e: long labels wrap to a second line instead of scaling the
+        // pixel font down to a blurry size.
         Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.center,
-            child: ShadowText(
-              widget.label,
-              style: PixelType.label(context, color: textColor).copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-              maxLines: 1,
-              softWrap: false,
-              textAlign: TextAlign.center,
+          child: ShadowText(
+            widget.label,
+            style: PixelType.label(context, color: textColor).copyWith(
+              fontWeight: FontWeight.w700,
             ),
+            maxLines: 2,
+            softWrap: true,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
           ),
         ),
       ],
@@ -142,26 +142,49 @@ class _PixelButtonState extends State<PixelButton> {
       enabled: enabled,
       label: widget.loading ? '${widget.label} loading' : widget.label,
       child: ExcludeSemantics(
-        child: GestureDetector(
-          onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-          onTapCancel: enabled ? () => setState(() => _down = false) : null,
-          onTapUp: enabled
-              ? (_) {
-                  setState(() => _down = false);
-                  pixelTick(context);
-                  widget.onPressed!();
-                }
-              : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: PixelPanel(
-              style: style,
-              padding: 2,
-              pressed: _down,
-              child: Center(
-                widthFactor: widget.expand ? null : 1,
-                heightFactor: 1,
-                child: content,
+        // Plan 126e: keyboard, switch access and D-pad can focus and press it
+        // (Enter / Space); a focus ring shows only while focused that way.
+        child: FocusableActionDetector(
+          enabled: enabled,
+          onShowFocusHighlight: (v) => setState(() => _focused = v),
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                pixelTick(context);
+                widget.onPressed!();
+                return null;
+              },
+            ),
+          },
+          child: GestureDetector(
+            onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+            onTapCancel: enabled ? () => setState(() => _down = false) : null,
+            onTapUp: enabled
+                ? (_) {
+                    setState(() => _down = false);
+                    pixelTick(context);
+                    widget.onPressed!();
+                  }
+                : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: _focused
+                      ? Border.all(color: PixelPalette.ink, width: 2)
+                      : null,
+                ),
+                child: PixelPanel(
+                  style: style,
+                  padding: 2,
+                  pressed: _down,
+                  child: Center(
+                    widthFactor: widget.expand ? null : 1,
+                    heightFactor: 1,
+                    child: content,
+                  ),
+                ),
               ),
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/app_language.dart';
 import '../../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../../core/pixel/pixel_ink.dart';
 import '../../../../core/pixel/pixel_art.dart';
 import '../../../../core/pixel/pixel_box.dart';
 import '../../../../core/pixel/pixel_controls.dart';
@@ -96,7 +97,7 @@ class QuestTravelerPreviewCard extends StatelessWidget {
           if (state.tasks.isEmpty)
             Text(
               'No tasks added yet.',
-              style: PixelType.small(context, color: PixelPalette.stone),
+              style: PixelType.small(context, color: PixelInk.muted),
             )
           else
             for (final task in state.tasks)

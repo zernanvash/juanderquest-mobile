@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../../core/pixel/pixel_ink.dart';
 import '../../../../core/pixel/pixel_box.dart';
 import '../../../../core/pixel/pixel_controls.dart';
 import '../../../../core/pixel/pixel_grid.dart';
@@ -116,7 +117,7 @@ class ExploreJuanChoiceCard extends StatelessWidget {
                 Text(
                   'Spotlight until ${choiceDate(spotlight.expiresAt, withYear: false)}',
                   key: const ValueKey('explore_choice_until'),
-                  style: PixelType.small(context, color: PixelPalette.stone),
+                  style: PixelType.small(context, color: PixelInk.muted),
                 ),
                 Semantics(
                   button: true,

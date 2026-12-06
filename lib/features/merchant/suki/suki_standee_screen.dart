@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/l10n/app_language.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -279,7 +280,7 @@ class _SukiStandeeScreenState extends ConsumerState<SukiStandeeScreen> {
             SizedBox(height: grid.px(1)),
             Text(
               'QR v${data.version}',
-              style: PixelType.small(context, color: PixelPalette.stone),
+              style: PixelType.small(context, color: PixelInk.muted),
             ),
           ],
         ),

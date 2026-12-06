@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:juanderquest_app/core/search/recent_searches.dart';
 import 'package:go_router/go_router.dart';
 import 'package:juanderquest_app/features/spots/theater/theater_backdrop.dart';
+import 'package:juanderquest_app/features/spots/explore/widgets/collapsible_spot_photo.dart';
 import 'package:juanderquest_app/features/spots/explore/widgets/explore_spot_card.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
 import 'package:juanderquest_app/core/dev/test_content.dart';
@@ -258,7 +259,7 @@ void main() {
     });
 
     testWidgets(
-        'double-tapping a card photo likes the spot and stays on Explore',
+        'tapping a card photo opens the spot (Plan 126e: no double-tap like)',
         (tester) async {
       // Plan 98: a photo that fails collapses, so serve one that keeps loading
       // (its frame stays, like a real photo's).
@@ -291,16 +292,21 @@ void main() {
       await _scrollTo(tester, find.text('Tondol Beach'));
       final photo = find.descendant(
         of: find.byType(ExploreSpotCard),
-        matching: find.byType(TheaterDoubleTapHearts),
+        matching: find.byType(CollapsibleSpotPhoto),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ExploreSpotCard),
+          matching: find.byType(TheaterDoubleTapHearts),
+        ),
+        findsNothing,
       );
       await _scrollTo(tester, photo.last);
       await tester.tap(photo.last);
-      await tester.pump(const Duration(milliseconds: 80));
-      await tester.tap(photo.last);
       await tester.pumpAndSettle();
 
-      expect(notifier.likeCalls, [true]);
-      expect(pushedRoutes.where((r) => r.startsWith('/explore/')), isEmpty);
+      expect(notifier.likeCalls, isEmpty);
+      expect(pushedRoutes.where((r) => r.startsWith('/explore/')), isNotEmpty);
       debugNetworkImageHttpClientProvider = null;
     });
 

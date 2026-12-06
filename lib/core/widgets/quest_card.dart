@@ -5,6 +5,7 @@ import '../../features/quests/pixel/pixel_tag.dart';
 import '../../features/quests/pixel/saved_quest_heart.dart';
 import '../pixel/generated/designer_art.g.dart';
 import '../pixel/generated/pixel_palette.g.dart';
+import '../pixel/pixel_ink.dart';
 import '../pixel/pixel_art.dart';
 import '../pixel/pixel_background.dart';
 import '../pixel/pixel_box.dart';
@@ -292,7 +293,7 @@ class QuestCard extends StatelessWidget {
               quest.locationName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: PixelType.small(context, color: PixelPalette.stone),
+              style: PixelType.small(context, color: PixelInk.muted),
             ),
           ],
         ),

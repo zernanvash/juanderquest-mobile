@@ -19,7 +19,6 @@ import '../../quests/providers/quest_provider.dart';
 import '../../suki/widgets/spot_suki_row.dart';
 import '../models/spot_model.dart';
 import '../providers/spot_discovery_provider.dart';
-import '../theater/theater_coming_soon_section.dart';
 import '../theater/theater_about_section.dart';
 import '../explore/explore_art.dart';
 import '../theater/theater_backdrop.dart';
@@ -509,9 +508,8 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
                         // Plan 107: Suki shops at this destination.
                         SpotSukiRow(lat: spot.gpsLat, lng: spot.gpsLng),
 
-                        // Chapter 4b: COMING SOON (owner, Plan 101)
-                        const SizedBox(height: 28),
-                        const TheaterComingSoonSection(),
+                        // Plan 126e: the COMING SOON chapter (Plan 101) is gone;
+                        // it was placeholder content on every destination.
 
                         // Chapter 5: NEARBY (only when alternatives exist)
                         if (hasAlternatives) ...[

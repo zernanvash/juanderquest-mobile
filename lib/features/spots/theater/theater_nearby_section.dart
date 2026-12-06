@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/pixel/pixel_text_3d.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -54,7 +55,7 @@ class TheaterNearbySection extends StatelessWidget {
           else if (alternatives.isEmpty)
             Text(
               'No other alternatives found in immediate vicinity.',
-              style: PixelType.small(context, color: PixelPalette.stone),
+              style: PixelType.small(context, color: PixelInk.muted),
             )
           else
             Column(

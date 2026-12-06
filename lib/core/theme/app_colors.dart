@@ -33,7 +33,8 @@ abstract class AppColors {
   static const Color deepInk = Color(0xFF0D1B2A); // High contrast body text
   static const Color textPrimary = Color(0xFF0D1B2A);
   static const Color textSecondary = Color(0xFF414844);
-  static const Color textMuted = Color(0xFF717973);
+  static const Color textMuted =
+      Color(0xFF5B635D); // Plan 126e: 5.9:1 on paper (was #717973, 4.3:1)
 
   // Borders & Outlines
   static const Color borderLowContrast = Color(0xFFE2E0D6);

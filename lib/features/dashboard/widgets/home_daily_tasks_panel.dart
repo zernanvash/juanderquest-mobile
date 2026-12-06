@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
@@ -133,8 +134,7 @@ class _TaskRow extends StatelessWidget {
               m.completed ? '✓' : '•',
               style: PixelType.title(
                 context,
-                color:
-                    m.completed ? PixelPalette.greenDark : PixelPalette.stone,
+                color: m.completed ? PixelPalette.greenDark : PixelInk.muted,
               ),
             ),
             SizedBox(width: grid.px(2)),
@@ -145,7 +145,7 @@ class _TaskRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: PixelType.body(
                   context,
-                  color: m.completed ? PixelPalette.stone : PixelPalette.ink,
+                  color: m.completed ? PixelInk.muted : PixelPalette.ink,
                 ).copyWith(
                   decoration: m.completed ? TextDecoration.lineThrough : null,
                 ),

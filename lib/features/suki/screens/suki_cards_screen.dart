@@ -105,7 +105,7 @@ class _SukiCardsScreenState extends ConsumerState<SukiCardsScreen> {
             child: Column(
               children: [
                 PixelAppBar(
-                  title: tr(context, en: 'Suki Cards', tl: 'Suki Cards'),
+                  title: tr(context, en: 'Suki Cards', tl: 'Mga Suki Card'),
                   onBack:
                       canPop ? () => Navigator.of(context).maybePop() : null,
                 ),

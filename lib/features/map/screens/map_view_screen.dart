@@ -13,6 +13,7 @@ import '../../../core/l10n/app_language.dart';
 import '../../../core/dev/test_content.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
@@ -1450,7 +1451,7 @@ class _MapViewScreenState extends ConsumerState<MapViewScreen>
                             'TEST',
                             style: PixelType.small(
                               context,
-                              color: PixelPalette.amber,
+                              color: PixelInk.gold,
                             ).copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../../core/pixel/pixel_ink.dart';
 import '../../../../core/pixel/pixel_box.dart';
 import '../../../../core/pixel/pixel_grid.dart';
 import '../../../../core/pixel/pixel_text.dart';
@@ -66,7 +67,7 @@ class StudioTextField extends StatelessWidget {
             cursorColor: PixelPalette.green,
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: PixelType.small(context, color: PixelPalette.stone),
+              hintStyle: PixelType.small(context, color: PixelInk.muted),
               border: InputBorder.none,
               isDense: true,
               counterText: '',

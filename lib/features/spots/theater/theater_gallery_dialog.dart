@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
@@ -247,7 +248,7 @@ class _TheaterGalleryDialogState extends State<TheaterGalleryDialog> {
                                     context,
                                     color: _currentIndex > 0
                                         ? PixelPalette.ink
-                                        : PixelPalette.stone,
+                                        : PixelInk.muted,
                                   ),
                                 ),
                               ),
@@ -294,7 +295,7 @@ class _TheaterGalleryDialogState extends State<TheaterGalleryDialog> {
                                     context,
                                     color: _currentIndex < count - 1
                                         ? PixelPalette.ink
-                                        : PixelPalette.stone,
+                                        : PixelInk.muted,
                                   ),
                                 ),
                               ),

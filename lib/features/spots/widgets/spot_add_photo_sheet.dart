@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_grid.dart';
@@ -349,8 +350,7 @@ class _SpotAddPhotoSheetState extends ConsumerState<SpotAddPhotoSheet> {
                     fillColor: PixelPalette.ink,
                     contentPadding: EdgeInsets.all(grid.px(1.5)),
                     hintText: 'Optional caption (e.g. Morning tide view)',
-                    hintStyle:
-                        PixelType.body(context, color: PixelPalette.stone),
+                    hintStyle: PixelType.body(context, color: PixelInk.muted),
                     border: const OutlineInputBorder(
                       borderRadius: BorderRadius.zero,
                       borderSide:

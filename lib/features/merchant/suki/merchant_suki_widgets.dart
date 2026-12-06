@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_language.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
@@ -67,7 +68,7 @@ class SukiCardPreview extends StatelessWidget {
                           : Text('$i',
                               textScaler: TextScaler.noScaling,
                               style: PixelType.small(context,
-                                  color: PixelPalette.stone)),
+                                  color: PixelInk.muted)),
                     ),
                   ),
                 ),
@@ -177,8 +178,7 @@ class SukiStatsPanel extends StatelessWidget {
           if (s.pointsIssued > 0 || s.pointsRedeemed > 0) ...[
             stat(tr(context, en: 'Points issued', tl: 'Naibigay na points'),
                 s.pointsIssued),
-            stat(
-                tr(context, en: 'Points redeemed', tl: 'Nagamit na points'),
+            stat(tr(context, en: 'Points redeemed', tl: 'Nagamit na points'),
                 s.pointsRedeemed),
           ],
           SizedBox(height: grid.px(2)),

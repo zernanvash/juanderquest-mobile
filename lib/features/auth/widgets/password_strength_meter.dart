@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../utils/password_strength.dart';
@@ -53,7 +54,8 @@ class PasswordStrengthMeter extends StatelessWidget {
                   height: grid.px(3),
                   decoration: BoxDecoration(
                     color: i < filled ? color : PixelPalette.paperDim,
-                    border: Border.all(color: PixelPalette.ink, width: grid.unit / 2),
+                    border: Border.all(
+                        color: PixelPalette.ink, width: grid.unit / 2),
                   ),
                 ),
               ),
@@ -80,7 +82,9 @@ class PasswordStrengthMeter extends StatelessWidget {
                     rule.passed ? '✓' : '✗',
                     style: PixelType.small(
                       context,
-                      color: rule.passed ? PixelPalette.greenBright : PixelPalette.stone,
+                      color: rule.passed
+                          ? PixelPalette.greenBright
+                          : PixelInk.muted,
                     ),
                   ),
                 ),
@@ -89,7 +93,9 @@ class PasswordStrengthMeter extends StatelessWidget {
                     rule.label,
                     style: PixelType.small(
                       context,
-                      color: rule.passed ? PixelPalette.greenDeep : PixelPalette.slate,
+                      color: rule.passed
+                          ? PixelPalette.greenDeep
+                          : PixelPalette.slate,
                     ),
                   ),
                 ),

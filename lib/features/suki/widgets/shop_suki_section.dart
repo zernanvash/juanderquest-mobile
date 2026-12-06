@@ -33,7 +33,7 @@ class ShopSukiSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PixelSectionTitle(
-            tr(context, en: 'Suki Cards', tl: 'Suki Cards'),
+            tr(context, en: 'Suki Cards', tl: 'Mga Suki Card'),
             icon: DesignerArt.handshake,
             value: cards.isEmpty ? null : '${cards.length}',
             valueColor: PixelPalette.greenDark,

@@ -86,7 +86,7 @@ Future<SukiVisitResult?> scanSukiStandee(
       await showSukiMessage(
         context,
         title: isSukiDisabled(error)
-            ? tr(context, en: 'Suki Cards', tl: 'Suki Cards')
+            ? tr(context, en: 'Suki Cards', tl: 'Mga Suki Card')
             : tr(context, en: 'Visit not recorded', tl: 'Hindi naitala'),
         message: sukiErrorText(context, error),
       );

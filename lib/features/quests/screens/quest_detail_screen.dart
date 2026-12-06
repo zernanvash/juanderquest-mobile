@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../../app/open_route.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -1287,7 +1288,7 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
                       sign: true,
                       style: PixelType.title(
                         context,
-                        color: PixelPalette.gold,
+                        color: PixelInk.gold,
                       ),
                     ),
                   ),
@@ -1338,8 +1339,7 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
           overflow: TextOverflow.ellipsis,
           style: PixelType.title(
             context,
-            color:
-                label == 'Reward bounty' ? PixelPalette.gold : PixelPalette.ink,
+            color: label == 'Reward bounty' ? PixelInk.gold : PixelPalette.ink,
           ),
         );
     return SizedBox(
@@ -1447,7 +1447,7 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
           SizedBox(height: grid.px(2)),
           Text(
             'Prototype reward points are simulated and have no cash or blockchain value.',
-            style: PixelType.small(context, color: PixelPalette.stone),
+            style: PixelType.small(context, color: PixelInk.muted),
           ),
         ],
       ),

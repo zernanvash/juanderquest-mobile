@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/app_language.dart';
 import '../../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../../core/pixel/pixel_ink.dart';
 import '../../../../core/pixel/pixel_box.dart';
 import '../../../../core/pixel/pixel_controls.dart';
 import '../../../../core/pixel/pixel_feedback.dart';
@@ -100,8 +101,7 @@ class StudioPickerField extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: value == null
-                              ? PixelType.small(context,
-                                  color: PixelPalette.stone)
+                              ? PixelType.small(context, color: PixelInk.muted)
                               : PixelType.body(context),
                         ),
                       ),
