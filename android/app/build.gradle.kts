@@ -84,6 +84,8 @@ android {
         }
         release {
             signingConfig = if (hasReleaseSigning) signingConfigs.getByName("protectedRelease") else signingConfigs.getByName("debug")
+            // Plan 130 WP-1: Media3 keep rules (the Flutter plugin keeps minify on for release).
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
@@ -114,9 +116,11 @@ dependencies {
     // World AR (Plan 47). "AR Optional": the app installs on phones without ARCore.
     implementation("com.google.ar:core:1.56.0")
     // Plan 115 (v0.4.0): Hardware-accelerated Trail Vlog stitching & HUD overlay export.
-    implementation("androidx.media3:media3-transformer:1.4.1")
-    implementation("androidx.media3:media3-effect:1.4.1")
-    implementation("androidx.media3:media3-common:1.4.1")
+    // Plan 130 WP-1: must match the Media3 version that ends up in the APK (a plugin pulls 1.9.0);
+    // compiling against 1.4.1 made SAVE MP4 crash with NoSuchMethodError in v0.4.9.
+    implementation("androidx.media3:media3-transformer:1.9.0")
+    implementation("androidx.media3:media3-effect:1.9.0")
+    implementation("androidx.media3:media3-common:1.9.0")
 }
 
 // The AR Lab and AR Test apps have no registered Firebase client (main.dart initialises Firebase

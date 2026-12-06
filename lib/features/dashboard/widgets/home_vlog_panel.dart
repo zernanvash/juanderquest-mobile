@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_rpg.dart';
 import '../../../core/pixel/pixel_text.dart';
@@ -16,6 +17,7 @@ import '../../trail_vlog/models/vlog_manifest.dart';
 import '../../trail_vlog/services/trail_vlog_vault.dart';
 import '../../trail_vlog/widgets/pixel_vlog_recorder_sheet.dart';
 import '../../trail_vlog/widgets/trail_vlog_studio_sheet.dart';
+import '../../trail_vlog/widgets/vlog_delete_confirm.dart';
 
 /// Saved trail and custom vlogs on this phone (newest first). Empty when the
 /// vault can't be read (tests, no storage).
@@ -76,7 +78,7 @@ class HomeVlogPanel extends ConsumerWidget {
                     key: const ValueKey('home_vlog_my_vlogs'),
                     label: 'MY VLOGS (${saved.length})',
                     variant: PixelButtonVariant.secondary,
-                    onPressed: () => unawaited(_showSaved(context, saved)),
+                    onPressed: () => unawaited(_showSaved(context)),
                   ),
                 ),
               ],
@@ -118,15 +120,14 @@ class HomeVlogPanel extends ConsumerWidget {
     await TrailVlogStudioSheet.show(context, manifest: fresh);
   }
 
-  Future<void> _showSaved(
-    BuildContext context,
-    List<TrailVlogManifest> saved,
-  ) async {
+  Future<void> _showSaved(BuildContext context) async {
+    // Plan 130 WP-1: root navigator, so the bottom nav bar can't cover the sheet.
     final picked = await showModalBottomSheet<TrailVlogManifest>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _SavedVlogsSheet(saved: saved),
+      builder: (context) => const SavedVlogsSheet(),
     );
     if (picked == null || !context.mounted) return;
     await TrailVlogStudioSheet.show(context, manifest: picked);
@@ -233,15 +234,25 @@ class _RunningTrail extends ConsumerWidget {
       m >= 1000 ? '${(m / 1000).toStringAsFixed(1)} KM' : '${m.round()} M';
 }
 
-class _SavedVlogsSheet extends StatelessWidget {
-  final List<TrailVlogManifest> saved;
-
-  const _SavedVlogsSheet({required this.saved});
+/// Plan 130 WP-1: the MY VLOGS list. Watches the saved-vlog list so a delete
+/// updates it in place, and closes itself when the last vlog is gone.
+class SavedVlogsSheet extends ConsumerWidget {
+  const SavedVlogsSheet({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final grid = PixelGrid.of(context);
     final media = MediaQuery.of(context);
+    final async = ref.watch(homeSavedVlogsProvider);
+    final saved = async.valueOrNull ?? const <TrailVlogManifest>[];
+    if (async.hasValue && saved.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final route = ModalRoute.of(context);
+        if (context.mounted && route != null && route.isCurrent) {
+          Navigator.of(context).pop();
+        }
+      });
+    }
     return Container(
       constraints: BoxConstraints(maxHeight: media.size.height * 0.8),
       decoration: const BoxDecoration(
@@ -255,32 +266,54 @@ class _SavedVlogsSheet extends StatelessWidget {
           shrinkWrap: true,
           padding: EdgeInsets.all(grid.px(2.5)),
           children: [
-            PixelSectionTitle('MY VLOGS', value: '${saved.length}'),
+            PixelSectionTitle(
+              'MY VLOGS',
+              value: '${saved.length}',
+              valueColor: PixelPalette.greenDark,
+            ),
             SizedBox(height: grid.px(2)),
             for (final m in saved) ...[
-              PixelTappableSlot(
-                key: ValueKey('home_vlog_saved_${m.trailId}'),
-                style: PixelBoxStyle.parchment,
-                padding: 2,
-                onTap: () => Navigator.of(context).pop(m),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        m.trailTitle.toUpperCase(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: PixelType.body(context, color: PixelPalette.ink),
+              Row(
+                children: [
+                  Expanded(
+                    child: PixelTappableSlot(
+                      key: ValueKey('home_vlog_saved_${m.trailId}'),
+                      style: PixelBoxStyle.parchment,
+                      padding: 2,
+                      onTap: () => Navigator.of(context).pop(m),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              m.trailTitle.toUpperCase(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: PixelType.body(context,
+                                  color: PixelPalette.ink),
+                            ),
+                          ),
+                          SizedBox(width: grid.px(1)),
+                          Text(
+                            '${m.isCustom ? 'CUSTOM' : 'TRAIL'} · ${vlogClipCount(m.totalClips)}',
+                            style: PixelType.small(context,
+                                color: PixelPalette.woodMid),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(width: grid.px(1)),
-                    Text(
-                      '${m.isCustom ? 'CUSTOM' : 'TRAIL'} · ${m.totalClips} CLIPS',
-                      style:
-                          PixelType.small(context, color: PixelPalette.woodMid),
+                  ),
+                  SizedBox(width: grid.px(1)),
+                  ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
+                    child: PixelButton(
+                      key: ValueKey('home_vlog_delete_${m.trailId}'),
+                      label: 'DEL',
+                      variant: PixelButtonVariant.danger,
+                      onPressed: () => unawaited(_delete(context, ref, m)),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               SizedBox(height: grid.px(1.5)),
             ],
@@ -288,5 +321,24 @@ class _SavedVlogsSheet extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    TrailVlogManifest m,
+  ) async {
+    final ok = await confirmVlogDelete(
+      context,
+      title: 'DELETE VLOG?',
+      message: vlogDeleteMessage(m),
+    );
+    if (!ok || !context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await ref.read(trailVlogVaultProvider).deleteTrailVlog(m.trailId);
+    ref.read(trailVlogRevisionProvider.notifier).state++;
+    if (messenger != null) {
+      showPixelToastOn(messenger, 'Deleted ${m.trailTitle}.');
+    }
   }
 }

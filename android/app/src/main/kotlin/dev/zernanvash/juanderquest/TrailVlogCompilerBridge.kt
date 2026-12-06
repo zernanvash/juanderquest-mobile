@@ -38,6 +38,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Plan 115 (v0.4.0): Native Android Media3 Transformer bridge for stitching
@@ -84,9 +85,45 @@ class TrailVlogCompilerBridge(
             outFile.delete()
         }
 
+        // Plan 130 WP-1: one reply per call, whichever path (Media3, fallback, error) finishes first.
+        val finished = AtomicBoolean(false)
+        val overlayBitmaps = mutableListOf<Bitmap>()
+        val recycleOverlays = {
+            for (bmp in overlayBitmaps) {
+                if (!bmp.isRecycled) bmp.recycle()
+            }
+            overlayBitmaps.clear()
+        }
+        var totalDurationMs = 0
+        val replyWithOutput = {
+            result.success(
+                mapOf(
+                    "outputPath" to outFile.absolutePath,
+                    "sizeBytes" to outFile.length(),
+                    "durationMs" to totalDurationMs,
+                )
+            )
+        }
+        // Stitch the raw clips with MediaMuxer when Media3 can't run (codec or effect failure).
+        val runFallback = { code: String, message: String? ->
+            ioExecutor.execute {
+                val fallbackOk = try {
+                    fallbackConcatVideos(rawSegments, outFile)
+                } catch (_: Throwable) {
+                    false
+                }
+                mainHandler.post {
+                    if (fallbackOk && outFile.exists() && outFile.length() > 0L) {
+                        replyWithOutput()
+                    } else {
+                        result.error(code, message ?: "Media3 compilation failed", null)
+                    }
+                }
+            }
+        }
+
         try {
             val editedItems = mutableListOf<EditedMediaItem>()
-            var totalDurationMs = 0
 
             for (seg in rawSegments) {
                 val type = seg["type"] as? String ?: "video"
@@ -117,6 +154,7 @@ class TrailVlogCompilerBridge(
                     if (overlayFile.exists()) {
                         val bmp = BitmapFactory.decodeFile(overlayFile.absolutePath)
                         if (bmp != null) {
+                            overlayBitmaps.add(bmp)
                             val overlay = BitmapOverlay.createStaticBitmapOverlay(bmp)
                             videoEffects.add(OverlayEffect(ImmutableList.of<TextureOverlay>(overlay)))
                         }
@@ -139,7 +177,7 @@ class TrailVlogCompilerBridge(
             }
 
             val sequences = mutableListOf<EditedMediaItemSequence>()
-            sequences.add(EditedMediaItemSequence(editedItems))
+            sequences.add(EditedMediaItemSequence.Builder(editedItems).build())
 
             if ((audioMode == "bgm_mix" || audioMode == "bgm_only") && !bgmAssetKey.isNullOrBlank()) {
                 val bgmFile = ensureAssetCopiedToCache(bgmAssetKey)
@@ -147,7 +185,9 @@ class TrailVlogCompilerBridge(
                     val bgmItem = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(bgmFile)))
                         .setRemoveVideo(true)
                         .build()
-                    sequences.add(EditedMediaItemSequence(listOf(bgmItem), /* isLooping= */ true))
+                    sequences.add(
+                        EditedMediaItemSequence.Builder(listOf(bgmItem)).setIsLooping(true).build(),
+                    )
                 }
             }
 
@@ -156,20 +196,13 @@ class TrailVlogCompilerBridge(
             val composition = Composition.Builder(sequences)
                 .experimentalSetForceAudioTrack(true)
                 .build()
-            var finished = false
 
             val transformer = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        if (finished) return
-                        finished = true
-                        result.success(
-                            mapOf(
-                                "outputPath" to outFile.absolutePath,
-                                "sizeBytes" to outFile.length(),
-                                "durationMs" to totalDurationMs,
-                            )
-                        )
+                        recycleOverlays()
+                        if (!finished.compareAndSet(false, true)) return
+                        replyWithOutput()
                     }
 
                     override fun onError(
@@ -177,37 +210,23 @@ class TrailVlogCompilerBridge(
                         exportResult: ExportResult,
                         exportException: ExportException,
                     ) {
-                        if (finished) return
-                        finished = true
+                        recycleOverlays()
+                        if (!finished.compareAndSet(false, true)) return
                         // Fallback: concatenate raw MP4 clips with MediaMuxer so export still succeeds
                         // on devices with restricted image/effect codec pipelines.
-                        ioExecutor.execute {
-                            val fallbackOk = fallbackConcatVideos(rawSegments, outFile)
-                            mainHandler.post {
-                                if (fallbackOk && outFile.exists() && outFile.length() > 0L) {
-                                    result.success(
-                                        mapOf(
-                                            "outputPath" to outFile.absolutePath,
-                                            "sizeBytes" to outFile.length(),
-                                            "durationMs" to totalDurationMs,
-                                        )
-                                    )
-                                } else {
-                                    result.error(
-                                        "COMPILE_FAILED",
-                                        exportException.message ?: "Media3 compilation failed",
-                                        null,
-                                    )
-                                }
-                            }
-                        }
+                        runFallback("COMPILE_FAILED", exportException.message)
                     }
                 })
                 .build()
 
             transformer.start(composition, outFile.absolutePath)
-        } catch (e: Exception) {
-            result.error("COMPILE_ERROR", e.message, null)
+        } catch (t: Throwable) {
+            // Plan 130 WP-1: v0.4.9 crashed here with NoSuchMethodError (an Error, not an Exception)
+            // after R8 stripped OverlayEffect. Never let any Throwable kill the main thread.
+            recycleOverlays()
+            if (finished.compareAndSet(false, true)) {
+                runFallback("COMPILE_ERROR", t.message)
+            }
         }
     }
 
@@ -319,7 +338,7 @@ class TrailVlogCompilerBridge(
                 muxer.stop()
             }
             muxerStarted
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             // Clips that cannot be stitched (e.g. mixed camera formats) fail honestly instead of
             // reporting success with only the first 3-second clip.
             outFile.delete()
@@ -345,10 +364,15 @@ class TrailVlogCompilerBridge(
             result.error("FILE_NOT_FOUND", "Compiled MP4 does not exist", null)
             return
         }
+        if (source.length() == 0L) {
+            result.error("EMPTY_FILE", "Compiled MP4 is empty", null)
+            return
+        }
 
         ioExecutor.execute {
+            val resolver = context.contentResolver
+            var uri: Uri? = null
             try {
-                val resolver = context.contentResolver
                 val values = ContentValues().apply {
                     put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
                     put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -360,10 +384,11 @@ class TrailVlogCompilerBridge(
                         put(MediaStore.Video.Media.IS_PENDING, 1)
                     }
                 }
-                val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                val inserted = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
                     ?: throw IllegalStateException("Could not create MediaStore entry")
+                uri = inserted
 
-                resolver.openOutputStream(uri)?.use { outStream ->
+                resolver.openOutputStream(inserted)?.use { outStream ->
                     source.inputStream().use { inStream ->
                         inStream.copyTo(outStream)
                     }
@@ -372,12 +397,19 @@ class TrailVlogCompilerBridge(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     values.clear()
                     values.put(MediaStore.Video.Media.IS_PENDING, 0)
-                    resolver.update(uri, values, null, null)
+                    resolver.update(inserted, values, null, null)
                 }
 
-                mainHandler.post { result.success(uri.toString()) }
-            } catch (e: Exception) {
-                mainHandler.post { result.error("GALLERY_SAVE_FAILED", e.message, null) }
+                mainHandler.post { result.success(inserted.toString()) }
+            } catch (t: Throwable) {
+                // Don't leave a half-written pending entry in Movies.
+                uri?.let {
+                    try {
+                        resolver.delete(it, null, null)
+                    } catch (_: Throwable) {
+                    }
+                }
+                mainHandler.post { result.error("GALLERY_SAVE_FAILED", t.message, null) }
             }
         }
     }

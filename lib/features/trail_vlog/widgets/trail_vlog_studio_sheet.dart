@@ -11,6 +11,7 @@ import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
+import '../../../core/pixel/pixel_input.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -21,6 +22,7 @@ import '../services/trail_vlog_vault.dart';
 import '../services/vlog_compiler_service.dart';
 import 'pixel_vlog_hud_overlay.dart';
 import 'pixel_vlog_recorder_sheet.dart';
+import 'vlog_delete_confirm.dart';
 
 /// Provider resolving whether the signed-in traveler unlocked premium Trail Vlog
 /// HUD frames via Shop cosmetics or VIP status.
@@ -55,9 +57,12 @@ class TrailVlogStudioSheet extends ConsumerStatefulWidget {
     List<double> routeCoords = const [],
     bool? hasVipFramesOverride,
   }) {
+    // Plan 130 WP-1: root navigator, so the bottom nav bar never covers
+    // SAVE MP4 / SHARE VLOG.
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (_) => TrailVlogStudioSheet(
         manifest: manifest,
@@ -269,13 +274,76 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
       totalStops: 0,
       totalKm: 0,
       kind: VlogClipKind.custom,
-      stopPosition: _manifest.totalClips + 1,
+      stopPosition: _nextCustomPosition(),
       spotName: _manifest.trailTitle,
       municipality: 'Custom JuanLog',
       isTrailRunning: false,
       frameStyle: _manifest.frameStyle,
     );
     if (saved != true || !mounted) return;
+    await _reloadManifest();
+  }
+
+  /// Plan 130 WP-1: clips can be removed now, so "count + 1" could land on an
+  /// existing clip and replace it. Use one past the highest position instead.
+  int _nextCustomPosition() {
+    var highest = 0;
+    for (final c in _manifest.clips) {
+      if (c.kind == VlogClipKind.custom && c.stopPosition > highest) {
+        highest = c.stopPosition;
+      }
+    }
+    return highest + 1;
+  }
+
+  /// Plan 130 WP-1: delete this whole vlog (trail or custom) from the phone.
+  Future<void> _deleteVlog() async {
+    if (_isCompiling) return;
+    final ok = await confirmVlogDelete(
+      context,
+      title: 'DELETE VLOG?',
+      message: vlogDeleteMessage(_manifest),
+    );
+    if (!ok || !mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final navigator = Navigator.of(context);
+    await ref.read(trailVlogVaultProvider).deleteTrailVlog(_manifest.trailId);
+    ref.read(trailVlogRevisionProvider.notifier).state++;
+    if (messenger != null) {
+      showPixelToastOn(messenger, 'Deleted ${_manifest.trailTitle}.');
+    }
+    if (mounted) navigator.pop();
+  }
+
+  /// Plan 130 WP-1: remove the recorded clip shown in the preview.
+  Future<void> _removeClip(VlogCompileSegment seg) async {
+    final kind = seg.clipKind;
+    if (_isCompiling || kind == null) return;
+    final last = _manifest.totalClips <= 1;
+    final ok = await confirmVlogDelete(
+      context,
+      title: 'REMOVE CLIP?',
+      message: last
+          ? 'This is the last clip. Removing it deletes this JuanLog from '
+              'this phone.'
+          : 'Remove this clip from the vlog? It is deleted from this phone.',
+      confirmLabel: 'REMOVE',
+    );
+    if (!ok || !mounted) return;
+    final vault = ref.read(trailVlogVaultProvider);
+    if (last) {
+      final navigator = Navigator.of(context);
+      await vault.deleteTrailVlog(_manifest.trailId);
+      ref.read(trailVlogRevisionProvider.notifier).state++;
+      if (mounted) navigator.pop();
+      return;
+    }
+    await vault.deleteClip(
+      _manifest.trailId,
+      kind: kind,
+      stopPosition: seg.stopPosition,
+    );
+    ref.read(trailVlogRevisionProvider.notifier).state++;
     await _reloadManifest();
   }
 
@@ -292,32 +360,39 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
 
   Future<void> _renameCustomVlog() async {
     final controller = TextEditingController(text: _manifest.trailTitle);
-    final title = await showDialog<String>(
+    final title = await showPixelDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('RENAME JUANLOG'),
-        content: TextField(
-          key: const ValueKey('vlog_studio_rename_field'),
-          controller: controller,
-          maxLength: 60,
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('CANCEL'),
-          ),
-          TextButton(
-            key: const ValueKey('vlog_studio_rename_save'),
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('SAVE'),
-          ),
-        ],
+      title: 'RENAME JUANLOG',
+      content: PixelTextField(
+        key: const ValueKey('vlog_studio_rename_field'),
+        controller: controller,
+        autofocus: true,
       ),
+      actions: [
+        Builder(
+          builder: (dialogContext) => PixelButton(
+            label: 'CANCEL',
+            variant: PixelButtonVariant.secondary,
+            onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+        ),
+        Builder(
+          builder: (dialogContext) => PixelButton(
+            key: const ValueKey('vlog_studio_rename_save'),
+            label: 'SAVE',
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+          ),
+        ),
+      ],
     );
     controller.dispose();
-    if (title == null || title.trim().isEmpty || !mounted) return;
-    await ref.read(trailVlogVaultProvider).renameVlog(_manifest.trailId, title);
+    final clean = title?.trim() ?? '';
+    if (clean.isEmpty || !mounted) return;
+    // The old text field capped names at 60 characters; keep that limit.
+    await ref.read(trailVlogVaultProvider).renameVlog(
+          _manifest.trailId,
+          clean.length > 60 ? clean.substring(0, 60) : clean,
+        );
     ref.read(trailVlogRevisionProvider.notifier).state++;
     await _reloadManifest();
   }
@@ -404,7 +479,7 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                               ),
                               Text(
                                 '${_manifest.trailTitle.toUpperCase()} · '
-                                '${_manifest.totalClips} CLIPS · '
+                                '${vlogClipCount(_manifest.totalClips)} · '
                                 '${totalDurationSec.toStringAsFixed(1)}S',
                                 style: PixelType.small(
                                   context,
@@ -414,6 +489,21 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],
+                          ),
+                        ),
+                        SizedBox(width: grid.px(1)),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          child: PixelButton(
+                            key: const ValueKey('vlog_studio_delete_vlog'),
+                            label: 'DEL',
+                            variant: PixelButtonVariant.danger,
+                            onPressed: _isCompiling
+                                ? null
+                                : () => unawaited(_deleteVlog()),
                           ),
                         ),
                         SizedBox(width: grid.px(1)),
@@ -534,6 +624,22 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                         ],
                       ],
                     ),
+                    if (activeSeg.type == 'video' &&
+                        !activeSeg.isOutro &&
+                        activeSeg.clipKind != null) ...[
+                      SizedBox(height: grid.px(1)),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: PixelButton(
+                          key: const ValueKey('vlog_studio_delete_clip'),
+                          label: 'REMOVE THIS CLIP',
+                          variant: PixelButtonVariant.danger,
+                          onPressed: _isCompiling
+                              ? null
+                              : () => unawaited(_removeClip(activeSeg)),
+                        ),
+                      ),
+                    ],
                     SizedBox(height: grid.px(1.5)),
 
                     // Frame Style Selector

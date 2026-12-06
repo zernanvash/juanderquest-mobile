@@ -18,6 +18,7 @@ import '../auth/providers/auth_provider.dart';
 import '../trail_vlog/models/vlog_manifest.dart';
 import '../trail_vlog/services/trail_vlog_vault.dart';
 import '../trail_vlog/widgets/trail_vlog_studio_sheet.dart';
+import '../trail_vlog/widgets/vlog_delete_confirm.dart';
 import 'models/trail_models.dart';
 import 'services/trails_api.dart';
 
@@ -75,6 +76,13 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
   }
 
   Future<void> _deleteVlog(TrailVlogManifest manifest) async {
+    // Plan 130 WP-1: ask first; this used to delete at once.
+    final ok = await confirmVlogDelete(
+      context,
+      title: 'DELETE VLOG?',
+      message: vlogDeleteMessage(manifest),
+    );
+    if (!ok || !mounted) return;
     await ref.read(trailVlogVaultProvider).deleteTrailVlog(manifest.trailId);
     ref.read(trailVlogRevisionProvider.notifier).state++;
     _snack('Deleted local vlog for ${manifest.trailTitle}.');
@@ -611,7 +619,7 @@ class _SavedVlogCard extends StatelessWidget {
                       .copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '${manifest.totalClips} CLIPS · ${manifest.totalStops} STOPS$mb',
+                  '${vlogClipCount(manifest.totalClips)} · ${manifest.totalStops} STOPS$mb',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: PixelType.small(context, color: PixelPalette.slate),
@@ -627,12 +635,14 @@ class _SavedVlogCard extends StatelessWidget {
             onTap: onOpen,
           ),
           SizedBox(width: grid.px(1)),
-          PixelChip(
-            'DEL',
-            key: ValueKey('trail_vlog_del_${manifest.trailId}'),
-            style: PixelBoxStyle.red,
-            textColor: PixelPalette.paper,
-            onTap: onDelete,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: PixelButton(
+              key: ValueKey('trail_vlog_del_${manifest.trailId}'),
+              label: 'DEL',
+              variant: PixelButtonVariant.danger,
+              onPressed: onDelete,
+            ),
           ),
         ],
       ),
