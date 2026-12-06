@@ -170,6 +170,13 @@ final _user = UserModel(
   role: 'explorer',
   demoPoints: 125,
   mjdqBalance: 125400,
+  explorer: const ExplorerLevel(
+    level: 3,
+    title: 'Island Roamer',
+    xp: 350,
+    nextLevelXp: 600,
+    currentTierBaseXp: 300,
+  ),
   jdqGovernanceBalance: 12,
   scoutReputation: 350,
   cosmetics: const {
@@ -568,7 +575,7 @@ void main() {
       expect(find.text('Juan Dela Cruz'), findsOneWidget);
       expect(find.text('Heritage Keeper'), findsOneWidget);
       expect(find.text('Level 3'), findsOneWidget);
-      expect(_textContaining('25 / 50 XP'), findsOneWidget);
+      expect(_textContaining('50 / 300 XP'), findsOneWidget);
 
       // 3-slot Purse
       expect(find.byKey(const ValueKey('home_purse_mjdq')), findsOneWidget);

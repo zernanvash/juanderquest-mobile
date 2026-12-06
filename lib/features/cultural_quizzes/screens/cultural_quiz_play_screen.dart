@@ -49,9 +49,9 @@ class _CulturalQuizPlayScreenState
         String? explanation,
       })> _revealedByQuestion = {};
   final Set<String> _eliminatedOptionIds = {};
+  final Set<String> _checkingQuestions = {};
   bool _fiftyFiftyUsed = false;
   bool _isUsingLifeline = false;
-  bool _isCheckingAnswer = false;
   int _streak = 0;
   Timer? _countdownTimer;
   late Duration _remaining;
@@ -100,11 +100,12 @@ class _CulturalQuizPlayScreenState
     String? selectedOptionId,
     List<String>? orderedOptionIds,
   }) async {
-    if (_isCheckingAnswer || _revealedByQuestion.containsKey(question.id)) {
+    if (_checkingQuestions.contains(question.id) ||
+        _revealedByQuestion.containsKey(question.id)) {
       return;
     }
     setState(() {
-      _isCheckingAnswer = true;
+      _checkingQuestions.add(question.id);
       if (selectedOptionId != null) {
         _selectedOptionByQuestion[question.id] = selectedOptionId;
       }
@@ -136,7 +137,7 @@ class _CulturalQuizPlayScreenState
       debugPrint('recordQuestionAnswer skipped: $e');
     } finally {
       if (mounted) {
-        setState(() => _isCheckingAnswer = false);
+        setState(() => _checkingQuestions.remove(question.id));
       }
     }
   }
@@ -548,7 +549,7 @@ class _CulturalQuizPlayScreenState
           final label = opt.optionText.toUpperCase();
           return GestureDetector(
             key: ValueKey('quiz_option_${opt.id}'),
-            onTap: (reveal != null || _isCheckingAnswer)
+            onTap: (reveal != null || _checkingQuestions.contains(question.id))
                 ? null
                 : () {
                     pixelTick(context);
@@ -642,8 +643,8 @@ class _CulturalQuizPlayScreenState
                 reveal == null)
               PixelButton(
                 key: const ValueKey('quiz_sequence_check'),
-                label: _isCheckingAnswer ? '...' : 'Check',
-                onPressed: _isCheckingAnswer
+                label: _checkingQuestions.contains(question.id) ? '...' : 'Check',
+                onPressed: _checkingQuestions.contains(question.id)
                     ? null
                     : () => _submitSingleAnswer(
                           question,
@@ -678,7 +679,8 @@ class _CulturalQuizPlayScreenState
                       : PixelPalette.ink;
               return GestureDetector(
                 key: ValueKey('quiz_sequence_option_${opt.id}'),
-                onTap: (reveal != null || _isCheckingAnswer)
+                onTap: (reveal != null ||
+                        _checkingQuestions.contains(question.id))
                     ? null
                     : () {
                         pixelTick(context);
@@ -763,7 +765,9 @@ class _CulturalQuizPlayScreenState
       opacity: isEliminated ? 0.35 : 1.0,
       child: GestureDetector(
         key: ValueKey('quiz_option_${option.id}'),
-        onTap: (isEliminated || reveal != null || _isCheckingAnswer)
+        onTap: (isEliminated ||
+                reveal != null ||
+                _checkingQuestions.contains(question.id))
             ? null
             : () {
                 pixelTick(context);

@@ -183,7 +183,7 @@ class PixelSettings {
         haptics: haptics is bool ? haptics : true,
         textSize: parsedTextSize,
         language: language,
-        music: decoded['music'] is bool ? decoded['music'] as bool : true,
+        music: decoded['music'] is bool ? decoded['music'] as bool : false,
         sounds: decoded['sounds'] is bool ? decoded['sounds'] as bool : true,
         reduceMotion: decoded['reduceMotion'] == true,
         darkMode: decoded['darkMode'] == true,

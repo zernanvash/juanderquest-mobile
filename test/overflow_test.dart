@@ -2413,16 +2413,24 @@ void main() {
       for (final size in [const Size(320, 568), const Size(568, 320)]) {
         await testScreenOverflow(
           tester,
-          CulturalQuizPlayScreen(quizId: 'quiz-rev', session: session),
+          ProviderScope(
+            overrides: [
+              culturalQuizControllerProvider
+                  .overrideWith((_) => _OverflowRevealQuizController()),
+            ],
+            child: CulturalQuizPlayScreen(quizId: 'quiz-rev', session: session),
+          ),
           size,
           2.0,
-          overrides: [
-            culturalQuizControllerProvider
-                .overrideWith((_) => _OverflowRevealQuizController()),
-          ],
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('quiz_option_r-1')),
         );
         await tester.tap(find.byKey(const ValueKey('quiz_option_r-1')));
         await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('quiz_reveal_banner')),
+        );
         expect(find.byKey(const ValueKey('quiz_reveal_banner')), findsOneWidget);
         expect(find.byKey(const ValueKey('quiz_streak_chip')), findsOneWidget);
         expect(tester.takeException(), isNull);

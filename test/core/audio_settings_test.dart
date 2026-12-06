@@ -8,9 +8,9 @@ import 'package:juanderquest_app/core/pixel/pixel_grid.dart';
 import 'package:juanderquest_app/core/theme/app_theme.dart';
 
 void main() {
-  test('music and button sounds are on by default and survive a save', () {
+  test('music is off and button sounds are on by default and survive a save', () {
     const fresh = PixelSettings();
-    expect(fresh.music, isTrue);
+    expect(fresh.music, isFalse);
     expect(fresh.sounds, isTrue);
 
     final off = fresh.copyWith(music: false, sounds: false);
@@ -21,7 +21,7 @@ void main() {
 
     // Settings saved before 2026-11-16 have no keys: both default to on.
     final old = PixelSettings.fromJson('{"font":"Silkscreen","fontV":2}')!;
-    expect(old.music, isTrue);
+    expect(old.music, isFalse);
     expect(old.sounds, isTrue);
   });
 

@@ -854,7 +854,7 @@ void main() {
     expect(find.byType(CelebrationPage), findsNothing);
   });
 
-  testWidgets('FINISH QUEST sent to review does not celebrate', (
+  testWidgets('FINISH QUEST sent to review celebrates with pending QuestComplete', (
     tester,
   ) async {
     final quest = _quest('q1', 'Finish review', steps: _setupSteps);
@@ -864,7 +864,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quest_finish_btn')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(CelebrationPage), findsNothing);
+    expect(find.byType(CelebrationPage), findsOneWidget);
+    final celebration = tester
+        .widget<CelebrationPage>(find.byType(CelebrationPage))
+        .celebration as QuestComplete;
+    expect(celebration.pending, isTrue);
   });
 
   testWidgets('builder validation panel shows the exact messages',
