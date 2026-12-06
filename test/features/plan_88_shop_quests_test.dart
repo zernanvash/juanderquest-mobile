@@ -236,6 +236,8 @@ void main() {
     expect(find.text('Saved Trail', skipOffstage: false), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Completed (1)'), 200);
     expect(find.text('Completed (1)'), findsOneWidget);
+    // Plan 126e: taller text lines push the card further down.
+    await tester.scrollUntilVisible(find.text('Done Trail'), 200);
     expect(find.text('Done Trail'), findsOneWidget);
     // No all-quests list and no category chips
     expect(find.text('Unrelated Browse Trail'), findsNothing);

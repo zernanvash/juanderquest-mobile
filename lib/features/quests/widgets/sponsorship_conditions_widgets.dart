@@ -293,22 +293,24 @@ class _SetConditionsSheetState extends State<_SetConditionsSheet> {
                         style: PixelType.title(context),
                       ),
                       SizedBox(height: grid.px(1)),
-                      Text(
-                        tr(
-                          context,
-                          en: 'Server checks each requirement before accept.',
-                          tl: 'Sinusuri ng server ang bawat kondisyon bago tanggapin.',
-                        ),
-                        style:
-                            PixelType.small(context, color: PixelPalette.slate),
-                      ),
-                      SizedBox(height: grid.px(2)),
                       Flexible(
                         child: SingleChildScrollView(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              // Plan 126e: the hint scrolls with the list so
+                              // taller text still fits a short screen.
+                              Text(
+                                tr(
+                                  context,
+                                  en: 'Server checks each requirement before accept.',
+                                  tl: 'Sinusuri ng server ang bawat kondisyon bago tanggapin.',
+                                ),
+                                style: PixelType.small(context,
+                                    color: PixelPalette.slate),
+                              ),
+                              SizedBox(height: grid.px(2)),
                               PixelCheckbox(
                                 key: const ValueKey('cond_same_town'),
                                 value: _sameTown,

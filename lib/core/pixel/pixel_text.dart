@@ -43,9 +43,9 @@ abstract final class PixelType {
   /// pixel fonts' size scale.
   static const plainScale = 1.55;
 
-  /// Line height for plain text. Plan 126e: 1.3 (was 1.5 / plainScale =
+  /// Line height for plain text. Plan 126e: 1.2 (was 1.5 / plainScale =
   /// 0.97, which cramped multi-line descriptions).
-  static const plainHeight = 1.3;
+  static const plainHeight = 1.2;
 
   static TextStyle display(BuildContext context,
           {Color color = PixelPalette.ink}) =>

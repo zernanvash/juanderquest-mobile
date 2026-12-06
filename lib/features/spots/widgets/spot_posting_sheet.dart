@@ -1288,6 +1288,10 @@ class _SpotPostingSheetState extends ConsumerState<SpotPostingSheet> {
           children: [
             Text(
               label ?? 'Ready to publish',
+              // Plan 126e: one line keeps the bar short on small landscape
+              // screens at large text sizes.
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: PixelType.small(
                 context,
                 color: label == null

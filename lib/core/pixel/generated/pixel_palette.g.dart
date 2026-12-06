@@ -90,6 +90,8 @@ abstract final class PixelPalette {
   static const woodDark = Color(0xFF582F0E);
   /// mix for the green lettering face (owner 2026-11-17: green 3D text too dark at the bottom)
   static const greenSoft = Color(0xFF9EC7B0);
+  /// Plan 126e: muted text on parchment/paper (5.3:1; stone is 3.8:1)
+  static const stoneInk = Color(0xFF5B635D);
 
   /// Key used in generated pixel rows -> colour.
   static const byKey = <String, Color>{
@@ -136,6 +138,7 @@ abstract final class PixelPalette {
     'E': sky,
     'F': woodDark,
     'G': greenSoft,
+    'H': stoneInk,
   };
 
   /// Palette names in order, for galleries.
@@ -183,5 +186,6 @@ abstract final class PixelPalette {
     'sky': sky,
     'woodDark': woodDark,
     'greenSoft': greenSoft,
+    'stoneInk': stoneInk,
   };
 }

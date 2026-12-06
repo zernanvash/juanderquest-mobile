@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'generated/pixel_palette.g.dart';
 
 /// Plan 126e: text colours that pass WCAG AA (at least 4.5:1) on parchment
@@ -8,7 +6,7 @@ import 'generated/pixel_palette.g.dart';
 abstract final class PixelInk {
   /// Muted captions and hints (5.3:1 on parchment, 5.9:1 on paper).
   /// [PixelPalette.stone] measures 3.8:1 on parchment.
-  static const muted = Color(0xFF5B635D);
+  static const muted = PixelPalette.stoneInk;
 
   /// Gold text on light surfaces (6.8:1 on parchment). [PixelPalette.gold]
   /// measures 4.3:1 and [PixelPalette.amber] 2.7:1.

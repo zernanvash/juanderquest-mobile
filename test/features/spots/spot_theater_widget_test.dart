@@ -12,6 +12,7 @@ import 'package:juanderquest_app/features/spots/screens/spot_detail_screen.dart'
 import 'package:juanderquest_app/features/spots/theater/theater_backdrop.dart';
 import 'package:juanderquest_app/features/spots/theater/theater_still_photo.dart';
 import 'package:juanderquest_app/features/spots/theater/theater_gallery_dialog.dart';
+import 'package:juanderquest_app/features/spots/theater/theater_about_section.dart';
 
 class _InertAuthNotifier extends AuthNotifier {
   _InertAuthNotifier(super.apiClient, super.refreshNotifier, UserModel user) {
@@ -240,7 +241,8 @@ void main() {
       );
       expect(hearts, findsNothing);
       // Double-tap on plain text (photo tiles open the gallery instead).
-      final soon = find.byKey(const ValueKey('spot_coming_soon'));
+      // Plan 126e: the COMING SOON block is gone; use the About chapter.
+      final soon = find.byType(TheaterAboutSection);
       await tester.scrollUntilVisible(soon, 200,
           scrollable: find.byType(Scrollable).first);
       await Scrollable.ensureVisible(tester.element(soon), alignment: 0.5);
@@ -556,6 +558,10 @@ void main() {
       // Plan 93b WP-11: Report moved from the end panel to the sticky bar.
       expect(find.byKey(const Key('theater_end_report_btn')), findsNothing);
       expect(find.byKey(const Key('theater_report_btn')), findsOneWidget);
+      // Plan 126e: the shorter page brings the nearby-Suki row on screen;
+      // let its (stubbed) request finish.
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets(

@@ -493,7 +493,8 @@ class _RoutePreviewSheetState extends State<RoutePreviewSheet>
     final gap = isShort ? 4.0 : 6.0;
     final screenHeight = media.size.height;
     final bottomInset = media.padding.bottom;
-    final errorExtra = hasNonServerError ? 48.0 : 0.0;
+    // Plan 126e: 58 fits two lines at the taller plain line height (was 48).
+    final errorExtra = hasNonServerError ? 58.0 : 0.0;
     final minHeight = 2.0 +
         topPad +
         woodBarHeight +
