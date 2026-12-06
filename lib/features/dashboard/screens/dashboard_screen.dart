@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/audio/game_audio.dart';
 import '../../../core/dev/test_content.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
@@ -149,6 +150,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.listen(homeDailyClaimProvider, (prev, next) {
       if (next.latest?.claimToday == true && prev?.latest?.claimToday != true) {
         PixelPoppers.fire(context);
+        if (GameAudio.instance.buttonSounds.value) {
+          GameAudio.instance.playSfx('checkin');
+          GameAudio.instance.playSfx('coin');
+        }
       }
     });
     ref.listen(homeDailyProvider, (prev, next) {

@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/audio/game_audio.dart';
 import '../../../core/config/map_config.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/dev/test_content.dart';
@@ -860,6 +861,9 @@ class _MapViewScreenState extends ConsumerState<MapViewScreen>
       }
       for (final q in visibleQuests) {
         if ('quest:${q.id}' == id) {
+          if (GameAudio.instance.buttonSounds.value) {
+            GameAudio.instance.playSfx('pin_select');
+          }
           setState(() {
             _selectedQuest = q;
             _selectedSpot = null;
@@ -870,6 +874,9 @@ class _MapViewScreenState extends ConsumerState<MapViewScreen>
       }
       for (final m in visibleMapMarkers) {
         if ('spot:${m.id}' == id) {
+          if (GameAudio.instance.buttonSounds.value) {
+            GameAudio.instance.playSfx('pin_select');
+          }
           final resolved = _spotDetailCache[m.id] ?? m.toSpotModel();
           setState(() {
             _selectedSpot = resolved;

@@ -22,6 +22,7 @@ class QuestCompleteGame extends FlameGame {
     required this.fontScale,
     this.reducedMotion = false,
     this.onHaptic,
+    this.onBurst,
   });
 
   final double unit;
@@ -31,6 +32,7 @@ class QuestCompleteGame extends FlameGame {
   final double fontScale;
   final bool reducedMotion;
   final VoidCallback? onHaptic;
+  final VoidCallback? onBurst;
 
   late final _ChestComponent _chest;
   late final _CoinBurstComponent _coins;
@@ -82,6 +84,7 @@ class QuestCompleteGame extends FlameGame {
       reducedMotion: reducedMotion,
       onOpen: () {
         onHaptic?.call();
+        onBurst?.call();
         if (!reducedMotion) {
           _coins.burst(_chest.position);
         }

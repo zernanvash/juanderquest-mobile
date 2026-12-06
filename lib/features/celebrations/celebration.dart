@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/audio/game_audio.dart';
 import '../../core/pixel/generated/pixel_palette.g.dart';
 import '../../core/pixel/pixel_box.dart';
 import '../../core/pixel/pixel_grid.dart';
@@ -53,6 +54,20 @@ class _CelebrationPageState extends State<CelebrationPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (PixelScope.of(context).haptics) {
+        HapticFeedback.heavyImpact();
+      }
+      if (GameAudio.instance.buttonSounds.value) {
+        switch (widget.celebration) {
+          case LevelUp():
+            GameAudio.instance.playSfx('level_up');
+          case QuestComplete():
+            GameAudio.instance.playSfx('quest_complete');
+          case StampEarned():
+            break;
+        }
+      }
       _announceForScreenReader();
     });
   }
@@ -85,7 +100,7 @@ class _CelebrationPageState extends State<CelebrationPage>
 
   void _triggerHaptic(BuildContext context) {
     if (PixelScope.of(context).haptics) {
-      HapticFeedback.selectionClick();
+      HapticFeedback.mediumImpact();
     }
   }
 
@@ -106,6 +121,11 @@ class _CelebrationPageState extends State<CelebrationPage>
           fontScale: settings.fontScale(),
           reducedMotion: reducedMotion,
           onHaptic: () => _triggerHaptic(context),
+          onBurst: () {
+            if (GameAudio.instance.buttonSounds.value) {
+              GameAudio.instance.playSfx('coin');
+            }
+          },
         );
       case LevelUp():
         return LevelUpGame(

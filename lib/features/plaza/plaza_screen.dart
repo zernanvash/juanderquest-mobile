@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/audio/game_audio.dart';
 import '../../core/pixel/generated/designer_art.g.dart';
 import '../../core/pixel/generated/pixel_palette.g.dart';
 import '../../core/pixel/pixel_background.dart';
@@ -721,7 +722,12 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                     key: ValueKey('plaza_cheer_${activity.id}'),
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      pixelTick(context);
+                      if (!activity.cheeredByMe &&
+                          GameAudio.instance.buttonSounds.value) {
+                        GameAudio.instance.playSfx('cheer');
+                      } else {
+                        pixelTick(context);
+                      }
                       ref
                           .read(plazaFeedProvider.notifier)
                           .toggleCheer(activity.id);

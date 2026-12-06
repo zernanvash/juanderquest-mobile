@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/open_route.dart';
+import '../../../core/audio/game_audio.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_art.dart';
@@ -400,6 +401,9 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
         },
       );
       if (res.data['success'] == true) {
+        if (GameAudio.instance.buttonSounds.value) {
+          GameAudio.instance.playSfx('checkin');
+        }
         await _loadProgress();
         if (mounted) {
           showPixelToast(context, 'Location verified successfully!');
@@ -464,6 +468,9 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
                   },
                 );
                 if (res.data['success'] == true) {
+                  if (GameAudio.instance.buttonSounds.value) {
+                    GameAudio.instance.playSfx('checkin');
+                  }
                   if (ctx.mounted) Navigator.pop(ctx);
                   await _loadProgress();
                   if (mounted) {

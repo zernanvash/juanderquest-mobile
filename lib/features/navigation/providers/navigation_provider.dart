@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/audio/game_audio.dart';
 import '../../../core/network/api_client.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../map/engine/jdq_map.dart';
@@ -389,6 +390,9 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
       return;
     }
     if (_spokenCues.add(cueKey)) {
+      if (GameAudio.instance.buttonSounds.value) {
+        GameAudio.instance.playSfx('turn_chime');
+      }
       unawaited(_voiceGuide!.speak(phrase));
     }
   }
@@ -857,6 +861,9 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
     _lastRerouteTime = null;
     _lastPolylineTrimTime = null;
     _spokenCues.clear();
+    if (GameAudio.instance.buttonSounds.value) {
+      GameAudio.instance.playSfx('go');
+    }
     state = state.copyWith(
       isAdventureActive: true,
       isCameraFollowing: true,
@@ -884,6 +891,9 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
     _lastRerouteTime = null;
     _lastPolylineTrimTime = null;
     _spokenCues.clear();
+    if (GameAudio.instance.buttonSounds.value) {
+      GameAudio.instance.playSfx('go');
+    }
     unawaited(_voiceGuide?.stop());
     state = state.copyWith(
       isAdventureActive: false,
@@ -1071,6 +1081,9 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
   Future<void> rerouteFromCurrentLocation() async {
     final pos = state.currentPosition;
     if (pos == null) return;
+    if (GameAudio.instance.buttonSounds.value) {
+      GameAudio.instance.playSfx('reroute');
+    }
     final gpsPoint = LatLng(pos.latitude, pos.longitude);
     state = state.copyWith(
       userLocation: () => gpsPoint,
@@ -1166,6 +1179,9 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
         trailCompletionReward: () => allDone ? reward : null,
         lastCheckedInStop: () => allDone ? null : stop,
       );
+      if (GameAudio.instance.buttonSounds.value) {
+        GameAudio.instance.playSfx(allDone ? 'trail_complete' : 'checkin');
+      }
     } catch (e) {
       state = state.copyWith(
         isCheckingIn: false,
