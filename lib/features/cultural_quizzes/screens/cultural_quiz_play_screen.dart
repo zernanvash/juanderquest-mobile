@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/audio/game_audio.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -39,9 +40,19 @@ class _CulturalQuizPlayScreenState
   int _currentIndex = 0;
   final Map<String, String> _selectedOptionByQuestion = {};
   final Map<String, List<String>> _orderedOptionIdsByQuestion = {};
+  final Map<
+      String,
+      ({
+        bool correct,
+        String? correctOptionId,
+        List<String>? correctOptionIds,
+        String? explanation,
+      })> _revealedByQuestion = {};
   final Set<String> _eliminatedOptionIds = {};
   bool _fiftyFiftyUsed = false;
   bool _isUsingLifeline = false;
+  bool _isCheckingAnswer = false;
+  int _streak = 0;
   Timer? _countdownTimer;
   late Duration _remaining;
   bool _isSubmitting = false;
@@ -84,8 +95,58 @@ class _CulturalQuizPlayScreenState
     return _selectedOptionByQuestion.containsKey(q.id);
   }
 
+  Future<void> _submitSingleAnswer(
+    CulturalQuizQuestionModel question, {
+    String? selectedOptionId,
+    List<String>? orderedOptionIds,
+  }) async {
+    if (_isCheckingAnswer || _revealedByQuestion.containsKey(question.id)) {
+      return;
+    }
+    setState(() {
+      _isCheckingAnswer = true;
+      if (selectedOptionId != null) {
+        _selectedOptionByQuestion[question.id] = selectedOptionId;
+      }
+      if (orderedOptionIds != null) {
+        _orderedOptionIdsByQuestion[question.id] = orderedOptionIds;
+      }
+    });
+
+    try {
+      final reveal = await ref
+          .read(culturalQuizControllerProvider.notifier)
+          .recordQuestionAnswer(
+            attemptId: widget.session.attempt.id,
+            questionId: question.id,
+            selectedOptionId: selectedOptionId,
+            orderedOptionIds: orderedOptionIds,
+          );
+      if (!mounted) return;
+      setState(() {
+        _revealedByQuestion[question.id] = reveal;
+        _streak = reveal.correct ? _streak + 1 : 0;
+      });
+      if (GameAudio.instance.buttonSounds.value) {
+        GameAudio.instance.playSfx(reveal.correct ? 'coin' : 'error');
+      }
+    } catch (e) {
+      // Keep selection if offline/older backend doesn't support /answers yet,
+      // so the batch submit path still works.
+      debugPrint('recordQuestionAnswer skipped: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isCheckingAnswer = false);
+      }
+    }
+  }
+
   Future<void> _useFiftyFifty(CulturalQuizQuestionModel question) async {
-    if (_fiftyFiftyUsed || _isUsingLifeline) return;
+    if (_fiftyFiftyUsed ||
+        _isUsingLifeline ||
+        _revealedByQuestion.containsKey(question.id)) {
+      return;
+    }
     setState(() => _isUsingLifeline = true);
     try {
       final eliminated =
@@ -255,6 +316,7 @@ class _CulturalQuizPlayScreenState
                               ),
                             ),
                             if (!_fiftyFiftyUsed &&
+                                !_revealedByQuestion.containsKey(currentQ.id) &&
                                 (currentQ.questionType == 'multiple_choice' ||
                                     currentQ.questionType == 'photo_clue'))
                               PixelButton(
@@ -266,6 +328,13 @@ class _CulturalQuizPlayScreenState
                                     ? null
                                     : () => _useFiftyFifty(currentQ),
                               ),
+                            if (_streak > 0)
+                              PixelChip(
+                                '$_streak in a row',
+                                key: const ValueKey('quiz_streak_chip'),
+                                style: PixelBoxStyle.gold,
+                                textColor: PixelPalette.ink,
+                              ),
                           ],
                         ),
                         SizedBox(height: grid.px(2)),
@@ -273,8 +342,16 @@ class _CulturalQuizPlayScreenState
                           currentQ.questionText,
                           style: PixelType.title(context),
                         ),
-                        SizedBox(height: grid.px(3)),
+                        SizedBox(height: grid.px(2)),
                         ..._buildQuestionBody(context, grid, currentQ),
+                        if (_revealedByQuestion[currentQ.id] != null) ...[
+                          SizedBox(height: grid.px(2)),
+                          _buildRevealBanner(
+                            context,
+                            grid,
+                            _revealedByQuestion[currentQ.id]!,
+                          ),
+                        ],
                         if (_submitError != null)
                           PixelPanel(
                             style: PixelBoxStyle.red,
@@ -395,38 +472,111 @@ class _CulturalQuizPlayScreenState
     }
   }
 
+  Widget _buildRevealBanner(
+    BuildContext context,
+    PixelGrid grid,
+    ({
+      bool correct,
+      String? correctOptionId,
+      List<String>? correctOptionIds,
+      String? explanation,
+    }) reveal,
+  ) {
+    final color = reveal.correct ? PixelPalette.white : PixelPalette.white;
+    return PixelPanel(
+      key: const ValueKey('quiz_reveal_banner'),
+      style: reveal.correct ? PixelBoxStyle.green : PixelBoxStyle.red,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            reveal.correct ? Icons.check_circle : Icons.cancel,
+            color: color,
+            size: 20,
+          ),
+          SizedBox(width: grid.px(2)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reveal.correct ? 'Correct!' : 'Not quite!',
+                  style: PixelType.body(context, color: color)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+                if (reveal.explanation != null &&
+                    reveal.explanation!.isNotEmpty) ...[
+                  SizedBox(height: grid.px(1)),
+                  Text(
+                    reveal.explanation!,
+                    style: PixelType.small(context, color: color),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTrueFalse(
     BuildContext context,
     PixelGrid grid,
     CulturalQuizQuestionModel question,
   ) {
+    final reveal = _revealedByQuestion[question.id];
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 280;
         final cards = question.options.map((opt) {
           final isSelected = _selectedOptionByQuestion[question.id] == opt.id;
+          final isCorrectOpt = reveal?.correctOptionId == opt.id;
+          final isWrongSelected =
+              reveal != null && isSelected && !reveal.correct;
+          final style = reveal != null
+              ? (isCorrectOpt
+                  ? PixelBoxStyle.green
+                  : isWrongSelected
+                      ? PixelBoxStyle.red
+                      : PixelBoxStyle.parchment)
+              : (isSelected ? PixelBoxStyle.green : PixelBoxStyle.parchment);
+          final textColor = (reveal != null && (isCorrectOpt || isWrongSelected)) ||
+                  (reveal == null && isSelected)
+              ? PixelPalette.white
+              : PixelPalette.ink;
           final label = opt.optionText.toUpperCase();
           return GestureDetector(
             key: ValueKey('quiz_option_${opt.id}'),
-            onTap: () {
-              pixelTick(context);
-              setState(() {
-                _selectedOptionByQuestion[question.id] = opt.id;
-              });
-            },
+            onTap: (reveal != null || _isCheckingAnswer)
+                ? null
+                : () {
+                    pixelTick(context);
+                    _submitSingleAnswer(question, selectedOptionId: opt.id);
+                  },
             child: PixelPanel(
-              style: isSelected ? PixelBoxStyle.green : PixelBoxStyle.parchment,
+              style: style,
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: grid.px(2)),
-                child: Center(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: PixelType.title(
-                      context,
-                      color: isSelected ? PixelPalette.white : PixelPalette.ink,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (reveal != null && (isCorrectOpt || isWrongSelected)) ...[
+                      Icon(
+                        isCorrectOpt ? Icons.check_circle : Icons.cancel,
+                        color: PixelPalette.white,
+                        size: 18,
+                      ),
+                      SizedBox(width: grid.px(1)),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: PixelType.title(context, color: textColor),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -463,18 +613,20 @@ class _CulturalQuizPlayScreenState
     CulturalQuizQuestionModel question,
   ) {
     final selectedOrder = _orderedOptionIdsByQuestion[question.id] ?? const [];
+    final reveal = _revealedByQuestion[question.id];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          spacing: grid.px(2),
+          runSpacing: grid.px(1),
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'Tap items in order (${selectedOrder.length}/${question.options.length})',
-                style: PixelType.small(context, color: PixelPalette.slate),
-              ),
+            Text(
+              'Tap items in order (${selectedOrder.length}/${question.options.length})',
+              style: PixelType.small(context, color: PixelPalette.slate),
             ),
-            if (selectedOrder.isNotEmpty)
+            if (selectedOrder.isNotEmpty && reveal == null)
               PixelButton(
                 key: const ValueKey('quiz_sequence_reset'),
                 label: 'RESET',
@@ -486,6 +638,18 @@ class _CulturalQuizPlayScreenState
                   });
                 },
               ),
+            if (selectedOrder.length == question.options.length &&
+                reveal == null)
+              PixelButton(
+                key: const ValueKey('quiz_sequence_check'),
+                label: _isCheckingAnswer ? '...' : 'Check',
+                onPressed: _isCheckingAnswer
+                    ? null
+                    : () => _submitSingleAnswer(
+                          question,
+                          orderedOptionIds: selectedOrder,
+                        ),
+              ),
           ],
         ),
         SizedBox(height: grid.px(2)),
@@ -494,29 +658,49 @@ class _CulturalQuizPlayScreenState
             builder: (context) {
               final rankIndex = selectedOrder.indexOf(opt.id);
               final isPicked = rankIndex >= 0;
+              final expectedIdx =
+                  reveal?.correctOptionIds?.indexOf(opt.id) ?? -1;
+              final slotMatch =
+                  reveal != null && isPicked && rankIndex == expectedIdx;
+              final slotWrong =
+                  reveal != null && isPicked && rankIndex != expectedIdx;
+              final style = reveal != null
+                  ? (slotMatch
+                      ? PixelBoxStyle.green
+                      : slotWrong
+                          ? PixelBoxStyle.red
+                          : PixelBoxStyle.parchment)
+                  : (isPicked ? PixelBoxStyle.green : PixelBoxStyle.parchment);
+              final textColor =
+                  (reveal != null && (slotMatch || slotWrong)) ||
+                          (reveal == null && isPicked)
+                      ? PixelPalette.white
+                      : PixelPalette.ink;
               return GestureDetector(
                 key: ValueKey('quiz_sequence_option_${opt.id}'),
-                onTap: () {
-                  pixelTick(context);
-                  setState(() {
-                    final list = List<String>.of(
-                      _orderedOptionIdsByQuestion[question.id] ?? const [],
-                    );
-                    if (isPicked) {
-                      list.remove(opt.id);
-                    } else {
-                      list.add(opt.id);
-                    }
-                    if (list.isEmpty) {
-                      _orderedOptionIdsByQuestion.remove(question.id);
-                    } else {
-                      _orderedOptionIdsByQuestion[question.id] = list;
-                    }
-                  });
-                },
+                onTap: (reveal != null || _isCheckingAnswer)
+                    ? null
+                    : () {
+                        pixelTick(context);
+                        setState(() {
+                          final list = List<String>.of(
+                            _orderedOptionIdsByQuestion[question.id] ??
+                                const [],
+                          );
+                          if (isPicked) {
+                            list.remove(opt.id);
+                          } else {
+                            list.add(opt.id);
+                          }
+                          if (list.isEmpty) {
+                            _orderedOptionIdsByQuestion.remove(question.id);
+                          } else {
+                            _orderedOptionIdsByQuestion[question.id] = list;
+                          }
+                        });
+                      },
                 child: PixelPanel(
-                  style:
-                      isPicked ? PixelBoxStyle.green : PixelBoxStyle.parchment,
+                  style: style,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -529,14 +713,15 @@ class _CulturalQuizPlayScreenState
                       Expanded(
                         child: Text(
                           opt.optionText,
-                          style: PixelType.body(
-                            context,
-                            color: isPicked
-                                ? PixelPalette.white
-                                : PixelPalette.ink,
-                          ),
+                          style: PixelType.body(context, color: textColor),
                         ),
                       ),
+                      if (reveal != null && (slotMatch || slotWrong))
+                        Icon(
+                          slotMatch ? Icons.check_circle : Icons.cancel,
+                          color: PixelPalette.white,
+                          size: 18,
+                        ),
                     ],
                   ),
                 ),
@@ -558,21 +743,34 @@ class _CulturalQuizPlayScreenState
   ) {
     final isEliminated = _eliminatedOptionIds.contains(option.id);
     final isSelected = _selectedOptionByQuestion[question.id] == option.id;
+    final reveal = _revealedByQuestion[question.id];
+    final isCorrectOpt = reveal?.correctOptionId == option.id;
+    final isWrongSelected = reveal != null && isSelected && !reveal.correct;
+    final style = reveal != null
+        ? (isCorrectOpt
+            ? PixelBoxStyle.green
+            : isWrongSelected
+                ? PixelBoxStyle.red
+                : PixelBoxStyle.parchment)
+        : (isSelected ? PixelBoxStyle.green : PixelBoxStyle.parchment);
+    final textColor =
+        (reveal != null && (isCorrectOpt || isWrongSelected)) ||
+                (reveal == null && isSelected)
+            ? PixelPalette.white
+            : PixelPalette.ink;
     final letterOrdinal = option.ordinal ?? (fallbackIndex + 1);
     return Opacity(
       opacity: isEliminated ? 0.35 : 1.0,
       child: GestureDetector(
         key: ValueKey('quiz_option_${option.id}'),
-        onTap: isEliminated
+        onTap: (isEliminated || reveal != null || _isCheckingAnswer)
             ? null
             : () {
                 pixelTick(context);
-                setState(() {
-                  _selectedOptionByQuestion[question.id] = option.id;
-                });
+                _submitSingleAnswer(question, selectedOptionId: option.id);
               },
         child: PixelPanel(
-          style: isSelected ? PixelBoxStyle.green : PixelBoxStyle.parchment,
+          style: style,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -584,12 +782,15 @@ class _CulturalQuizPlayScreenState
               Expanded(
                 child: Text(
                   option.optionText,
-                  style: PixelType.body(
-                    context,
-                    color: isSelected ? PixelPalette.white : PixelPalette.ink,
-                  ),
+                  style: PixelType.body(context, color: textColor),
                 ),
               ),
+              if (reveal != null && (isCorrectOpt || isWrongSelected))
+                Icon(
+                  isCorrectOpt ? Icons.check_circle : Icons.cancel,
+                  color: PixelPalette.white,
+                  size: 18,
+                ),
             ],
           ),
         ),

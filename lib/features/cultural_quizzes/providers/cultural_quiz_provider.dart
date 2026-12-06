@@ -128,6 +128,38 @@ class CulturalQuizController extends StateNotifier<AsyncValue<CulturalQuizGraded
     }
   }
 
+  Future<({
+    bool correct,
+    String? correctOptionId,
+    List<String>? correctOptionIds,
+    String? explanation,
+  })> recordQuestionAnswer({
+    required String attemptId,
+    required String questionId,
+    String? selectedOptionId,
+    List<String>? orderedOptionIds,
+    bool? skipped,
+  }) async {
+    final response = await _client.dio.post(
+      '/quiz-attempts/$attemptId/answers',
+      data: {
+        'question_id': questionId,
+        if (selectedOptionId != null) 'selected_option_id': selectedOptionId,
+        if (orderedOptionIds != null) 'ordered_option_ids': orderedOptionIds,
+        if (skipped != null) 'skipped': skipped,
+      },
+    );
+    final data = response.data['data'] as Map<String, dynamic>;
+    return (
+      correct: data['correct'] == true,
+      correctOptionId: data['correct_option_id']?.toString(),
+      correctOptionIds: (data['correct_option_ids'] as List<dynamic>?)
+          ?.map((e) => e.toString())
+          .toList(),
+      explanation: data['explanation']?.toString(),
+    );
+  }
+
   Future<List<String>> useFiftyFifty({
     required String quizId,
     required String attemptId,
