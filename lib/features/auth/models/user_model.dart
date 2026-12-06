@@ -1,3 +1,37 @@
+class ExplorerLevel {
+  final int level;
+  final String title;
+  final int xp;
+  final int nextLevelXp;
+  final int currentTierBaseXp;
+
+  const ExplorerLevel({
+    required this.level,
+    required this.title,
+    required this.xp,
+    required this.nextLevelXp,
+    required this.currentTierBaseXp,
+  });
+
+  factory ExplorerLevel.fromJson(Map<String, dynamic> json) {
+    return ExplorerLevel(
+      level: (json['level'] as num?)?.toInt() ?? 1,
+      title: json['title']?.toString() ?? '',
+      xp: (json['xp'] as num?)?.toInt() ?? 0,
+      nextLevelXp: (json['next_level_xp'] as num?)?.toInt() ?? 100,
+      currentTierBaseXp: (json['current_tier_base_xp'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'level': level,
+        'title': title,
+        'xp': xp,
+        'next_level_xp': nextLevelXp,
+        'current_tier_base_xp': currentTierBaseXp,
+      };
+}
+
 class UserModel {
   final String id;
   final String seedId;
@@ -11,6 +45,7 @@ class UserModel {
   final int jdqGovernanceBalance;
   final int scoutReputation;
   final Map<String, dynamic>? cosmetics;
+  final ExplorerLevel? explorer;
 
   UserModel({
     required this.id,
@@ -25,6 +60,7 @@ class UserModel {
     this.jdqGovernanceBalance = 0,
     this.scoutReputation = 0,
     this.cosmetics,
+    this.explorer,
   });
 
   int get points => demoPoints;
@@ -79,6 +115,11 @@ class UserModel {
       cosmetics: json['cosmetics'] is Map<String, dynamic>
           ? Map<String, dynamic>.from(json['cosmetics'])
           : null,
+      explorer: json['explorer'] is Map<String, dynamic>
+          ? ExplorerLevel.fromJson(
+              Map<String, dynamic>.from(json['explorer']),
+            )
+          : null,
     );
   }
 
@@ -95,6 +136,7 @@ class UserModel {
         'jdq_governance_balance': jdqGovernanceBalance,
         'scout_reputation': scoutReputation,
         'cosmetics': cosmetics,
+        'explorer': explorer?.toJson(),
       };
 
   UserModel copyWith({
@@ -104,6 +146,7 @@ class UserModel {
     int? jdqGovernanceBalance,
     int? scoutReputation,
     Map<String, dynamic>? cosmeticsData,
+    ExplorerLevel? explorer,
   }) {
     return UserModel(
       id: id,
@@ -118,6 +161,7 @@ class UserModel {
       jdqGovernanceBalance: jdqGovernanceBalance ?? this.jdqGovernanceBalance,
       scoutReputation: scoutReputation ?? this.scoutReputation,
       cosmetics: cosmeticsData ?? cosmetics,
+      explorer: explorer ?? this.explorer,
     );
   }
 }

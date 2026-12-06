@@ -73,13 +73,13 @@ class HomeHero extends ConsumerWidget {
         ? currentUser!.displayName.trim()
         : 'Traveler';
     final handle = currentUser?.publicHandle;
-    final points = currentUser?.points ?? 0;
-    final level = (points ~/ 50) + 1;
-    final xpInLevel = points % 50;
+    final explorer = currentUser?.explorer;
     final titleAsset = _cosmeticAsset(currentUser?.cosmetics, 'title');
     final nameColorAsset = _cosmeticAsset(currentUser?.cosmetics, 'nameColor');
     final nameColor = _cosmeticColor(nameColorAsset?['color']);
     final cosmeticTitle = titleAsset?['text']?.toString() ?? '';
+    final effectiveTitle =
+        cosmeticTitle.isNotEmpty ? cosmeticTitle : (explorer?.title ?? '');
     // A bought panel frame (Plan 104b) puts the card on its light fill, so
     // the cream-on-wood text turns dark.
     final frame = PixelFrameSkin.resolve(
@@ -172,12 +172,12 @@ class HomeHero extends ConsumerWidget {
                             ),
                           ),
                         ],
-                        if (cosmeticTitle.isNotEmpty) ...[
+                        if (effectiveTitle.isNotEmpty) ...[
                           SizedBox(height: grid.px(1)),
                           _chip(
                             context,
                             key: const ValueKey('home_hero_title_chip'),
-                            label: cosmeticTitle,
+                            label: effectiveTitle,
                             style: PixelBoxStyle.green,
                             textColor: PixelPalette.white,
                           ),
@@ -189,41 +189,53 @@ class HomeHero extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  SizedBox(width: grid.px(1)),
-                  // LEVEL at the top right of the card.
-                  _chip(
-                    context,
-                    key: const ValueKey('home_hero_level_chip'),
-                    label: 'Level $level',
-                    style: PixelBoxStyle.gold,
-                    textColor: PixelPalette.ink,
-                  ),
-                ],
-              ),
-              SizedBox(height: grid.px(2)),
-              GestureDetector(
-                key: const ValueKey('home_hero_level'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.go('/profile'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PixelProgressBar(
-                      value: xpInLevel / 50,
-                      segments: 10,
-                      // Sun on the green card (green would vanish).
-                      color: PixelPalette.sun,
-                      showTipGlint: true,
-                    ),
-                    SizedBox(height: grid.px(1)),
-                    PixelText.rich(
-                      '{$accentToken:$xpInLevel / 50 XP} to level {$mainToken:${level + 1}} · {$mainToken:$points total XP}',
-                      maxLines: 2,
-                      style: PixelType.small(context, color: textSoft),
+                  if (explorer != null) ...[
+                    SizedBox(width: grid.px(1)),
+                    // LEVEL at the top right of the card.
+                    _chip(
+                      context,
+                      key: const ValueKey('home_hero_level_chip'),
+                      label: 'Level ${explorer.level}',
+                      style: PixelBoxStyle.gold,
+                      textColor: PixelPalette.ink,
                     ),
                   ],
-                ),
+                ],
               ),
+              if (explorer != null) ...[
+                SizedBox(height: grid.px(2)),
+                Builder(builder: (context) {
+                  final tierSpan =
+                      explorer.nextLevelXp - explorer.currentTierBaseXp;
+                  final xpInTier = explorer.xp - explorer.currentTierBaseXp;
+                  final progress = tierSpan > 0
+                      ? (xpInTier / tierSpan).clamp(0.0, 1.0)
+                      : 0.0;
+                  return GestureDetector(
+                    key: const ValueKey('home_hero_level'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => context.go('/profile'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PixelProgressBar(
+                          value: progress,
+                          segments: 10,
+                          // Sun on the green card (green would vanish).
+                          color: PixelPalette.sun,
+                          showTipGlint: true,
+                        ),
+                        SizedBox(height: grid.px(1)),
+                        PixelText.rich(
+                          '{$accentToken:$xpInTier / $tierSpan XP} to level {$mainToken:${explorer.level + 1}} · {$mainToken:${explorer.xp} total XP}',
+                          maxLines: 2,
+                          style: PixelType.small(context, color: textSoft),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
               SizedBox(height: grid.px(2)),
               // Quests, visits, towns, streak: plain on the card.
               GestureDetector(
@@ -382,10 +394,9 @@ class HomePurseStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final grid = PixelGrid.of(context);
     final user = ref.watch(authProvider).user;
-    final stats = ref.watch(profileStatsProvider);
     final daily = ref.watch(homeDailyProvider).valueOrNull;
     final points = user?.points ?? 0;
-    final stampsCount = daily?.stamps ?? stats.totalPointsEarned;
+    final stampsCount = daily?.stamps;
     final repCount = user?.scoutReputation ?? 0;
     return FittedBox(
         fit: BoxFit.scaleDown,
@@ -424,8 +435,9 @@ class HomePurseStrip extends ConsumerWidget {
               key: const ValueKey('home_purse_stamps'),
               // Owner 2026-11-18 (v0.3.1): the designer stamp icon.
               icon: DesignerArt.stampIcon,
-              value: homeNumber(stampsCount),
-              semantics: '$stampsCount stamps',
+              value: stampsCount == null ? '–' : homeNumber(stampsCount),
+              semantics:
+                  stampsCount == null ? 'stamps' : '$stampsCount stamps',
               onTap: () => context.push('/profile/badges'),
             ),
             // Owner 2026-11-17: more room between the currencies.

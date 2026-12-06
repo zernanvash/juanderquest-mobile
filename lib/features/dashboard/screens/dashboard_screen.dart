@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/dev/test_content.dart';
@@ -13,7 +14,9 @@ import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/designer_guide.dart';
+import '../../auth/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../celebrations/celebration.dart';
 import '../../app_update/providers/app_update_provider.dart';
 import '../../cultural_quizzes/providers/cultural_quiz_provider.dart';
 import '../../notifications/providers/local_notifications_provider.dart';
@@ -46,13 +49,16 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  static const _levelStorage = FlutterSecureStorage();
   bool _tipsRequested = false;
+  bool _checkingLevelUp = false;
   final _qotdKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeCheckLevelUp(ref.read(authProvider).user);
       ref.read(choiceEngagementProvider.future);
       ref.read(choiceOverviewProvider.future);
       ref.read(homeDailyProvider.future);
@@ -65,8 +71,37 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     });
   }
 
+  Future<void> _maybeCheckLevelUp(UserModel? user) async {
+    final explorer = user?.explorer;
+    if (user == null || user.id.isEmpty || explorer == null) return;
+    if (_checkingLevelUp) return;
+    _checkingLevelUp = true;
+    try {
+      final key = 'explorer_last_level_${user.id}';
+      final raw = await _levelStorage.read(key: key);
+      final saved = raw == null ? null : int.tryParse(raw);
+      if (saved == null) {
+        await _levelStorage.write(key: key, value: '${explorer.level}');
+        return;
+      }
+      if (explorer.level > saved) {
+        await _levelStorage.write(key: key, value: '${explorer.level}');
+        if (!mounted) return;
+        await showCelebration(
+          context,
+          LevelUp(fromLevel: saved, toLevel: explorer.level),
+        );
+      }
+    } catch (e) {
+      debugPrint('Level-up check failed: $e');
+    } finally {
+      _checkingLevelUp = false;
+    }
+  }
+
   Future<void> _refresh() async {
     await Future.wait([
+      ref.read(authProvider.notifier).refreshProfile(),
       ref.refresh(choiceEngagementProvider.future),
       ref.refresh(choiceOverviewProvider.future),
       ref.refresh(homeDailyProvider.future),
@@ -86,6 +121,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
+    ref.listen<AuthState>(authProvider, (prev, next) {
+      if (next.user?.explorer?.level != prev?.user?.explorer?.level) {
+        _maybeCheckLevelUp(next.user);
+      }
+    });
     final tipsKeys = ref.watch(homeTipsKeysProvider);
     final questsState = ref.watch(questProvider);
     final submissionsState = ref.watch(submissionProvider);
