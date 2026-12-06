@@ -124,6 +124,12 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
         icon: HomePixelArt.stampCheck,
         route: '/suki?scan=1',
       ),
+      const _CommandTileSpec(
+        key: ValueKey('home_tile_arcade'),
+        label: 'PRACTICE GAMES',
+        icon: DesignerArt.questMarker,
+        route: '/arcade',
+      ),
     ];
   }
 

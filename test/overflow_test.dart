@@ -83,6 +83,7 @@ import 'package:juanderquest_app/features/ar_experience/core/ar_hunt.dart';
 import 'package:juanderquest_app/features/ar_experience/core/heading_fusion.dart';
 import 'package:juanderquest_app/features/ar_experience/screens/ar_diagnostics_screen.dart';
 import 'package:juanderquest_app/features/ar_experience/screens/ar_quest_screen.dart';
+import 'package:juanderquest_app/features/ar_experience/screens/arcade_screen.dart';
 import 'package:juanderquest_app/features/ar_experience/widgets/ar_overlay.dart';
 import 'package:juanderquest_app/features/quests/screens/qr_scan_screen.dart';
 import 'package:juanderquest_app/features/auth/screens/forgot_password_screen.dart';
@@ -1087,6 +1088,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('WK'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final size in [const Size(320, 568), const Size(568, 320)]) {
+      testWidgets(
+          'ArcadeScreen does not overflow at ${size.width}x${size.height} 2x text',
+          (tester) async {
+        await testScreenOverflow(tester, const ArcadeScreen(), size, 2.0);
       });
     }
 
