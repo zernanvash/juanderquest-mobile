@@ -579,6 +579,8 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                                       totalKm: _manifest.totalKm,
                                       rewardPoints: _manifest.rewardPoints,
                                       frameStyle: _manifest.frameStyle,
+                                      routeCoords: widget.routeCoords,
+                                      stopCoords: stopCoords,
                                     )
                                   : activeSeg.type == 'image_card'
                                       ? SkippedStopCard(
@@ -591,7 +593,10 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                                           stopCoords: stopCoords,
                                         )
                                       : _videoSegmentPreview(
-                                          context, activeSeg),
+                                          context,
+                                          activeSeg,
+                                          stopCoords,
+                                        ),
                             ),
                           ),
                         ),
@@ -778,13 +783,22 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
     );
   }
 
-  Widget _videoSegmentPreview(BuildContext context, VlogCompileSegment seg) {
+  Widget _videoSegmentPreview(
+    BuildContext context,
+    VlogCompileSegment seg,
+    List<double> stopCoords,
+  ) {
     final thumbPath = _thumbs[seg.path];
     final badge = switch (seg.clipKind) {
       VlogClipKind.road => 'ROAD',
-      VlogClipKind.custom => 'LOG',
+      VlogClipKind.custom => 'CLIP ${seg.stopPosition}',
       _ => '${seg.stopPosition}/${_manifest.totalStops}',
     };
+    final totalSteps = _manifest.isCustom
+        ? _manifest.totalClips
+        : (_manifest.totalStops > 0
+            ? _manifest.totalStops
+            : _manifest.totalClips);
     final videoVolume = switch (_manifest.audioMode) {
       VlogAudioMode.bgmOnly => 0.0,
       VlogAudioMode.bgmMix => 0.65,
@@ -819,25 +833,26 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
           onCompleted: _advanceSegment,
           fallback: fallbackWidget,
         ),
-        Positioned(
-          top: 6,
-          right: 6,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            color: PixelPalette.ink.withValues(alpha: 0.72),
-            child: Text(
-              durLabel,
-              style: PixelType.small(context, color: PixelPalette.cream)
-                  .copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
+        PixelVlogFrameOverlay(
+          frameStyle: _manifest.frameStyle,
+          badgeText: badge,
+          title: seg.label,
+          subtitle: seg.subLabel,
+          routeCoords: widget.routeCoords,
+          stopCoords: stopCoords,
+          currentStep: seg.stopPosition,
+          totalSteps: totalSteps,
+          totalKm: _manifest.totalKm,
+          isCustom: _manifest.isCustom,
+          topInset: 14,
+          bottomInset: 14,
         ),
         if (!_isPlaying)
           Center(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: PixelPalette.ink.withValues(alpha: 0.8),
+                color: PixelPalette.ink.withValues(alpha: 0.84),
                 border: Border.all(color: PixelPalette.sun, width: 2),
               ),
               child: Text(
@@ -847,17 +862,6 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
               ),
             ),
           ),
-        Positioned(
-          left: 6,
-          right: 6,
-          bottom: 6,
-          child: PixelVlogLowerThird(
-            frameStyle: _manifest.frameStyle,
-            badgeText: badge,
-            title: seg.label,
-            subtitle: seg.subLabel,
-          ),
-        ),
       ],
     );
   }

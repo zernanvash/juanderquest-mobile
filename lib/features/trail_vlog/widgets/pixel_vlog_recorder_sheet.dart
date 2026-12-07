@@ -41,6 +41,8 @@ class PixelVlogRecorderSheet extends ConsumerStatefulWidget {
   final bool isTrailRunning;
   final bool isWithinStopTolerance;
   final double? distanceToStopMeters;
+  final List<double> routeCoords;
+  final List<double> stopCoords;
 
   const PixelVlogRecorderSheet({
     super.key,
@@ -59,6 +61,8 @@ class PixelVlogRecorderSheet extends ConsumerStatefulWidget {
     this.isTrailRunning = true,
     this.isWithinStopTolerance = true,
     this.distanceToStopMeters,
+    this.routeCoords = const [],
+    this.stopCoords = const [],
   });
 
   static Future<bool?> show(
@@ -78,6 +82,8 @@ class PixelVlogRecorderSheet extends ConsumerStatefulWidget {
     bool isTrailRunning = true,
     bool isWithinStopTolerance = true,
     double? distanceToStopMeters,
+    List<double> routeCoords = const [],
+    List<double> stopCoords = const [],
   }) {
     return Navigator.of(context, rootNavigator: true).push<bool>(
       MaterialPageRoute<bool>(
@@ -98,6 +104,8 @@ class PixelVlogRecorderSheet extends ConsumerStatefulWidget {
           isTrailRunning: isTrailRunning,
           isWithinStopTolerance: isWithinStopTolerance,
           distanceToStopMeters: distanceToStopMeters,
+          routeCoords: routeCoords,
+          stopCoords: stopCoords,
         ),
       ),
     );
@@ -452,7 +460,31 @@ class _PixelVlogRecorderSheetState
                   ),
                 ),
 
-                // 4. Top HUD (Progress Bar, Close / Context / Flip, Warnings)
+                // 3b. Subtle pixel viewfinder corner framing + live Brand & GPS Route Tracker
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: PixelVlogFrameOverlay(
+                      frameStyle: widget.frameStyle,
+                      badgeText: badgeText,
+                      title: widget.spotName,
+                      subtitle: '${widget.municipality} · ${_timeLabel()}',
+                      routeCoords: widget.routeCoords,
+                      stopCoords: widget.stopCoords,
+                      currentStep: _currentStopPosition,
+                      totalSteps: widget.totalStops > 0
+                          ? widget.totalStops
+                          : (_savedClipsInSession + 1),
+                      totalKm: widget.totalKm,
+                      isCustom: widget.kind == VlogClipKind.custom,
+                      showBrandTag: false,
+                      showRouteTracker: false,
+                      showLowerThird: false,
+                      showDomainTag: false,
+                    ),
+                  ),
+                ),
+
+                // 4. Top HUD (Progress Bar, Close / Context / Flip, Brand + GPS Tracker, Warnings)
                 Positioned(
                   top: 0,
                   left: 0,
@@ -687,6 +719,32 @@ class _PixelVlogRecorderSheetState
                               ),
                             ),
                           ],
+
+                          // Signature Brand Stamp + Racing/Strava GPS Route Tracker
+                          if (MediaQuery.sizeOf(context).height >= 420) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                PixelVlogBrandTag(
+                                    frameStyle: widget.frameStyle),
+                                PixelVlogRouteTracker(
+                                  frameStyle: widget.frameStyle,
+                                  routeCoords: widget.routeCoords,
+                                  stopCoords: widget.stopCoords,
+                                  currentStep: _currentStopPosition,
+                                  totalSteps: widget.totalStops > 0
+                                      ? widget.totalStops
+                                      : (_savedClipsInSession + 1),
+                                  totalKm: widget.totalKm,
+                                  isCustom: widget.kind == VlogClipKind.custom,
+                                  width: 80,
+                                  height: 86,
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -717,6 +775,10 @@ class _PixelVlogRecorderSheetState
                             title: widget.spotName,
                             subtitle:
                                 '${widget.municipality} · ${_timeLabel()}',
+                            currentStep: _currentStopPosition,
+                            totalSteps: widget.totalStops > 0
+                                ? widget.totalStops
+                                : (_savedClipsInSession + 1),
                           ),
                           const SizedBox(height: 12),
                           if (isReviewing)

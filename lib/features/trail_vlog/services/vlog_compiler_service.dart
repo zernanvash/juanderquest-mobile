@@ -198,9 +198,14 @@ class VlogCompilerService {
       if (seg.type == 'video') {
         final badge = switch (seg.clipKind) {
           VlogClipKind.road => 'ROAD',
-          VlogClipKind.custom => 'LOG',
+          VlogClipKind.custom => 'CLIP ${seg.stopPosition}',
           _ => '${seg.stopPosition}/${manifest.totalStops}',
         };
+        final totalSteps = manifest.isCustom
+            ? manifest.totalClips
+            : (manifest.totalStops > 0
+                ? manifest.totalStops
+                : manifest.totalClips);
         final overlayFile = File(
           '${renderDir.path}${Platform.pathSeparator}hud_$i.png',
         );
@@ -210,20 +215,19 @@ class VlogCompilerService {
           SizedBox(
             width: 360,
             height: 640,
-            child: Stack(
-              children: [
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 36,
-                  child: PixelVlogLowerThird(
-                    frameStyle: manifest.frameStyle,
-                    badgeText: badge,
-                    title: seg.label,
-                    subtitle: seg.subLabel,
-                  ),
-                ),
-              ],
+            child: PixelVlogFrameOverlay(
+              frameStyle: manifest.frameStyle,
+              badgeText: badge,
+              title: seg.label,
+              subtitle: seg.subLabel,
+              routeCoords: routeCoords,
+              stopCoords: stopCoords,
+              currentStep: seg.stopPosition,
+              totalSteps: totalSteps,
+              totalKm: manifest.totalKm,
+              isCustom: manifest.isCustom,
+              topInset: 24,
+              bottomInset: 34,
             ),
           ),
         );
@@ -244,6 +248,8 @@ class VlogCompilerService {
               totalKm: manifest.totalKm,
               rewardPoints: manifest.rewardPoints,
               frameStyle: manifest.frameStyle,
+              routeCoords: routeCoords,
+              stopCoords: stopCoords,
             ),
           ),
         );

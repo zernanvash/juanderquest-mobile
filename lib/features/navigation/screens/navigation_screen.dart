@@ -131,6 +131,15 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
             : null;
     _pulseTimer?.cancel();
     _pulseTimer = null;
+    final routeCoords = <double>[
+      for (final p in navState.route?.coordinates ?? const <LatLng>[]) ...[
+        p.longitude,
+        p.latitude,
+      ],
+    ];
+    final stopCoords = <double>[
+      for (final s in trail.stops) ...[s.lng, s.lat],
+    ];
     await PixelVlogRecorderSheet.show(
       context,
       trailId: trail.id,
@@ -149,6 +158,8 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
       isWithinStopTolerance:
           kind != VlogClipKind.road || navState.isWithinCheckinRadius,
       distanceToStopMeters: distToStop,
+      routeCoords: routeCoords,
+      stopCoords: stopCoords,
     );
     if (mounted) {
       unawaited(_loadVlogManifest(trail.id));
