@@ -193,10 +193,12 @@ class ProfileShowcaseSection extends ConsumerWidget {
     required this.showcase,
     required this.isMine,
     this.earnedBadges,
+    this.onTapQuests,
   });
   final ProfileShowcase showcase;
   final bool isMine;
   final int? earnedBadges;
+  final VoidCallback? onTapQuests;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -207,17 +209,11 @@ class ProfileShowcaseSection extends ConsumerWidget {
         key: const ValueKey('profile_showcase'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _bio(context, ref, grid),
+          _bioAndFavorite(context, ref, grid),
           gap,
           _badges(context, ref, grid),
           gap,
-          _stats(context, grid),
-          gap,
-          _pasaporte(context, grid),
-          if (s.favorite != null || isMine) ...[
-            gap,
-            _favorite(context, ref, grid)
-          ],
+          _explorerLedger(context, grid),
           if (s.journey.isNotEmpty) ...[gap, _journey(context, grid)],
         ]);
   }
@@ -235,30 +231,98 @@ class ProfileShowcaseSection extends ConsumerWidget {
               key: editKey, style: PixelBoxStyle.parchment, onTap: onEdit),
       ]);
 
-  Widget _bio(BuildContext context, WidgetRef ref, PixelGrid grid) {
+  Widget _bioAndFavorite(
+      BuildContext context, WidgetRef ref, PixelGrid grid) {
     final bio = showcase.bio;
     final town = showcase.homeTown;
+    final fav = showcase.favorite;
+    final showFav = fav != null || isMine;
     return PixelPanel(
       key: const ValueKey('profile_bio'),
       style: PixelBoxStyle.parchment,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _header(context, 'About',
             editKey: const ValueKey('profile_edit_bio'),
             onEdit: isMine ? () => showBioEditor(context, ref, bio) : null),
         SizedBox(height: grid.px(1)),
-        Text(
-          bio ??
-              (isMine
-                  ? 'Tell other explorers about you: your favourite food, places, or why you travel.'
-                  : 'No bio yet.'),
-          style: PixelType.body(context,
-              color: bio == null ? PixelPalette.slate : PixelPalette.ink),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: isMine && bio == null
+              ? () => showBioEditor(context, ref, bio)
+              : null,
+          child: Text(
+            bio ??
+                (isMine
+                    ? 'Tell other explorers about you: your favourite food, places, or why you travel.'
+                    : 'No bio yet.'),
+            style: PixelType.body(context,
+                color: bio == null ? PixelPalette.slate : PixelPalette.ink),
+          ),
         ),
         if (town != null) ...[
           SizedBox(height: grid.px(1)),
           Text(tr(context, en: 'From $town', tl: 'Taga-$town'),
               key: const ValueKey('profile_home_town'),
               style: PixelType.small(context, color: PixelPalette.greenDark)),
+        ],
+        if (showFav) ...[
+          SizedBox(height: grid.px(2)),
+          Container(
+            height: 1.5,
+            color: PixelPalette.woodLight.withValues(alpha: 0.45),
+          ),
+          SizedBox(height: grid.px(2)),
+          Row(
+            children: [
+              Expanded(
+                child: KeyedSubtree(
+                  key: const ValueKey('profile_favorite'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: fav == null
+                        ? (isMine ? () => showFavoritePicker(context, ref) : null)
+                        : () => context.push('/explore/${fav.slug}'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr(context,
+                                  en: 'FAVORITE SPOT', tl: 'PABORITO KO')
+                              .toUpperCase(),
+                          style: PixelType.small(context,
+                                  color: PixelPalette.goldDeep)
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          fav == null
+                              ? '+ Pick a favorite destination'
+                              : '${fav.name} · ${fav.municipality} ›',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: PixelType.body(
+                            context,
+                            color: fav == null
+                                ? PixelPalette.slate
+                                : PixelPalette.greenDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (isMine && fav != null) ...[
+                SizedBox(width: grid.px(1)),
+                PixelChip(
+                  'EDIT',
+                  key: const ValueKey('profile_edit_favorite'),
+                  style: PixelBoxStyle.parchment,
+                  onTap: () => showFavoritePicker(context, ref),
+                ),
+              ],
+            ],
+          ),
         ],
       ]),
     );
@@ -273,8 +337,7 @@ class ProfileShowcaseSection extends ConsumerWidget {
         child: GestureDetector(
           key: ValueKey('profile_badge_slot_$i'),
           behavior: HitTestBehavior.opaque,
-          // v0.3.10: an empty "+ Equip" slot opens the picker.
-          onTap: canEquip
+          onTap: isMine
               ? () => showBadgePicker(context, ref, [for (final x in b) x.id])
               : null,
           child: Column(
@@ -282,7 +345,7 @@ class ProfileShowcaseSection extends ConsumerWidget {
             children: [
               PixelItemSlot(
                 icon: showcaseMedal,
-                size: 56,
+                size: 60,
                 filled: badge != null,
                 showAddBadge: canEquip,
               ),
@@ -292,10 +355,12 @@ class ProfileShowcaseSection extends ConsumerWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: PixelType.small(context,
-                    color: badge == null
-                        ? PixelPalette.slate
-                        : PixelPalette.ink),
+                style: PixelType.small(
+                  context,
+                  color: badge == null
+                      ? PixelPalette.cream.withValues(alpha: 0.78)
+                      : PixelPalette.sunLight,
+                ),
               ),
             ],
           ),
@@ -304,21 +369,21 @@ class ProfileShowcaseSection extends ConsumerWidget {
     }
 
     return PixelPanel(
-      style: PixelBoxStyle.parchment,
+      style: PixelBoxStyle.wood,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(
+          const Expanded(
             child: PixelSectionTitle(
               'Equipped badges',
-              value: earnedBadges != null ? '$earnedBadges' : null,
-              valueColor: PixelPalette.greenDark,
+              colors: PixelText3DColors.cream,
             ),
           ),
           if (earnedBadges != null) ...[
             PixelChip(
-              'All ›',
+              '$earnedBadges · Case ›',
               key: const ValueKey('profile_badges'),
-              style: PixelBoxStyle.parchment,
+              style: PixelBoxStyle.gold,
+              textColor: PixelPalette.ink,
               onTap: () => context.push('/profile/badges'),
             ),
             if (isMine) SizedBox(width: grid.px(1)),
@@ -333,104 +398,146 @@ class ProfileShowcaseSection extends ConsumerWidget {
             ),
         ]),
         SizedBox(height: grid.px(2)),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          slot(0),
-          SizedBox(width: grid.px(1)),
-          slot(1),
-          SizedBox(width: grid.px(1)),
-          slot(2)
-        ]),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          decoration: BoxDecoration(
+            color: PixelPalette.woodDeep,
+            border: Border.all(color: PixelPalette.ink, width: 1.5),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            slot(0),
+            SizedBox(width: grid.px(1)),
+            slot(1),
+            SizedBox(width: grid.px(1)),
+            slot(2)
+          ]),
+        ),
       ]),
     );
   }
 
-  Widget _stats(BuildContext context, PixelGrid grid) {
+  Widget _explorerLedger(BuildContext context, PixelGrid grid) {
     final s = showcase;
-    Widget stat(String value, String label) => Expanded(
-          child: Column(children: [
-            FittedBox(
-                child: Text(value,
-                    style: PixelType.numbers(context,
-                        color: PixelPalette.greenDark))),
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: PixelType.small(context, color: PixelPalette.slate)),
-          ]),
-        );
+    final frac = s.townsTotal == 0
+        ? 0.0
+        : (s.townsVisited.length / s.townsTotal).clamp(0.0, 1.0);
+    Widget statTile(String value, String label, {VoidCallback? onTap}) {
+      final tile = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        decoration: BoxDecoration(
+          color: PixelPalette.paper,
+          border: Border.all(
+            color: PixelPalette.woodLight.withValues(alpha: 0.7),
+            width: 1.5,
+          ),
+        ),
+        child: Column(children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: PixelType.numbers(context, color: PixelPalette.greenDark),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: PixelType.small(context, color: PixelPalette.slate),
+          ),
+        ]),
+      );
+      return Expanded(
+        child: onTap == null
+            ? tile
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  pixelTick(context);
+                  onTap();
+                },
+                child: tile,
+              ),
+      );
+    }
+
     return PixelPanel(
       key: const ValueKey('profile_stats'),
       style: PixelBoxStyle.parchment,
-      child: Row(children: [
-        stat('${s.quests}', 'Quests'),
-        stat('${s.spotsPosted}', 'Spots'),
-        stat('${s.trails}', 'Trails'),
-        stat(s.bestWeeklyRank == null ? '—' : '#${s.bestWeeklyRank}',
-            'Best week'),
-      ]),
-    );
-  }
-
-  Widget _pasaporte(BuildContext context, PixelGrid grid) {
-    final s = showcase;
-    final frac = s.townsTotal == 0 ? 0.0 : s.townsVisited.length / s.townsTotal;
-    return PixelPanel(
-      key: const ValueKey('profile_pasaporte'),
-      style: PixelBoxStyle.parchment,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _header(context, tr(context, en: 'Passport', tl: 'Pasaporte'),
-            value: '${s.townsVisited.length}/${s.townsTotal}'),
-        SizedBox(height: grid.px(1)),
-        Text(
-            tr(context,
-                en: 'Pangasinan towns stamped',
-                tl: 'Mga bayan sa Pangasinan na may tatak'),
-            style: PixelType.small(context, color: PixelPalette.slate)),
-        SizedBox(height: grid.px(1)),
-        SizedBox(
-          height: grid.px(3),
-          child: LayoutBuilder(
-            builder: (context, box) => Stack(children: [
-              Container(color: PixelPalette.paperDim),
-              Container(
-                  width: box.maxWidth * frac, color: PixelPalette.greenBright),
-            ]),
-          ),
+        Row(children: [
+          statTile('${s.quests}', 'Quests', onTap: onTapQuests),
+          const SizedBox(width: 6),
+          statTile('${s.spotsPosted}', 'Spots'),
+          const SizedBox(width: 6),
+          statTile('${s.trails}', 'Trails'),
+          const SizedBox(width: 6),
+          statTile(
+              s.bestWeeklyRank == null ? '—' : '#${s.bestWeeklyRank}', 'Best'),
+        ]),
+        SizedBox(height: grid.px(3)),
+        Container(
+          height: 1.5,
+          color: PixelPalette.woodLight.withValues(alpha: 0.45),
         ),
-        if (s.townsVisited.isNotEmpty) ...[
-          SizedBox(height: grid.px(2)),
-          Wrap(spacing: grid.px(1), runSpacing: grid.px(1), children: [
-            for (final t in s.townsVisited)
-              PixelChip(t,
-                  style: PixelBoxStyle.green, textColor: PixelPalette.white),
-          ]),
-        ],
-      ]),
-    );
-  }
-
-  Widget _favorite(BuildContext context, WidgetRef ref, PixelGrid grid) {
-    final f = showcase.favorite;
-    return PixelPanel(
-      style: PixelBoxStyle.parchment,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _header(context, tr(context, en: 'Favorite spot', tl: 'Paborito ko'),
-            editKey: const ValueKey('profile_edit_favorite'),
-            onEdit: isMine ? () => showFavoritePicker(context, ref) : null),
-        SizedBox(height: grid.px(1)),
+        SizedBox(height: grid.px(2)),
         KeyedSubtree(
-          key: const ValueKey('profile_favorite'),
-          child: InkWell(
-            onTap: f == null
-                ? () => showFavoritePicker(context, ref)
-                : () => context.push('/explore/${f.slug}'),
-            child: Text(
-              f == null
-                  ? 'Pick a destination you love from your saved places.'
-                  : '${f.name} · ${f.municipality}',
-              style: PixelType.body(context,
-                  color: f == null ? PixelPalette.slate : PixelPalette.ink),
-            ),
+          key: const ValueKey('profile_pasaporte'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _header(
+                context,
+                tr(context, en: 'Town stamps', tl: 'Mga tatak ng bayan'),
+                value: '${s.townsVisited.length}/${s.townsTotal}',
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tr(context,
+                    en: 'Pangasinan towns stamped',
+                    tl: 'Mga bayan sa Pangasinan na may tatak'),
+                style: PixelType.small(context, color: PixelPalette.slate),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                height: 12,
+                decoration: BoxDecoration(
+                  color: PixelPalette.paperDim,
+                  border: Border.all(color: PixelPalette.ink, width: 1.5),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, box) => Stack(children: [
+                    if (frac > 0)
+                      Container(
+                        width: (box.maxWidth * frac).clamp(4.0, box.maxWidth),
+                        color: PixelPalette.greenBright,
+                      ),
+                    Row(
+                      children: [
+                        for (var i = 1; i < 8; i++) ...[
+                          const Spacer(),
+                          Container(
+                            width: 1,
+                            color: PixelPalette.ink.withValues(alpha: 0.2),
+                          ),
+                        ],
+                        const Spacer(),
+                      ],
+                    ),
+                  ]),
+                ),
+              ),
+              if (s.townsVisited.isNotEmpty) ...[
+                SizedBox(height: grid.px(2)),
+                Wrap(spacing: grid.px(1), runSpacing: grid.px(1), children: [
+                  for (final t in s.townsVisited)
+                    PixelChip(t,
+                        style: PixelBoxStyle.green,
+                        textColor: PixelPalette.white),
+                ]),
+              ],
+            ],
           ),
         ),
       ]),

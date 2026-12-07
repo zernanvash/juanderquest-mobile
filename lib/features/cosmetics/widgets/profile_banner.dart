@@ -26,7 +26,7 @@ class ProfileBanner extends StatefulWidget {
   /// Plan 69: motion the traveler asked for (a preview, or "Live animations" on) plays even
   /// when the system asks to remove animations. Everything else follows the system setting.
   final bool forceMotion;
-  final double height;
+  final double? height;
   final Widget? child;
 
   @override
@@ -125,38 +125,41 @@ class _ProfileBannerState extends State<ProfileBanner>
       );
     }
 
+    final stack = Stack(
+      fit: StackFit.expand,
+      children: [
+        if (asset == null)
+          const DitherBackground(
+            top: PixelPalette.greenMid,
+            bottom: PixelPalette.green,
+          )
+        else
+          ValueListenableBuilder<double>(
+            valueListenable: _time,
+            builder: (context, t, child) => DecoratedBox(
+              decoration: BoxDecoration(gradient: gradientAt(t)),
+              child: child,
+            ),
+            child: procedural
+                ? CustomPaint(painter: _painter)
+                : CustomPaint(
+                    painter: _PatternPainter(
+                      (asset['pattern'] ?? 'none').toString(),
+                      PixelGrid.of(context).unit,
+                    ),
+                  ),
+          ),
+        if (widget.child != null) ...[
+          widget.child!,
+        ],
+      ],
+    );
+
+    if (widget.height == null) return stack;
     return SizedBox(
       height: widget.height,
       width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (asset == null)
-            const DitherBackground(
-              top: PixelPalette.greenMid,
-              bottom: PixelPalette.green,
-            )
-          else
-            ValueListenableBuilder<double>(
-              valueListenable: _time,
-              builder: (context, t, child) => DecoratedBox(
-                decoration: BoxDecoration(gradient: gradientAt(t)),
-                child: child,
-              ),
-              child: procedural
-                  ? CustomPaint(painter: _painter)
-                  : CustomPaint(
-                      painter: _PatternPainter(
-                        (asset['pattern'] ?? 'none').toString(),
-                        PixelGrid.of(context).unit,
-                      ),
-                    ),
-            ),
-          if (widget.child != null) ...[
-            widget.child!,
-          ],
-        ],
-      ),
+      child: stack,
     );
   }
 

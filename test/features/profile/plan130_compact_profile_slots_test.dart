@@ -125,7 +125,7 @@ void main() {
 
     expect(find.byType(PixelItemSlot), findsNWidgets(3));
     expect(find.byKey(const ValueKey('profile_badges')), findsOneWidget);
-    expect(find.text('All ›'), findsOneWidget);
+    expect(find.text('3 · Case ›'), findsOneWidget);
     expect(find.text('+ Equip'), findsNWidgets(2));
   });
 }

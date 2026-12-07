@@ -38,11 +38,18 @@ const _medalEarned = PixelArt('medalEarned', [
   '................',
 ]);
 
-class BadgesScreen extends ConsumerWidget {
+class BadgesScreen extends ConsumerStatefulWidget {
   const BadgesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BadgesScreen> createState() => _BadgesScreenState();
+}
+
+class _BadgesScreenState extends ConsumerState<BadgesScreen> {
+  String _filter = 'all';
+
+  @override
+  Widget build(BuildContext context) {
     final dailyAsync = ref.watch(homeDailyProvider);
     // Owner 2026-11-08: the real server badges (the same ones you can equip on
     // your profile), not a list worked out on the phone.
@@ -103,26 +110,42 @@ class BadgesScreen extends ConsumerWidget {
                             badges.length,
                           ),
                         ),
-                        SizedBox(height: grid.px(4)),
+                        SizedBox(height: grid.px(3)),
+                        Text(
+                          'Pangasinan Badge Case',
+                          style: PixelType.title(context),
+                        ),
+                        SizedBox(height: grid.px(2)),
                         Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: grid.px(2),
+                          key: const ValueKey('badges_filter_bar'),
+                          spacing: grid.px(1),
                           runSpacing: grid.px(1),
                           children: [
-                            Text(
-                              'Pangasinan Badge Case',
-                              style: PixelType.title(context),
-                            ),
-                            PixelChip(
-                              '$earnedCount / ${badges.length} Unlocked',
-                              style: PixelBoxStyle.gold,
-                              textColor: PixelPalette.ink,
-                            ),
+                            for (final (key, label) in [
+                              ('all', 'All (${badges.length})'),
+                              ('earned', 'Earned ($earnedCount)'),
+                              (
+                                'locked',
+                                'Locked (${badges.length - earnedCount})'
+                              ),
+                            ])
+                              PixelChip(
+                                label,
+                                key: ValueKey('badges_filter_$key'),
+                                style: _filter == key
+                                    ? PixelBoxStyle.gold
+                                    : PixelBoxStyle.parchment,
+                                textColor: PixelPalette.ink,
+                                onTap: () => setState(() => _filter = key),
+                              ),
                           ],
                         ),
                         SizedBox(height: grid.px(2)),
-                        for (final b in badges) ...[
+                        for (final b in badges.where((b) => switch (_filter) {
+                              'earned' => b.state == BadgeState.earned,
+                              'locked' => b.state != BadgeState.earned,
+                              _ => true,
+                            })) ...[
                           _badgeCard(context, grid, b),
                           SizedBox(height: grid.px(2)),
                         ],
@@ -237,6 +260,27 @@ class BadgesScreen extends ConsumerWidget {
     );
   }
 
+  ({String label, String route}) _badgeAction(
+      ({String id, String title, String desc, BadgeState state}) badge) {
+    final text = '${badge.id} ${badge.title} ${badge.desc}'.toLowerCase();
+    if (text.contains('juanchoice') ||
+        text.contains('vote') ||
+        text.contains('voting') ||
+        text.contains('round')) {
+      return (label: 'Vote in JuanChoice ›', route: '/juanchoice');
+    }
+    if (text.contains('suki') || text.contains('stamp')) {
+      return (label: 'Open Suki Cards ›', route: '/suki');
+    }
+    if (text.contains('spot') ||
+        text.contains('photo') ||
+        text.contains('destination') ||
+        text.contains('town')) {
+      return (label: 'Explore Spots ›', route: '/explore');
+    }
+    return (label: 'Explore Quests ›', route: '/quests');
+  }
+
   Widget _badgeCard(
     BuildContext context,
     PixelGrid grid,
@@ -244,24 +288,7 @@ class BadgesScreen extends ConsumerWidget {
   ) {
     final isEarned = badge.state == BadgeState.earned;
     final isInProgress = badge.state == BadgeState.inProgress;
-
-    final statusLabel = isEarned
-        ? 'EARNED'
-        : isInProgress
-            ? 'IN PROGRESS'
-            : 'LOCKED';
-
-    final statusStyle = isEarned
-        ? PixelBoxStyle.green
-        : isInProgress
-            ? PixelBoxStyle.gold
-            : PixelBoxStyle.slot;
-
-    final statusTextColor = isEarned
-        ? PixelPalette.white
-        : isInProgress
-            ? PixelPalette.ink
-            : PixelPalette.slate;
+    final action = _badgeAction(badge);
 
     return PixelPanel(
       style: isEarned ? PixelBoxStyle.parchment : PixelBoxStyle.slot,
@@ -271,7 +298,7 @@ class BadgesScreen extends ConsumerWidget {
         children: [
           PixelItemSlot(
             icon: SukiBadgeArt.byKey[badge.id] ?? _medalEarned,
-            size: 48,
+            size: 52,
             filled: isEarned,
             style: isEarned
                 ? PixelItemSlotStyle.wood
@@ -283,37 +310,55 @@ class BadgesScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Text(
                         badge.title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: PixelType.title(context),
                       ),
                     ),
-                    SizedBox(width: grid.px(1)),
-                    PixelChip(
-                      statusLabel,
-                      style: statusStyle,
-                      textColor: statusTextColor,
-                    ),
+                    if (isEarned || isInProgress) ...[
+                      SizedBox(width: grid.px(1)),
+                      PixelChip(
+                        isEarned ? 'EARNED' : 'IN PROGRESS',
+                        style: isEarned
+                            ? PixelBoxStyle.green
+                            : PixelBoxStyle.gold,
+                        textColor: isEarned
+                            ? PixelPalette.white
+                            : PixelPalette.ink,
+                      ),
+                    ],
                   ],
                 ),
-                SizedBox(height: grid.px(1)),
+                const SizedBox(height: 4),
                 Text(
                   badge.desc,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: PixelType.body(context, color: PixelPalette.slate),
                 ),
                 if (!isEarned) ...[
-                  SizedBox(height: grid.px(2)),
-                  PixelButton(
-                    label: 'Find Quests ›',
-                    variant: PixelButtonVariant.secondary,
-                    onPressed: () => context.push('/quests'),
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      pixelTick(context);
+                      context.push(action.route);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        action.label,
+                        style: PixelType.small(
+                          context,
+                          color: PixelPalette.greenDark,
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
                 ],
               ],

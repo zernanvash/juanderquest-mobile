@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/l10n/app_language.dart';
-import '../../core/pixel/generated/pixel_palette.g.dart';
+import '../../core/pixel/generated/designer_art.g.dart';
 import '../../core/pixel/pixel_box.dart';
-import '../../core/pixel/pixel_text.dart';
+import '../../core/pixel/pixel_controls.dart';
 import 'pixel_tutorial.dart';
 
 /// Every main page that has an interactive Juan tutorial tour.
@@ -203,29 +203,16 @@ class TutorialHelpButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return GestureDetector(
+    return PixelIconButton(
       key: ValueKey('tutorial_help_${page.key}'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
+      icon: DesignerArt.questionMark,
+      semanticLabel: 'Page guide',
+      style: PixelBoxStyle.parchment,
+      iconHeight: 24,
+      onPressed: () {
         onBeforeReplay?.call();
         ref.read(tutorialCoordinatorProvider.notifier).replayPage(page);
       },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        child: Center(
-          child: PixelPanel(
-            style: PixelBoxStyle.slot,
-            padding: 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Text(
-                '?',
-                style: PixelType.title(context, color: PixelPalette.ink),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

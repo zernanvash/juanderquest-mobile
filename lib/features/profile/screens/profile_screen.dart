@@ -8,6 +8,7 @@ import '../../../core/l10n/app_language.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/search/fuzzy_search.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_frame.dart';
@@ -30,6 +31,62 @@ import '../showcase.dart';
 import '../widgets/avatar_picker.dart';
 import '../widgets/avatar_report.dart';
 import '../widgets/profile_hub_tabs.dart';
+
+const _profileEditIcon = PixelArt('profileEditQuill', [
+  '........00..',
+  '.......0hh0.',
+  '......0hff0.',
+  '.....0hff0..',
+  '....0hff0...',
+  '...0hff0....',
+  '..0hff0.....',
+  '.0pp00......',
+  '.0p0........',
+  '.00.........',
+  '............',
+  '............',
+]);
+
+const _profileReceiptIcon = PixelArt('profileReceiptScroll', [
+  '..00000000..',
+  '.0555555550.',
+  '.0500005550.',
+  '.0555555550.',
+  '.0500000550.',
+  '.0555555550.',
+  '.0500055550.',
+  '.0555555550.',
+  '.0505050550.',
+  '..0.0.0.0...',
+  '............',
+  '............',
+]);
+
+const _profileBookmarkIcon = PixelArt('profileBookmarkRibbon', [
+  '..00000000..',
+  '..0hhhhhh0..',
+  '..0hffffh0..',
+  '..0hffffh0..',
+  '..0hffffh0..',
+  '..0hffffh0..',
+  '..0hffffh0..',
+  '..0hff0fh0..',
+  '..0hf0.0h0..',
+  '..000...00..',
+  '............',
+  '............',
+]);
+
+const _profileCameraIcon = PixelArt('profileCameraPip', [
+  '...0000...',
+  '.00555500.',
+  '0550000550',
+  '0506666050',
+  '0506006050',
+  '0506666050',
+  '0550000550',
+  '.00000000.',
+]);
 
 class ProfileScreen extends ConsumerStatefulWidget {
   final String? username;
@@ -95,44 +152,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Map<String, dynamic>.from(item['asset'] as Map);
   }
 
-  Widget _buildAvatarWidget(
-    BuildContext context,
-    PixelGrid grid,
-    String? avatarUrl,
-    String displayName,
-  ) {
-    // v0.3.10: uploaded pictures are root-relative API paths.
-    final url = resolveAvatarUrl(avatarUrl);
-    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'J';
-    return SizedBox(
-      width: grid.px(42),
-      height: grid.px(42),
-      child: ClipRect(
-        child: url != null
-            ? Image.network(
-                url,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-                errorBuilder: (_, __, ___) => _avatarFallback(context, initial),
-              )
-            : _avatarFallback(context, initial),
-      ),
-    );
-  }
-
-  Widget _avatarFallback(BuildContext context, String initial) {
-    return DitherBackground(
-      top: PixelPalette.greenMid,
-      bottom: PixelPalette.green,
-      child: Center(
-        child: Text(
-          initial,
-          style: PixelType.display(context, color: PixelPalette.paper),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(authProvider).user;
@@ -180,7 +199,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final nameColorAsset = _cosmeticAsset(cosmetics, 'nameColor');
 
     final pointsBalance = currentUser?.points ?? stats.pointsBalance;
-    final level = (pointsBalance / 50).floor() + 1;
+    final level = currentUser?.explorer?.level ?? ((pointsBalance / 50).floor() + 1);
 
     // Owner 2026-11-08: bio, 3 equipped badges, home town, Pasaporte, stats,
     // favourite spot and latest journey, from the server.
@@ -278,6 +297,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               showcase: showcase,
                               isMine: isMine,
                               earnedBadges: earnedBadges,
+                              onTapQuests: () => _selectTab('quests'),
                             ),
                           ],
                           SizedBox(height: grid.px(4)),
@@ -321,23 +341,73 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _tabBar(BuildContext context, PixelGrid grid) {
     final tabs = [
       ('overview', tr(context, en: 'Overview', tl: 'Buod')),
-      ('quests', tr(context, en: 'Quests', tl: 'Mga Quest')),
+      ('quests', tr(context, en: 'Quests', tl: 'Quests')),
       ('progress', tr(context, en: 'Progress', tl: 'Progreso')),
-      ('timeline', tr(context, en: 'Timeline', tl: 'Kasaysayan')),
+      ('timeline', tr(context, en: 'Timeline', tl: 'Tala')),
     ];
-    return Wrap(
+    return PixelPanel(
       key: const ValueKey('profile_hub_tabs'),
-      spacing: grid.px(2),
-      runSpacing: grid.px(1),
-      children: [
-        for (final (key, label) in tabs)
-          PixelChip(
-            label,
-            key: ValueKey('profile_tab_$key'),
-            style: _tab == key ? PixelBoxStyle.gold : PixelBoxStyle.parchment,
-            onTap: () => _selectTab(key),
-          ),
-      ],
+      style: PixelBoxStyle.wood,
+      padding: 1,
+      child: Row(
+        children: [
+          for (final (i, (key, label)) in tabs.indexed) ...[
+            if (i > 0) SizedBox(width: grid.px(1)),
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: _tab == key,
+                label: label,
+                child: ExcludeSemantics(
+                  child: GestureDetector(
+                    key: ValueKey('profile_tab_$key'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      pixelTick(context);
+                      _selectTab(key);
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _tab == key
+                              ? PixelPalette.sun
+                              : PixelPalette.woodDeep,
+                          border: Border.all(
+                            color: _tab == key
+                                ? PixelPalette.ink
+                                : PixelPalette.woodMid,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 6),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label.toUpperCase(),
+                                maxLines: 1,
+                                style: PixelType.small(
+                                  context,
+                                  color: _tab == key
+                                      ? PixelPalette.ink
+                                      : PixelPalette.cream,
+                                ).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -357,119 +427,132 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     int savedSpots,
   ) {
     final nameColor = _cosmeticColor(nameColorAsset?['color']);
+    final bannerAsset = _cosmeticAsset(cosmetics, 'banner');
+    final frameAsset = _cosmeticAsset(cosmetics, 'frame');
     // A bought panel frame (Plan 104b) dresses the Passport header.
     final frame = isMine
         ? PixelFrameSkin.resolve(
             ref.watch(panelFramePreviewProvider), cosmetics)
         : null;
-    Widget panel(Widget child) => frame == null
-        ? PixelPanel(style: PixelBoxStyle.parchment, child: child)
-        : PixelFramedPanel(
-            key: const ValueKey('profile_header_frame'),
-            skin: frame,
-            child: child,
-          );
-    return panel(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+
+    final bannerContent = ClipRect(
+      child: Stack(
         children: [
-          if (isMine)
-            SizedBox(
-              height: grid.px(36),
-              child: _cosmeticAsset(cosmetics, 'banner') == null
-                  ? const DitherBackground(
-                      top: PixelPalette.greenMid,
-                      bottom: PixelPalette.green,
-                    )
-                  // Owner 2026-11-18: the equipped banner shows on the Passport.
-                  : ClipRect(
-                      child: ProfileBanner(
-                        key: const ValueKey('profile_banner'),
-                        asset: _cosmeticAsset(cosmetics, 'banner'),
-                        seed: (cosmetics?['banner'] as Map?)?['seed'] as int?,
-                        animate: true,
-                        height: grid.px(36),
-                      ),
-                    ),
+          Positioned.fill(
+            child: ProfileBanner(
+              key: const ValueKey('profile_banner'),
+              asset: bannerAsset,
+              seed: (cosmetics?['banner'] as Map?)?['seed'] as int?,
+              animate: true,
+              height: null,
             ),
-          if (isMine) SizedBox(height: grid.px(2)),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _avatarTile(
-                context,
-                grid,
-                isMine,
-                PixelPanel(
-                  style: PixelBoxStyle.gold,
-                  padding: 1,
-                  child: _buildAvatarWidget(
-                    context,
-                    grid,
-                    isMine ? currentUser?.avatarUrl : otherAvatarUrl,
-                    displayName,
-                  ),
-                ),
-              ),
-              SizedBox(width: grid.px(2)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      displayName,
-                      maxLines: 2,
-                      style:
-                          PixelType.title(context).copyWith(color: nameColor),
-                    ),
-                    if (displayHandle != null) ...[
-                      SizedBox(height: grid.px(1)),
-                      Text(
-                        displayHandle,
-                        maxLines: 2,
-                        style: PixelType.body(
-                          context,
-                          color: PixelPalette.slate,
-                        ),
-                      ),
-                    ],
-                    if ((titleAsset?['text']?.toString() ?? '').isNotEmpty) ...[
-                      SizedBox(height: grid.px(1)),
-                      PixelPanel(
-                        style: PixelBoxStyle.gold.copyWith(
-                          corner: 2,
-                          shadowPx: 0,
-                        ),
-                        padding: 1,
-                        child: Text(
-                          titleAsset!['text'].toString(),
-                          maxLines: 2,
-                          style: PixelType.small(context),
-                        ),
-                      ),
-                    ],
-                    // Owner 2026-11-17: the level sits under the name.
-                    SizedBox(height: grid.px(2)),
-                    Wrap(
-                      spacing: grid.px(2),
-                      runSpacing: grid.px(1),
-                      children: [
-                        PixelChip(
-                          'Level $level Explorer',
-                          style: PixelBoxStyle.green,
-                          textColor: PixelPalette.white,
-                        ),
-                        MjdqChip(pointsBalance, idleSpin: true),
-                      ],
-                    ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    PixelPalette.ink.withValues(alpha: 0.24),
+                    PixelPalette.ink.withValues(alpha: 0.76),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-          if (isMine) ...[
-            SizedBox(height: grid.px(2)),
-            Wrap(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                _avatarTile(
+                  context,
+                  grid,
+                  isMine,
+                  CosmeticAvatar(
+                    name: displayName,
+                    imageUrl: isMine ? currentUser?.avatarUrl : otherAvatarUrl,
+                    frame: frameAsset,
+                    size: 68,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShadowText(
+                        displayName,
+                        maxLines: 2,
+                        style: PixelType.title(
+                          context,
+                          color: nameColor ?? PixelPalette.paper,
+                        ),
+                      ),
+                      if (displayHandle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          displayHandle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PixelType.small(
+                            context,
+                            color: PixelPalette.cream,
+                          ),
+                        ),
+                      ],
+                      if ((titleAsset?['text']?.toString() ?? '')
+                          .isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        PixelPanel(
+                          style: PixelBoxStyle.gold.copyWith(
+                            corner: 2,
+                            shadowPx: 0,
+                          ),
+                          padding: 1,
+                          child: Text(
+                            titleAsset!['text'].toString(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: PixelType.small(context),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          PixelChip(
+                            'Level $level Explorer',
+                            style: PixelBoxStyle.green,
+                            textColor: PixelPalette.white,
+                          ),
+                          MjdqChip(pointsBalance, idleSpin: true),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final actionRibbon = Container(
+      decoration: const BoxDecoration(
+        color: PixelPalette.woodDeep,
+        border: Border(
+          top: BorderSide(color: PixelPalette.ink, width: 2),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: isMine
+          ? Wrap(
               key: const ValueKey('profile_compact_actions'),
               spacing: 6,
               runSpacing: 4,
@@ -478,7 +561,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 PixelButton(
                   key: const ValueKey('profile_customize'),
                   label: tr(context, en: 'Edit', tl: 'I-edit'),
-                  icon: DesignerArt.navSettings,
+                  icon: _profileEditIcon,
                   compact: true,
                   variant: PixelButtonVariant.secondary,
                   onPressed: () => context.push('/settings/appearance'),
@@ -494,7 +577,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 PixelIconButton(
                   key: const ValueKey('profile_transactions'),
-                  icon: DesignerArt.navShop,
+                  icon: _profileReceiptIcon,
                   semanticLabel: tr(context,
                       en: 'Transactions & Receipts',
                       tl: 'Mga Transaksyon at Resibo'),
@@ -503,7 +586,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 PixelIconButton(
                   key: const ValueKey('profile_saved'),
-                  icon: DesignerArt.spotMarker,
+                  icon: _profileBookmarkIcon,
                   semanticLabel: tr(context,
                       en: 'Saved places', tl: 'Naka-save na lugar'),
                   compact: true,
@@ -511,26 +594,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onPressed: () => context.push('/saved'),
                 ),
               ],
+            )
+          : Align(
+              alignment: Alignment.centerLeft,
+              child: PixelButton(
+                key: const ValueKey('profile_follow'),
+                label: _isFollowing ? 'Following' : 'Follow',
+                compact: true,
+                onPressed: () {
+                  setState(() => _isFollowing = !_isFollowing);
+                  showPixelToast(
+                    context,
+                    _isFollowing
+                        ? 'Now following $displayName.'
+                        : 'Unfollowed $displayName.',
+                  );
+                },
+              ),
             ),
-          ] else ...[
-            SizedBox(height: grid.px(2)),
-            PixelButton(
-              key: const ValueKey('profile_follow'),
-              label: _isFollowing ? 'Following' : 'Follow',
-              compact: true,
-              onPressed: () {
-                setState(() => _isFollowing = !_isFollowing);
-                showPixelToast(
-                  context,
-                  _isFollowing
-                      ? 'Now following $displayName.'
-                      : 'Unfollowed $displayName.',
-                );
-              },
-            ),
-          ],
+    );
+
+    final cardBody = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        bannerContent,
+        actionRibbon,
+      ],
+    );
+
+    if (frame != null) {
+      return PixelFramedPanel(
+        key: const ValueKey('profile_header_frame'),
+        skin: frame,
+        child: cardBody,
+      );
+    }
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: PixelPalette.ink, width: 2.5),
+        boxShadow: const [
+          BoxShadow(color: PixelPalette.ink, offset: Offset(0, 3)),
         ],
       ),
+      child: cardBody,
     );
   }
 
@@ -578,12 +684,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             tile,
             Positioned(
-              right: -grid.px(1),
-              bottom: -grid.px(1),
+              right: -2,
+              bottom: -2,
               child: ExcludeSemantics(
-                child: PixelChip(
-                  tr(context, en: 'EDIT', tl: 'PALITAN'),
-                  style: PixelBoxStyle.parchment,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: PixelPalette.sun,
+                    border: Border.all(color: PixelPalette.ink, width: 2),
+                  ),
+                  child: const Center(
+                    child: PixelIconFit(_profileCameraIcon, box: 12),
+                  ),
                 ),
               ),
             ),

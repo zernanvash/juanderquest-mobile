@@ -45,35 +45,48 @@ class CosmeticAvatar extends StatelessWidget {
       }
     }).toList();
     final width = ((frame?['width'] as num?) ?? 0).toDouble();
-    final borderColor = width > 0 ? colors.first : PixelPalette.wood;
-    final borderWidth = width > 0 ? width : 2.0;
+    final ringWidth = width > 0 ? width.clamp(2.5, 5.0) : 3.0;
+    final hasGradient = width > 0 && colors.length >= 2;
+    final solidRing = width > 0 ? colors.first : PixelPalette.sun;
     final url = resolveAvatarUrl(imageUrl);
 
     return Container(
-      width: size + borderWidth * 2,
-      height: size + borderWidth * 2,
+      width: size + ringWidth * 2 + 3.0,
+      height: size + ringWidth * 2 + 3.0,
+      padding: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
-        color: PixelPalette.paper,
-        border: Border.all(color: borderColor, width: borderWidth),
+        shape: BoxShape.circle,
+        color: PixelPalette.ink,
         boxShadow: width > 0 && colors.length > 1
             ? [
                 BoxShadow(
-                  color: colors[1].withValues(alpha: .6),
+                  color: colors[1].withValues(alpha: 0.45),
+                  blurRadius: 4,
                   spreadRadius: 1,
                 )
               ]
             : null,
       ),
-      child: ClipRect(
-        child: url != null
-            ? Image.network(
-                url,
-                width: size,
-                height: size,
-                fit: BoxFit.cover,
-                errorBuilder: (context, _, ___) => _fallback(context),
-              )
-            : _fallback(context),
+      child: Container(
+        padding: EdgeInsets.all(ringWidth),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: hasGradient ? null : solidRing,
+          gradient: hasGradient
+              ? SweepGradient(colors: [...colors, colors.first])
+              : null,
+        ),
+        child: ClipOval(
+          child: url != null
+              ? Image.network(
+                  url,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, _, ___) => _fallback(context),
+                )
+              : _fallback(context),
+        ),
       ),
     );
   }
