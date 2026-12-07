@@ -834,6 +834,25 @@ void main() {
       }
     });
 
+    for (final size in const [Size(320, 568), Size(568, 320)]) {
+      testWidgets(
+          'Plan 131: bazaar hub fits at ${size.width}x${size.height} with 2x text',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        addTearDown(() {
+          tester.view.reset();
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+        });
+        await _pump(tester, const ShopScreen(),
+            cosmetics: cosmetics, vouchers: VoucherState(vouchers: [_voucher]));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('shop_bazaar_awning')), findsOneWidget);
+      });
+    }
+
     // Plan 131 A.3.3: an empty filter is an empty state, not a blank box.
     testWidgets('Plan 131: empty cosmetics filter shows PixelEmptyState',
         (tester) async {

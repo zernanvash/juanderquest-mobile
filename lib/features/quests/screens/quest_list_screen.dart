@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/dev/test_content.dart';
+import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_background.dart';
-import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
@@ -129,34 +129,34 @@ class _QuestListScreenState extends ConsumerState<QuestListScreen> {
                         ),
                       ],
                     ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      color: PixelPalette.green,
-                      backgroundColor: PixelPalette.parchment,
-                      onRefresh: _refresh,
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          grid.gutter,
-                          grid.px(3),
-                          grid.gutter,
-                          grid.px(10) + MediaQuery.paddingOf(context).bottom,
-                        ),
-                        children: _buildBody(
-                          context,
-                          grid,
-                          questState,
-                          inProgress: inProgress,
-                          saved: saved,
-                          completed: completed,
-                          savedIds: savedQuests,
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: PixelPalette.green,
+                        backgroundColor: PixelPalette.parchment,
+                        onRefresh: _refresh,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            grid.gutter,
+                            grid.px(3),
+                            grid.gutter,
+                            grid.px(10) + MediaQuery.paddingOf(context).bottom,
+                          ),
+                          children: _buildBody(
+                            context,
+                            grid,
+                            questState,
+                            inProgress: inProgress,
+                            saved: saved,
+                            completed: completed,
+                            savedIds: savedQuests,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },
@@ -265,25 +265,16 @@ class _EmptyMyQuestsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final grid = PixelGrid.of(context);
-    return PixelPanel(
-      style: PixelBoxStyle.parchment,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Find a destination to start a quest',
-            style: PixelType.body(context),
-          ),
-          SizedBox(height: grid.px(3)),
-          PixelButton(
-            key: const ValueKey('my_quests_explore_button'),
-            label: 'EXPLORE',
-            variant: PixelButtonVariant.primary,
-            expand: true,
-            onPressed: onExplore,
-          ),
-        ],
+    // Plan 131 C.3: an illustrated empty state instead of a plain box.
+    return PixelEmptyState(
+      key: const ValueKey('my_quests_list_empty'),
+      icon: DesignerArt.questMarker,
+      title: 'Find a destination to start a quest',
+      action: PixelButton(
+        key: const ValueKey('my_quests_explore_button'),
+        label: 'EXPLORE',
+        variant: PixelButtonVariant.primary,
+        onPressed: onExplore,
       ),
     );
   }
@@ -300,20 +291,14 @@ class _UnavailablePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final grid = PixelGrid.of(context);
-    return PixelPanel(
-      style: PixelBoxStyle.parchment,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(message, style: PixelType.body(context)),
-          SizedBox(height: grid.px(3)),
-          PixelButton(
-            label: 'RETRY',
-            variant: PixelButtonVariant.primary,
-            onPressed: onRetry,
-          ),
-        ],
+    return PixelEmptyState(
+      key: const ValueKey('my_quests_list_error'),
+      icon: DesignerArt.questionMark,
+      title: message,
+      action: PixelButton(
+        label: 'RETRY',
+        variant: PixelButtonVariant.primary,
+        onPressed: onRetry,
       ),
     );
   }

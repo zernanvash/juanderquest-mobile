@@ -18,6 +18,7 @@ import '../../core/services/push_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/providers/auth_provider.dart';
 import '../cosmetics/widgets/cosmetic_avatar.dart';
+import '../quests/widgets/fit_pixel_segmented.dart';
 import '../spots/widgets/spot_like_heart.dart';
 import '../settings/home_town.dart';
 import 'activity_text.dart';
@@ -376,8 +377,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _segmented(
-          context,
+        FitPixelSegmented(
           key: const ValueKey('plaza_scope_segmented'),
           items: const ['Friends', 'Everyone', 'My Town'],
           selectedIndex: _boards.indexOf(_board),
@@ -387,66 +387,13 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
           },
         ),
         const SizedBox(height: 8),
-        _segmented(
-          context,
+        FitPixelSegmented(
           key: const ValueKey('plaza_period_segmented'),
           items: const ['This Week', 'All Time'],
           selectedIndex: _periods.indexOf(_period),
           onChanged: (i) => setState(() => _period = _periods[i]),
         ),
       ],
-    );
-  }
-
-  /// One [PixelSegmented] row when every label fits on one line; on narrow
-  /// phones with large text each choice gets its own full-width row, so no
-  /// label is cut off (Plan 93a).
-  Widget _segmented(
-    BuildContext context, {
-    required Key key,
-    required List<String> items,
-    required int selectedIndex,
-    required ValueChanged<int> onChanged,
-  }) {
-    return LayoutBuilder(
-      key: key,
-      builder: (context, constraints) {
-        final style = PixelType.labelSmall(context);
-        final scaler = MediaQuery.textScalerOf(context);
-        final gap = PixelGrid.of(context).px(1);
-        final each =
-            (constraints.maxWidth - gap * (items.length - 1)) / items.length;
-        final fits = items.every((label) {
-          final painter = TextPainter(
-            text: TextSpan(text: label, style: style),
-            textDirection: TextDirection.ltr,
-            textScaler: scaler,
-            maxLines: 1,
-          )..layout();
-          // 12 px: the segment's border and padding.
-          return painter.width + 12 <= each;
-        });
-        if (fits) {
-          return PixelSegmented(
-            items: items,
-            selectedIndex: selectedIndex,
-            onChanged: onChanged,
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) SizedBox(height: gap),
-              PixelSegmented(
-                items: [items[i]],
-                selectedIndex: i == selectedIndex ? 0 : -1,
-                onChanged: (_) => onChanged(i),
-              ),
-            ],
-          ],
-        );
-      },
     );
   }
 

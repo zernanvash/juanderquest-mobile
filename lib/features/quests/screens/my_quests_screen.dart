@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_language.dart';
+import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -13,6 +14,7 @@ import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../widgets/fit_pixel_segmented.dart';
 
 /// Plan 56: one of the caller's own quests from `GET /me/quests`.
 class MyQuest {
@@ -93,20 +95,15 @@ class _MyQuestsScreenState extends ConsumerState<MyQuestsScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(
                       horizontal: grid.px(4), vertical: grid.px(2)),
-                  child: Wrap(
-                    spacing: grid.px(2),
-                    runSpacing: grid.px(1),
-                    children: [
-                      for (final e in tabs.entries)
-                        PixelChip(
-                          e.value,
-                          key: ValueKey('my_quests_${e.key}'),
-                          style: _status == e.key
-                              ? PixelBoxStyle.gold
-                              : PixelBoxStyle.parchment,
-                          onTap: () => setState(() => _status = e.key),
-                        ),
+                  // Plan 131 C.3: a segmented status switch.
+                  child: FitPixelSegmented(
+                    items: tabs.values.toList(),
+                    itemKeys: [
+                      for (final k in tabs.keys) ValueKey('my_quests_$k'),
                     ],
+                    selectedIndex: tabs.keys.toList().indexOf(_status),
+                    onChanged: (i) =>
+                        setState(() => _status = tabs.keys.elementAt(i)),
                   ),
                 ),
                 Expanded(
@@ -119,6 +116,7 @@ class _MyQuestsScreenState extends ConsumerState<MyQuestsScreen> {
                         grid,
                         PixelEmptyState(
                           key: const ValueKey('my_quests_error'),
+                          icon: DesignerArt.questionMark,
                           title: tr(context,
                               en: 'Could not load your quests',
                               tl: 'Hindi makuha ang mga quest mo'),
@@ -134,6 +132,7 @@ class _MyQuestsScreenState extends ConsumerState<MyQuestsScreen> {
                               grid,
                               PixelEmptyState(
                                 key: const ValueKey('my_quests_empty'),
+                                icon: DesignerArt.questMarker,
                                 title: tr(context,
                                     en: 'Nothing here yet', tl: 'Wala pa rito'),
                                 message: tr(context,

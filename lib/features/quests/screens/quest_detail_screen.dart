@@ -20,8 +20,10 @@ import '../../../core/l10n/app_language.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_input.dart';
+import '../../../core/pixel/pixel_item_slot.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_text.dart';
+import '../../../core/pixel/pixel_text_3d.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -994,10 +996,9 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          const PixelSectionTitle(
             'Mission objectives',
-            style:
-                PixelType.body(context).copyWith(fontWeight: FontWeight.w700),
+            icon: DesignerArt.questMarker,
           ),
           SizedBox(height: grid.px(1)),
           PixelText.rich(
@@ -1150,23 +1151,18 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: grid.px(2),
-            runSpacing: grid.px(1),
-            children: [
-              Text(
-                'Funded Eco-Quest',
-                style: PixelType.body(context)
-                    .copyWith(fontWeight: FontWeight.w700),
-              ),
-              PixelChip(
-                '${funding.rewardPoints} pts each',
-                style: PixelBoxStyle.gold,
-                textColor: PixelPalette.ink,
-              ),
-            ],
+          const PixelSectionTitle(
+            'Funded Eco-Quest',
+            icon: DesignerArt.handshake,
+          ),
+          SizedBox(height: grid.px(1)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PixelChip(
+              '${funding.rewardPoints} pts each',
+              style: PixelBoxStyle.gold,
+              textColor: PixelPalette.ink,
+            ),
           ),
           SizedBox(height: grid.px(2)),
           Text(
@@ -1251,23 +1247,14 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: grid.px(2),
-            runSpacing: grid.px(1),
-            children: [
-              Text(
-                'Checkpoint map',
-                style: PixelType.body(context)
-                    .copyWith(fontWeight: FontWeight.w700),
-              ),
-              _actionLink(
-                context,
-                'Full map',
-                () => context.go('/map?quest=${quest.id}'),
-              ),
-            ],
+          const PixelSectionTitle(
+            'Checkpoint map',
+            icon: DesignerArt.navMap,
+          ),
+          _actionLink(
+            context,
+            'Full map',
+            () => context.go('/map?quest=${quest.id}'),
           ),
           SizedBox(height: grid.px(2)),
           CheckpointMapPreview(
@@ -1291,10 +1278,9 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          const PixelSectionTitle(
             'You host this quest',
-            style:
-                PixelType.body(context).copyWith(fontWeight: FontWeight.w700),
+            icon: DesignerArt.badgeVerified,
           ),
           SizedBox(height: grid.px(1)),
           Text(

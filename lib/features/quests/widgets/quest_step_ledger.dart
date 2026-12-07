@@ -24,9 +24,13 @@ extension _QuestStepLedger on _DetailContentState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Your tasks · $done / ${shown.length} done',
-          style: PixelType.body(context).copyWith(fontWeight: FontWeight.w700),
+        // Plan 131 C.3: pixel section title with the progress count.
+        PixelSectionTitle(
+          'Your tasks',
+          key: const ValueKey('quest_tasks_title'),
+          icon: DesignerArt.questMarker,
+          value: '$done / ${shown.length} done',
+          valueColor: PixelPalette.greenDark,
         ),
         SizedBox(height: grid.px(1)),
         Text(
@@ -34,11 +38,32 @@ extension _QuestStepLedger on _DetailContentState {
           style: PixelType.small(context, color: PixelPalette.slate),
         ),
         SizedBox(height: grid.px(2)),
-        for (final step in shown) ...[
-          _taskCard(context, grid, step),
-          SizedBox(height: grid.px(2)),
+        for (var i = 0; i < shown.length; i++) ...[
+          _taskCard(context, grid, shown[i]),
+          if (i < shown.length - 1)
+            _stepConnector(shown[i])
+          else
+            SizedBox(height: grid.px(2)),
         ],
       ],
+    );
+  }
+
+  /// A short vertical rail joining one step to the next, centred under the
+  /// step slots; solid once the step above is verified.
+  Widget _stepConnector(QuestStepModel above) {
+    return Padding(
+      key: ValueKey('quest_task_connector_${above.order}'),
+      // Card border + 2 px padding + half the 40 dp slot, minus half the rail.
+      padding: const EdgeInsets.only(left: 28),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          width: 4,
+          height: 12,
+          color: above.isVerified ? PixelPalette.green : PixelPalette.stone,
+        ),
+      ),
     );
   }
 
@@ -61,96 +86,112 @@ extension _QuestStepLedger on _DetailContentState {
         (isReady || isNeedsChanges) &&
         !_completed &&
         !(_attempt?.isSubmitted ?? false);
+    final lockedLook = isLocked && !isVerified;
     return PixelPanel(
       key: ValueKey('quest_task_${step.order}'),
       style: style,
       padding: 2,
-      child: Opacity(
-        opacity: isLocked && !isVerified ? 0.72 : 1,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PixelSprite(
-                  QuestTaskIcons.forCheckpoint(step.checkpointType),
-                  scale: 2,
-                ),
-                SizedBox(width: grid.px(2)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: grid.px(2),
-                        runSpacing: grid.px(1),
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Step ${step.order} · ${_DetailContentState._gameOf(step) != null ? 'AR game' : _DetailContentState._taskTypeLabel(step.checkpointType)}',
-                            style: PixelType.small(
-                              context,
-                              color: PixelPalette.slate,
-                            ),
-                          ),
-                          _taskStateChip(
-                            isVerified: isVerified,
-                            isPendingReview: isPendingReview,
-                            isNeedsChanges: isNeedsChanges,
-                            isReady: isReady,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: grid.px(1)),
-                      Text(
-                        step.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: PixelType.body(context)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      SizedBox(height: grid.px(1)),
-                      PixelText.rich(
-                        step.description,
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
-                        style: PixelType.small(
-                          context,
-                          color: PixelPalette.slate,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Plan 131 C.3: a sunken item slot; locked steps show the
+              // task art as a silhouette with a padlock badge.
+              PixelItemSlot(
+                icon: QuestTaskIcons.forCheckpoint(step.checkpointType),
+                size: 40,
+                iconBox: 24,
+                filled: !lockedLook,
+                style: lockedLook
+                    ? PixelItemSlotStyle.stone
+                    : PixelItemSlotStyle.wood,
+                overlay: lockedLook
+                    ? Positioned(
+                        right: 2,
+                        bottom: 2,
+                        child: PixelIconFit(
+                          QuestTaskIcons.lock,
+                          key: ValueKey('quest_task_lock_${step.order}'),
+                          box: 14,
                         ),
-                      ),
-                      if (_DetailContentState._gameOf(step) != null &&
-                          step.key != null)
-                        LaroPlaceBoard(
-                            questId: widget.quest.id, taskKey: step.key!),
-                      if (step.rejectionReason != null &&
-                          step.rejectionReason!.isNotEmpty) ...[
-                        SizedBox(height: grid.px(1)),
-                        PixelStatRow(
-                          'Feedback',
-                          step.rejectionReason!,
-                          labelColor: PixelPalette.alert,
-                          valueColor: PixelPalette.alert,
-                          style: PixelType.small(context),
+                      )
+                    : null,
+              ),
+              SizedBox(width: grid.px(2)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: grid.px(2),
+                      runSpacing: grid.px(1),
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Step ${step.order} · ${_DetailContentState._gameOf(step) != null ? 'AR game' : _DetailContentState._taskTypeLabel(step.checkpointType)}',
+                          style: PixelType.small(
+                            context,
+                            color: PixelPalette.slate,
+                          ),
+                        ),
+                        _taskStateChip(
+                          isVerified: isVerified,
+                          isPendingReview: isPendingReview,
+                          isNeedsChanges: isNeedsChanges,
+                          isReady: isReady,
                         ),
                       ],
+                    ),
+                    SizedBox(height: grid.px(1)),
+                    Text(
+                      step.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelType.body(context)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    SizedBox(height: grid.px(1)),
+                    PixelText.rich(
+                      step.description,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelType.small(
+                        context,
+                        color: PixelPalette.slate,
+                      ),
+                    ),
+                    if (_DetailContentState._gameOf(step) != null &&
+                        step.key != null)
+                      LaroPlaceBoard(
+                          questId: widget.quest.id, taskKey: step.key!),
+                    if (step.rejectionReason != null &&
+                        step.rejectionReason!.isNotEmpty) ...[
+                      SizedBox(height: grid.px(1)),
+                      PixelStatRow(
+                        'Feedback',
+                        step.rejectionReason!,
+                        labelColor: PixelPalette.alert,
+                        valueColor: PixelPalette.alert,
+                        style: PixelType.small(context),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
-            if (actionVisible) ...[
-              SizedBox(height: grid.px(2)),
-              PixelButton(
-                key: ValueKey('quest_task_action_${step.order}'),
-                label: _taskActionLabel(step),
-                expand: true,
-                onPressed: _stepSubmitting ? null : () => _taskAction(step),
               ),
             ],
+          ),
+          if (actionVisible) ...[
+            SizedBox(height: grid.px(2)),
+            PixelButton(
+              key: ValueKey('quest_task_action_${step.order}'),
+              label: _taskActionLabel(step),
+              expand: true,
+              onPressed: _stepSubmitting ? null : () => _taskAction(step),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

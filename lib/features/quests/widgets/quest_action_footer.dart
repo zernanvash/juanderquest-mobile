@@ -118,104 +118,139 @@ extension _QuestActionFooter on _DetailContentState {
                         en: 'Your last acceptance expired after no activity. Accept again for a fresh time window.',
                         tl: 'Nag-expire ang huli mong pagtanggap dahil walang aktibidad. Tanggapin muli para sa bagong oras.')
                     : null;
-    return Container(
-      color: PixelPalette.ink,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            grid.px(3),
-            grid.px(2),
-            grid.px(3),
-            grid.px(2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+    // Plan 131 C.3: status and errors sit in a light banner above a slim
+    // dark action bar (count + one button).
+    final hasBanner = status != null || _error != null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasBanner)
+          DecoratedBox(
+            key: const ValueKey('quest_status_banner'),
+            decoration: const BoxDecoration(
+              color: PixelPalette.parchment,
+              border: Border(
+                top: BorderSide(color: PixelPalette.woodDeep, width: 2),
+              ),
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                grid.px(3),
+                grid.px(1),
+                grid.px(3),
+                grid.px(1),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      '$done / $total tasks done',
+                  if (status != null)
+                    Text(
+                      status,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: PixelType.small(
                         context,
-                        color: PixelPalette.paperDim,
+                        color: PixelPalette.ink,
                       ),
                     ),
-                  ),
-                  if (idleLabel != null)
-                    Flexible(
-                      child: PixelTag(
-                        idleLabel,
-                        key: const ValueKey('quest_idle_chip'),
-                        style: PixelBoxStyle.gold,
-                        textColor: PixelPalette.ink,
+                  if (_error != null) ...[
+                    if (status != null) SizedBox(height: grid.px(1)),
+                    Text(
+                      _error!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelType.small(
+                        context,
+                        color: PixelPalette.redDeep,
                       ),
+                    ),
+                    SizedBox(height: grid.px(1)),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: PixelButton(
+                        key: const ValueKey('quest_retry_progress_btn'),
+                        label: 'Retry progress',
+                        variant: PixelButtonVariant.secondary,
+                        compact: true,
+                        onPressed: _loading ? null : _loadProgress,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        Container(
+          color: PixelPalette.ink,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                grid.px(3),
+                grid.px(1),
+                grid.px(3),
+                grid.px(1),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$done / $total tasks done',
+                          style: PixelType.small(
+                            context,
+                            color: PixelPalette.paperDim,
+                          ),
+                        ),
+                      ),
+                      if (idleLabel != null)
+                        Flexible(
+                          child: PixelTag(
+                            idleLabel,
+                            key: const ValueKey('quest_idle_chip'),
+                            style: PixelBoxStyle.gold,
+                            textColor: PixelPalette.ink,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: grid.px(1)),
+                  if (_loading)
+                    const Center(child: PixelLoader())
+                  else if (!signedIn)
+                    PixelButton(
+                      key: const ValueKey('quest_signin_btn'),
+                      label: 'Sign in to accept',
+                      expand: true,
+                      // Sign-in is '/'; it returns here afterwards.
+                      onPressed: () => context.go(
+                          '/?redirect=${Uri.encodeComponent(GoRouterState.of(context).uri.toString())}'),
+                    )
+                  else if (!_completed && !hasAttempt)
+                    PixelButton(
+                      key: const ValueKey('quest_accept_btn'),
+                      label: 'Accept quest',
+                      expand: true,
+                      onPressed: _error == null ? _acceptQuest : null,
+                    )
+                  else if (canSubmitReview)
+                    PixelButton(
+                      key: const ValueKey('quest_finish_btn'),
+                      label: 'Finish quest',
+                      expand: true,
+                      onPressed: _finishQuest,
                     ),
                 ],
               ),
-              if (status != null) ...[
-                SizedBox(height: grid.px(1)),
-                Text(
-                  status,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: PixelType.small(
-                    context,
-                    color: PixelPalette.paper,
-                  ),
-                ),
-              ],
-              if (_error != null) ...[
-                SizedBox(height: grid.px(1)),
-                Text(
-                  _error!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: PixelType.small(
-                    context,
-                    color: PixelPalette.redSoft,
-                  ),
-                ),
-                SizedBox(height: grid.px(1)),
-                PixelButton(
-                  key: const ValueKey('quest_retry_progress_btn'),
-                  label: 'Retry progress',
-                  variant: PixelButtonVariant.secondary,
-                  onPressed: _loading ? null : _loadProgress,
-                ),
-              ],
-              SizedBox(height: grid.px(2)),
-              if (_loading)
-                const Center(child: PixelLoader())
-              else if (!signedIn)
-                PixelButton(
-                  key: const ValueKey('quest_signin_btn'),
-                  label: 'Sign in to accept',
-                  expand: true,
-                  // Sign-in is '/'; it returns here afterwards.
-                  onPressed: () => context.go(
-                      '/?redirect=${Uri.encodeComponent(GoRouterState.of(context).uri.toString())}'),
-                )
-              else if (!_completed && !hasAttempt)
-                PixelButton(
-                  key: const ValueKey('quest_accept_btn'),
-                  label: 'Accept quest',
-                  expand: true,
-                  onPressed: _error == null ? _acceptQuest : null,
-                )
-              else if (canSubmitReview)
-                PixelButton(
-                  key: const ValueKey('quest_finish_btn'),
-                  label: 'Finish quest',
-                  expand: true,
-                  onPressed: _finishQuest,
-                ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 
