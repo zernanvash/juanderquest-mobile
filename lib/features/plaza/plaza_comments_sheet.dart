@@ -13,7 +13,6 @@ import '../../core/pixel/pixel_feedback.dart';
 import '../../core/pixel/pixel_grid.dart';
 import '../../core/pixel/pixel_input.dart';
 import '../../core/pixel/pixel_text.dart';
-import '../../core/theme/app_theme.dart';
 import '../cosmetics/widgets/cosmetic_avatar.dart';
 
 class PlazaComment {
@@ -61,16 +60,16 @@ Future<void> showPlazaComments(
   required String activityId,
   required ValueChanged<int> onCountChanged,
 }) {
-  return showModalBottomSheet<void>(
+  // Plan 131 C.2: the shared pixel sheet (header, 48 dp close, keyboard
+  // lift, safe area).
+  return showPixelSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => Theme(
-      data: AppTheme.pixel,
-      child: _CommentsSheet(
-          activityId: activityId, onCountChanged: onCountChanged),
-    ),
+    title: tr(context, en: 'Comments', tl: 'Mga komento'),
+    size: PixelSheetSize.tall,
+    minHeightFactor: 0.5,
+    scrollBody: false,
+    builder: (_) =>
+        _CommentsSheet(activityId: activityId, onCountChanged: onCountChanged),
   );
 }
 
@@ -151,6 +150,31 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   }
 
   Future<void> _delete(PlazaComment comment) async {
+    // Plan 131 C.2: deleting asks first.
+    final confirmed = await showPixelDialog<bool>(
+      context: context,
+      title: tr(context, en: 'Delete comment?', tl: 'Burahin ang komento?'),
+      message: tr(context,
+          en: 'This cannot be undone.', tl: 'Hindi na ito maibabalik.'),
+      actions: [
+        Builder(
+          builder: (dialogContext) => PixelButton(
+            label: tr(context, en: 'Cancel', tl: 'Kanselahin'),
+            variant: PixelButtonVariant.secondary,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+        ),
+        Builder(
+          builder: (dialogContext) => PixelButton(
+            key: const ValueKey('plaza_comment_delete_confirm'),
+            label: tr(context, en: 'Delete', tl: 'Burahin'),
+            variant: PixelButtonVariant.danger,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ),
+      ],
+    );
+    if (confirmed != true || !mounted) return;
     try {
       await _dio.delete('/plaza/comments/${comment.id}');
       setState(() =>
@@ -181,67 +205,54 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
     final comments = _comments;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ConstrainedBox(
-        constraints:
-            BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
-        child: PixelPanel(
-          style: PixelBoxStyle.parchment,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(tr(context, en: 'Comments', tl: 'Mga komento'),
-                  style:
-                      PixelType.title(context, color: PixelPalette.woodDeep)),
-              SizedBox(height: grid.px(2)),
-              Flexible(
-                child: _error != null
-                    ? Text(_error!,
-                        style: PixelType.body(context, color: PixelPalette.red))
-                    : comments == null
-                        ? const Center(child: PixelLoader(label: 'Loading'))
-                        : comments.isEmpty
-                            ? Text(
-                                tr(context,
-                                    en: 'No comments yet. Say something nice!',
-                                    tl: 'Wala pang komento.'),
-                                key: const ValueKey('plaza_comments_empty'),
-                                style: PixelType.body(context,
-                                    color: PixelPalette.slate),
-                              )
-                            : ListView(
-                                shrinkWrap: true,
-                                children: [
-                                  for (final c in comments) _row(context, c),
-                                ],
-                              ),
-              ),
-              SizedBox(height: grid.px(2)),
-              Row(
-                children: [
-                  Expanded(
-                    child: PixelTextField(
-                      key: const ValueKey('plaza_comment_input'),
-                      controller: _input,
-                      hint: tr(context,
-                          en: 'Add a comment', tl: 'Magdagdag ng komento'),
-                      textInputAction: TextInputAction.send,
-                    ),
-                  ),
-                  SizedBox(width: grid.px(2)),
-                  PixelButton(
-                    key: const ValueKey('plaza_comment_send'),
-                    label: tr(context, en: 'Send', tl: 'Ipadala'),
-                    onPressed: _sending ? null : _send,
-                  ),
-                ],
-              ),
-            ],
-          ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: _error != null
+              ? Text(_error!,
+                  style: PixelType.body(context, color: PixelPalette.red))
+              : comments == null
+                  ? const Center(child: PixelLoader(label: 'Loading'))
+                  : comments.isEmpty
+                      ? Text(
+                          tr(context,
+                              en: 'No comments yet. Say something nice!',
+                              tl: 'Wala pang komento.'),
+                          key: const ValueKey('plaza_comments_empty'),
+                          style: PixelType.body(context,
+                              color: PixelPalette.slate),
+                        )
+                      : ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final c in comments) _row(context, c),
+                          ],
+                        ),
         ),
-      ),
+        SizedBox(height: grid.px(2)),
+        Row(
+          children: [
+            Expanded(
+              child: PixelTextField(
+                key: const ValueKey('plaza_comment_input'),
+                controller: _input,
+                hint: tr(context,
+                    en: 'Add a comment', tl: 'Magdagdag ng komento'),
+                textInputAction: TextInputAction.send,
+              ),
+            ),
+            SizedBox(width: grid.px(2)),
+            PixelButton(
+              key: const ValueKey('plaza_comment_send'),
+              label: tr(context, en: 'Send', tl: 'Ipadala'),
+              onPressed: _sending ? null : _send,
+            ),
+          ],
+        ),
+        SizedBox(height: grid.px(2)),
+      ],
     );
   }
 

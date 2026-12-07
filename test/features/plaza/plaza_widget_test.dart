@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:juanderquest_app/features/spots/widgets/spot_like_heart.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
-import 'package:juanderquest_app/core/pixel/pixel_box.dart';
 import 'package:juanderquest_app/core/pixel/pixel_controls.dart';
 import 'package:juanderquest_app/core/services/push_service.dart';
 import 'package:juanderquest_app/core/theme/app_theme.dart';
@@ -112,26 +111,16 @@ void main() {
         tester.getTopLeft(find.text('Friends')).dx,
         lessThan(tester.getTopLeft(find.text('Everyone')).dx),
       );
-      expect(
-        tester
-            .widget<PixelChip>(find.ancestor(
-                of: find.text('Friends'), matching: find.byType(PixelChip)))
-            .style,
-        PixelBoxStyle.gold,
-      );
+      // Plan 131 C.2: scope is a PixelSegmented switch.
+      PixelSegmented scope() => tester.widget<PixelSegmented>(find.descendant(
+          of: find.byKey(const ValueKey('plaza_scope_segmented')),
+          matching: find.byType(PixelSegmented)));
+      expect(scope().selectedIndex, 0);
       expect(find.text('This Week'), findsOneWidget);
       expect(find.text('All Time'), findsOneWidget);
       expect(find.byKey(const ValueKey('plaza_feed_scope')), findsNothing);
 
-      // Verify tapping 'My Town' selects it and updates feed scope to 'town'
-      final myTownFinder = find.ancestor(
-        of: find.text('My Town'),
-        matching: find.byType(PixelChip),
-      );
-      expect(
-        tester.widget<PixelChip>(myTownFinder).style,
-        PixelBoxStyle.parchment,
-      );
+      expect(scope().items[scope().selectedIndex], isNot('My Town'));
       await tester.tap(find.text('Everyone'));
       await tester.pump();
       expect(feedNotifier.lastScope, 'mixed');
@@ -142,7 +131,7 @@ void main() {
       // Verify tapping 'My Town' selects it and updates feed scope to 'town'
       await tester.tap(find.text('My Town'));
       await tester.pump();
-      expect(tester.widget<PixelChip>(myTownFinder).style, PixelBoxStyle.gold);
+      expect(scope().items[scope().selectedIndex], 'My Town');
       expect(feedNotifier.lastScope, 'town');
     });
 
@@ -201,7 +190,12 @@ void main() {
       );
       expect(find.descendant(of: cheer, matching: find.byType(PixelButton)),
           findsNothing);
-      expect(tester.getSize(cheer).height, lessThanOrEqualTo(40));
+      // Plan 131 C.2: the heart stays small; its hit area is 48 dp.
+      expect(tester.getSize(cheer).height, greaterThanOrEqualTo(48));
+      expect(
+          tester.getSize(find.byKey(
+              const ValueKey('plaza_comments_act-test-1'))).height,
+          greaterThanOrEqualTo(48));
       expect(find.byKey(const ValueKey('plaza_comments_act-test-1')),
           findsOneWidget);
       expect(find.text('2 comments'), findsOneWidget);

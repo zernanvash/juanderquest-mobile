@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_language.dart';
+import '../../core/pixel/generated/designer_art.g.dart';
 import '../../core/pixel/generated/pixel_palette.g.dart';
 import '../../core/pixel/pixel_background.dart';
 import '../../core/pixel/pixel_box.dart';
@@ -310,9 +311,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   }
 
   Future<void> _dismissSuggestion(PersonSummary person) async {
-    final ok = await ref
-        .read(peopleSuggestionsProvider.notifier)
-        .dismiss(person.id);
+    final ok =
+        await ref.read(peopleSuggestionsProvider.notifier).dismiss(person.id);
     if (!ok && mounted) {
       showPixelToast(
         context,
@@ -365,8 +365,12 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     },
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
+                      // Plan 131 A.3.5: clear the gesture bar.
                       padding: EdgeInsets.fromLTRB(
-                          grid.gutter, grid.px(3), grid.gutter, grid.px(8)),
+                          grid.gutter,
+                          grid.px(3),
+                          grid.gutter,
+                          grid.px(8) + MediaQuery.paddingOf(context).bottom),
                       children: [
                         PixelSegmented(
                           key: const ValueKey('people_tabs'),
@@ -385,11 +389,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                             textInputAction: TextInputAction.search,
                             onChanged: _onQuery,
                             suffix: _hasSearchText
-                                ? IconButton(
+                                ? PixelIconButton(
                                     key: const ValueKey('people_search_clear'),
-                                    tooltip:
+                                    icon: pixelCloseArt,
+                                    semanticLabel:
                                         tr(context, en: 'Clear', tl: 'Burahin'),
-                                    icon: const Icon(Icons.close, size: 18),
+                                    boxed: false,
+                                    iconHeight: 14,
                                     onPressed: _clearSearch,
                                   )
                                 : null,
@@ -403,6 +409,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                           _list(
                             context,
                             ref.watch(myFollowListProvider(
+                                _tab == 1 ? 'following' : 'followers')),
+                            onRetry: () => ref.invalidate(myFollowListProvider(
                                 _tab == 1 ? 'following' : 'followers')),
                             empty: _tab == 1
                                 ? tr(context,
@@ -435,7 +443,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PixelSectionTitle(
-          tr(context, en: 'Suggested for you', tl: 'Inirerekomenda para sa iyo'),
+          tr(context,
+              en: 'Suggested for you', tl: 'Inirerekomenda para sa iyo'),
         ),
         SizedBox(height: grid.px(2)),
         if (sug.isLoading && sug.items.isEmpty)
@@ -468,10 +477,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             title: tr(context, en: 'All caught up', tl: 'Walang bago'),
             message: tr(
               context,
-              en:
-                  'No more suggestions right now. Search by @handle to find friends.',
-              tl:
-                  'Wala nang mungkahi sa ngayon. Maghanap gamit ang @handle para makita ang mga kaibigan.',
+              en: 'No more suggestions right now. Search by @handle to find friends.',
+              tl: 'Wala nang mungkahi sa ngayon. Maghanap gamit ang @handle para makita ang mga kaibigan.',
             ),
           )
         else ...[
@@ -482,8 +489,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               children: [
                 for (var i = 0; i < sug.items.length; i++) ...[
                   if (i > 0)
-                    Container(
-                        height: grid.unit, color: PixelPalette.paperDim),
+                    Container(height: grid.unit, color: PixelPalette.paperDim),
                   PersonRow(
                     person: sug.items[i],
                     isFollowing:
@@ -523,6 +529,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     return _list(
       context,
       ref.watch(peopleSearchProvider(_query)),
+      onRetry: () => ref.invalidate(peopleSearchProvider(_query)),
       empty: tr(context,
           en: 'No public travelers match "$_query".',
           tl: 'Walang tugma sa "$_query".'),
@@ -530,23 +537,39 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   }
 
   Widget _list(BuildContext context, AsyncValue<List<PersonSummary>> value,
-      {required String empty}) {
+      {required String empty, required VoidCallback onRetry}) {
     final grid = PixelGrid.of(context);
     final overrides = ref.watch(followOverridesProvider);
     return value.when(
       loading: () => const Center(child: PixelLoader(label: 'Loading')),
       error: (_, __) => PixelPanel(
         style: PixelBoxStyle.red,
-        child: Text(
-          tr(context,
-              en: 'Could not load people. Try again in a moment.',
-              tl: 'Hindi ma-load. Subukang muli.'),
-          style: PixelType.body(context, color: PixelPalette.white),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr(context,
+                  en: 'Could not load people. Try again in a moment.',
+                  tl: 'Hindi ma-load. Subukang muli.'),
+              style: PixelType.body(context, color: PixelPalette.white),
+            ),
+            SizedBox(height: grid.px(2)),
+            // Plan 131 C.2: errors offer a retry.
+            Align(
+              alignment: Alignment.centerRight,
+              child: PixelButton(
+                key: const ValueKey('people_retry'),
+                label: tr(context, en: 'Retry', tl: 'Subukan muli'),
+                onPressed: onRetry,
+              ),
+            ),
+          ],
         ),
       ),
       data: (people) => people.isEmpty
           ? PixelEmptyState(
               key: const ValueKey('people_empty'),
+              icon: DesignerArt.navProfile,
               title: tr(context, en: 'Nobody here', tl: 'Wala pa'),
               message: empty,
             )
@@ -641,11 +664,14 @@ class PersonRow extends StatelessWidget {
       if (onDismiss != null)
         Tooltip(
           message: tr(context, en: 'Not interested', tl: 'Hindi interesado'),
-          child: IconButton(
+          // Plan 131 C.2: a pixel X in a 48 dp target.
+          child: PixelIconButton(
             key: ValueKey('person_dismiss_${person.id}'),
-            icon: const Icon(Icons.close, size: 18, color: PixelPalette.slate),
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            padding: EdgeInsets.zero,
+            icon: pixelCloseArt,
+            semanticLabel:
+                tr(context, en: 'Not interested', tl: 'Hindi interesado'),
+            boxed: false,
+            iconHeight: 14,
             onPressed: onDismiss,
           ),
         ),
@@ -659,8 +685,8 @@ class PersonRow extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: grid.px(2)),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final stackActions =
-                actions.isNotEmpty && (constraints.maxWidth < 360 && textScale >= 1.5);
+            final stackActions = actions.isNotEmpty &&
+                (constraints.maxWidth < 360 && textScale >= 1.5);
             if (stackActions) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

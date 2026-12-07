@@ -18,6 +18,7 @@ import '../../core/services/push_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/providers/auth_provider.dart';
 import '../cosmetics/widgets/cosmetic_avatar.dart';
+import '../quests/widgets/fit_pixel_segmented.dart';
 import '../spots/widgets/spot_like_heart.dart';
 import '../settings/home_town.dart';
 import 'activity_text.dart';
@@ -120,8 +121,9 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                   children: [
                     PixelAppBar(
                       title: 'Plaza',
-                      onBack:
-                          canPop ? () => Navigator.of(context).maybePop() : null,
+                      onBack: canPop
+                          ? () => Navigator.of(context).maybePop()
+                          : null,
                       actions: [
                         const TutorialHelpButton(page: TutorialPage.plaza),
                         SizedBox(width: grid.px(2)),
@@ -130,159 +132,150 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                           icon: PlazaArt.refresh,
                           semanticLabel: 'Refresh Plaza',
                           onPressed: () {
-                            ref.invalidate(plazaStandingsProvider(standingsKey));
+                            ref.invalidate(
+                                plazaStandingsProvider(standingsKey));
                             _reloadFeed();
                           },
                         ),
                       ],
                     ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      color: PixelPalette.green,
-                      backgroundColor: PixelPalette.parchment,
-                      onRefresh: () async {
-                        ref.invalidate(plazaStandingsProvider(standingsKey));
-                        await _reloadFeed();
-                      },
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          grid.gutter,
-                          grid.px(3),
-                          grid.gutter,
-                          grid.px(8) + MediaQuery.paddingOf(context).bottom,
-                        ),
-                        children: [
-                          if (!_askedPush && user != null) ...[
-                            _alerts(context, grid),
-                            SizedBox(height: grid.px(3)),
-                          ],
-                          _controls(context, grid),
-                          SizedBox(height: grid.px(3)),
-                          standingsAsync.when(
-                            loading: () => const Center(
-                                child: PixelLoader(label: 'Loading standings')),
-                            error: (err, _) => _standingsError(
-                              context,
-                              grid,
-                              'Standings unavailable: $err',
-                              () => ref.invalidate(
-                                  plazaStandingsProvider(standingsKey)),
-                              retryKey: const ValueKey('plaza_retry'),
-                            ),
-                            data: (data) => _standings(context, grid, data),
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: PixelPalette.green,
+                        backgroundColor: PixelPalette.parchment,
+                        onRefresh: () async {
+                          ref.invalidate(plazaStandingsProvider(standingsKey));
+                          await _reloadFeed();
+                        },
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            grid.gutter,
+                            grid.px(3),
+                            grid.gutter,
+                            grid.px(8) + MediaQuery.paddingOf(context).bottom,
                           ),
-                          // Plan 77: the AR mini-game boards.
-                          SizedBox(height: grid.px(2)),
-                          PixelButton(
-                            key: const ValueKey('plaza_laro_boards'),
-                            label: 'Laro boards',
-                            variant: PixelButtonVariant.secondary,
-                            expand: true,
-                            onPressed: () => context.push('/laro'),
-                          ),
-                          SizedBox(height: grid.px(2)),
-                          PixelButton(
-                            key: const ValueKey('plaza_find_people'),
-                            label: 'Find people',
-                            variant: PixelButtonVariant.secondary,
-                            expand: true,
-                            onPressed: () => context.push('/plaza/people'),
-                          ),
-                          SizedBox(height: grid.px(4)),
-                          feedAsync.when(
-                            loading: () => PixelPanel(
-                              style: PixelBoxStyle.parchment,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const PixelSectionTitle(
-                                    'Live explorer activity',
-                                    icon: DesignerArt.navExplore,
-                                  ),
-                                  SizedBox(height: grid.px(3)),
-                                  const Center(
-                                    child:
-                                        PixelLoader(label: 'Loading activity'),
-                                  ),
-                                ],
+                          children: [
+                            if (!_askedPush && user != null) ...[
+                              _alerts(context, grid),
+                              SizedBox(height: grid.px(3)),
+                            ],
+                            _actionBar(context, grid),
+                            const SizedBox(height: 12),
+                            _controls(context, grid),
+                            const SizedBox(height: 12),
+                            standingsAsync.when(
+                              loading: () => const Center(
+                                  child:
+                                      PixelLoader(label: 'Loading standings')),
+                              error: (err, _) => _standingsError(
+                                context,
+                                grid,
+                                'Standings unavailable: $err',
+                                () => ref.invalidate(
+                                    plazaStandingsProvider(standingsKey)),
+                                retryKey: const ValueKey('plaza_retry'),
                               ),
+                              data: (data) => _standings(context, grid, data),
                             ),
-                            error: (err, _) => _standingsError(
-                              context,
-                              grid,
-                              'No recent activity to display.',
-                              _reloadFeed,
-                              retryKey: const ValueKey('plaza_feed_retry'),
-                            ),
-                            data: (activities) {
-                              if (activities.isEmpty) {
+                            const SizedBox(height: 12),
+                            feedAsync.when(
+                              loading: () => PixelPanel(
+                                style: PixelBoxStyle.parchment,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const PixelSectionTitle(
+                                      'Live explorer activity',
+                                      icon: DesignerArt.navExplore,
+                                    ),
+                                    SizedBox(height: grid.px(3)),
+                                    const Center(
+                                      child: PixelLoader(
+                                          label: 'Loading activity'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              error: (err, _) => _standingsError(
+                                context,
+                                grid,
+                                'No recent activity to display.',
+                                _reloadFeed,
+                                retryKey: const ValueKey('plaza_feed_retry'),
+                              ),
+                              data: (activities) {
+                                if (activities.isEmpty) {
+                                  return PixelPanel(
+                                    style: PixelBoxStyle.parchment,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        const PixelSectionTitle(
+                                          'Live explorer activity',
+                                          icon: DesignerArt.navExplore,
+                                          value: '0',
+                                          valueColor: PixelPalette.greenDark,
+                                        ),
+                                        SizedBox(height: grid.px(2)),
+                                        _board == 'following'
+                                            ? const PixelEmptyState(
+                                                key: ValueKey(
+                                                    'plaza_friends_empty'),
+                                                icon: DesignerArt.navProfile,
+                                                title: 'No friends yet',
+                                                message:
+                                                    'Follow travelers to see their quests here. Tap Find people.',
+                                              )
+                                            : const PixelEmptyState(
+                                                key: ValueKey(
+                                                    'plaza_feed_empty'),
+                                                icon: DesignerArt.navExplore,
+                                                title: 'No activities yet',
+                                                message:
+                                                    'No activities found. Explore quests to appear on the Plaza!',
+                                              ),
+                                      ],
+                                    ),
+                                  );
+                                }
                                 return PixelPanel(
                                   style: PixelBoxStyle.parchment,
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      const PixelSectionTitle(
+                                      PixelSectionTitle(
                                         'Live explorer activity',
                                         icon: DesignerArt.navExplore,
-                                        value: '0',
+                                        value: '${activities.length}',
                                         valueColor: PixelPalette.greenDark,
                                       ),
-                                      SizedBox(height: grid.px(2)),
-                                      _board == 'following'
-                                          ? const PixelEmptyState(
-                                              key: ValueKey(
-                                                  'plaza_friends_empty'),
-                                              title: 'No friends yet',
-                                              message:
-                                                  'Follow travelers to see their quests here. Tap Find people.',
-                                            )
-                                          : const PixelEmptyState(
-                                              key: ValueKey('plaza_feed_empty'),
-                                              title: 'No activities yet',
-                                              message:
-                                                  'No activities found. Explore quests to appear on the Plaza!',
-                                            ),
+                                      SizedBox(height: grid.px(1)),
+                                      for (var i = 0;
+                                          i < activities.length;
+                                          i++) ...[
+                                        if (i > 0)
+                                          Container(
+                                            height: grid.unit,
+                                            color: PixelPalette.paperDim,
+                                          ),
+                                        _activity(context, grid, activities[i]),
+                                      ],
                                     ],
                                   ),
                                 );
-                              }
-                              return PixelPanel(
-                                style: PixelBoxStyle.parchment,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    PixelSectionTitle(
-                                      'Live explorer activity',
-                                      icon: DesignerArt.navExplore,
-                                      value: '${activities.length}',
-                                      valueColor: PixelPalette.greenDark,
-                                    ),
-                                    SizedBox(height: grid.px(1)),
-                                    for (var i = 0;
-                                        i < activities.length;
-                                        i++) ...[
-                                      if (i > 0)
-                                        Container(
-                                          height: grid.unit,
-                                          color: PixelPalette.paperDim,
-                                        ),
-                                      _activity(context, grid, activities[i]),
-                                    ],
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ],
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },
@@ -344,86 +337,63 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
     );
   }
 
-  Widget _controls(BuildContext context, PixelGrid grid) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// Plan 131 C.2: Laro boards and Find people sit side by side above the
+  /// switches instead of two full-width buttons under the standings.
+  Widget _actionBar(BuildContext context, PixelGrid grid) {
+    return Row(
       children: [
-        Wrap(
-          spacing: grid.px(1),
-          runSpacing: grid.px(1),
-          children: [
-            _toolbarChip(
-              context,
-              grid,
-              label: 'Friends',
-              selected: _board == 'following',
-              onTap: () {
-                setState(() => _board = 'following');
-                ref.read(plazaFeedProvider.notifier).setScope('following');
-              },
-            ),
-            _toolbarChip(
-              context,
-              grid,
-              label: 'Everyone',
-              selected: _board == 'everyone',
-              onTap: () {
-                setState(() => _board = 'everyone');
-                ref.read(plazaFeedProvider.notifier).setScope('mixed');
-              },
-            ),
-            _toolbarChip(
-              context,
-              grid,
-              label: 'My Town',
-              selected: _board == 'town',
-              onTap: () {
-                setState(() => _board = 'town');
-                ref.read(plazaFeedProvider.notifier).setScope('town');
-              },
-            ),
-          ],
+        Expanded(
+          child: PixelButton(
+            // Plan 77: the AR mini-game boards.
+            key: const ValueKey('plaza_laro_boards'),
+            label: 'Laro boards',
+            variant: PixelButtonVariant.secondary,
+            compact: true,
+            expand: true,
+            onPressed: () => context.push('/laro'),
+          ),
         ),
-        SizedBox(height: grid.px(1)),
-        Wrap(
-          spacing: grid.px(1),
-          runSpacing: grid.px(1),
-          children: [
-            _toolbarChip(
-              context,
-              grid,
-              label: 'This Week',
-              selected: _period == 'weekly',
-              onTap: () => setState(() => _period = 'weekly'),
-            ),
-            _toolbarChip(
-              context,
-              grid,
-              label: 'All Time',
-              selected: _period == 'all_time',
-              onTap: () => setState(() => _period = 'all_time'),
-            ),
-          ],
+        const SizedBox(width: 8),
+        Expanded(
+          child: PixelButton(
+            key: const ValueKey('plaza_find_people'),
+            label: 'Find people',
+            variant: PixelButtonVariant.secondary,
+            compact: true,
+            expand: true,
+            onPressed: () => context.push('/plaza/people'),
+          ),
         ),
       ],
     );
   }
 
-  Widget _toolbarChip(
-    BuildContext context,
-    PixelGrid grid, {
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return PixelChip(
-      label,
-      style: selected ? PixelBoxStyle.gold : PixelBoxStyle.parchment,
-      textColor: selected ? PixelPalette.ink : PixelPalette.slate,
-      onTap: () {
-        pixelTick(context);
-        onTap();
-      },
+  static const _boards = ['following', 'everyone', 'town'];
+  static const _feedScopes = ['following', 'mixed', 'town'];
+  static const _periods = ['weekly', 'all_time'];
+
+  /// Plan 131 C.2: scope and period are two [PixelSegmented] switches.
+  Widget _controls(BuildContext context, PixelGrid grid) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FitPixelSegmented(
+          key: const ValueKey('plaza_scope_segmented'),
+          items: const ['Friends', 'Everyone', 'My Town'],
+          selectedIndex: _boards.indexOf(_board),
+          onChanged: (i) {
+            setState(() => _board = _boards[i]);
+            ref.read(plazaFeedProvider.notifier).setScope(_feedScopes[i]);
+          },
+        ),
+        const SizedBox(height: 8),
+        FitPixelSegmented(
+          key: const ValueKey('plaza_period_segmented'),
+          items: const ['This Week', 'All Time'],
+          selectedIndex: _periods.indexOf(_period),
+          onChanged: (i) => setState(() => _period = _periods[i]),
+        ),
+      ],
     );
   }
 
@@ -500,6 +470,35 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
       );
     }
 
+    // Plan 131 A.3.4: no blank box when nobody is ranked yet.
+    if (entries.isEmpty && me == null) {
+      return PixelPanel(
+        style: PixelBoxStyle.parchment,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PixelSectionTitle(
+              'Standings',
+              icon: DesignerArt.plazaTrophy,
+              value: '0',
+              valueColor: PixelPalette.greenDark,
+            ),
+            SizedBox(height: grid.px(1)),
+            const PixelEmptyState(
+              key: ValueKey('plaza_standings_empty'),
+              icon: DesignerArt.plazaTrophy,
+              title: 'No standings yet',
+              message: 'Finish a quest to put your name on the board.',
+            ),
+          ],
+        ),
+      );
+    }
+
+    final podium = entries.where((e) => e.rank >= 1 && e.rank <= 3).toList()
+      ..sort((a, b) => a.rank.compareTo(b.rank));
+    final rest = entries.where((e) => !podium.contains(e)).toList();
+
     return PixelPanel(
       style: PixelBoxStyle.parchment,
       child: Column(
@@ -556,71 +555,168 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
             if (entries.isNotEmpty)
               Container(height: grid.unit, color: PixelPalette.paperDim),
           ],
-          for (var i = 0; i < entries.length; i++) ...[
-            if (i > 0)
-              Container(height: grid.unit, color: PixelPalette.paperDim),
-            GestureDetector(
-              key: ValueKey('plaza_standing_${entries[i].rank}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: entries[i].isSelf
-                  ? null
-                  : () => _openProfile(entries[i].handle, entries[i].userId),
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: grid.px(2)),
-                child: Row(
-                  children: [
-                    PixelChip(
-                      '#${entries[i].rank}',
-                      style: entries[i].rank <= 3
-                          ? PixelBoxStyle.gold
-                          : PixelBoxStyle.slot,
+          if (podium.isNotEmpty) ...[
+            SizedBox(height: grid.px(2)),
+            _podium(context, grid, podium),
+            SizedBox(height: grid.px(2)),
+          ],
+          for (var i = 0; i < rest.length; i++) ...[
+            Container(height: grid.unit, color: PixelPalette.paperDim),
+            _standingRow(context, grid, rest[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static const _medalStyles = <int, PixelBoxStyle>{
+    1: PixelBoxStyle.gold,
+    2: PixelBoxStyle.stone,
+    3: PixelBoxStyle.wood,
+  };
+
+  /// Plan 131 C.2: top three on a gold / silver / bronze podium, ordered
+  /// 2 · 1 · 3 so first place stands in the middle.
+  Widget _podium(
+      BuildContext context, PixelGrid grid, List<StandingEntryModel> top) {
+    final byRank = {for (final e in top) e.rank: e};
+    final order = [2, 1, 3].where(byRank.containsKey).toList();
+    return Row(
+      key: const ValueKey('plaza_podium'),
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (var i = 0; i < order.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: _podiumStep(context, grid, byRank[order[i]]!)),
+        ],
+      ],
+    );
+  }
+
+  Widget _podiumStep(
+      BuildContext context, PixelGrid grid, StandingEntryModel entry) {
+    final first = entry.rank == 1;
+    final medal = _medalStyles[entry.rank] ?? PixelBoxStyle.slot;
+    return GestureDetector(
+      key: ValueKey('plaza_standing_${entry.rank}'),
+      behavior: HitTestBehavior.opaque,
+      onTap:
+          entry.isSelf ? null : () => _openProfile(entry.handle, entry.userId),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CosmeticAvatar(
+            name: entry.displayName,
+            imageUrl: entry.avatarUrl,
+            size: first ? 48 : 40,
+          ),
+          SizedBox(height: grid.px(1)),
+          Text(
+            entry.displayName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: PixelType.small(
+              context,
+              color: entry.isSelf ? PixelPalette.greenDark : PixelPalette.ink,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${entry.score} pts',
+              style: PixelType.numbers(context, color: PixelPalette.greenDark),
+            ),
+          ),
+          SizedBox(height: grid.px(1)),
+          PixelPanel(
+            key: ValueKey('plaza_podium_step_${entry.rank}'),
+            style: medal.copyWith(corner: 2, shadowPx: 1),
+            padding: 1,
+            child: SizedBox(
+              width: double.infinity,
+              height: switch (entry.rank) { 1 => 36.0, 2 => 26.0, _ => 18.0 },
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '#${entry.rank}',
+                    style: PixelType.labelSmall(
+                      context,
+                      color: entry.rank == 1
+                          ? PixelPalette.ink
+                          : PixelPalette.paper,
                     ),
-                    SizedBox(width: grid.px(2)),
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            entries[i].displayName,
-                            maxLines: 2,
-                            style: PixelType.title(
-                              context,
-                              color: entries[i].isSelf
-                                  ? PixelPalette.greenDark
-                                  : PixelPalette.ink,
-                            ),
-                          ),
-                          Text(
-                            '${entries[i].homeTown ?? 'Pangasinan'} · ${entries[i].quests} ${entries[i].quests == 1 ? 'quest' : 'quests'}',
-                            style: PixelType.body(
-                              context,
-                              color: PixelPalette.slate,
-                            ),
-                          ),
-                        ],
-                      ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _standingRow(
+      BuildContext context, PixelGrid grid, StandingEntryModel entry) {
+    return GestureDetector(
+      key: ValueKey('plaza_standing_${entry.rank}'),
+      behavior: HitTestBehavior.opaque,
+      onTap:
+          entry.isSelf ? null : () => _openProfile(entry.handle, entry.userId),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: grid.px(2)),
+        child: Row(
+          children: [
+            PixelChip('#${entry.rank}', style: PixelBoxStyle.slot),
+            SizedBox(width: grid.px(2)),
+            CosmeticAvatar(
+              name: entry.displayName,
+              imageUrl: entry.avatarUrl,
+              size: 32,
+            ),
+            SizedBox(width: grid.px(2)),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.displayName,
+                    maxLines: 2,
+                    style: PixelType.title(
+                      context,
+                      color: entry.isSelf
+                          ? PixelPalette.greenDark
+                          : PixelPalette.ink,
                     ),
-                    SizedBox(width: grid.px(2)),
-                    Flexible(
-                      flex: 2,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '${entries[i].score} pts',
-                          style: PixelType.numbers(
-                            context,
-                            color: PixelPalette.greenDark,
-                          ),
-                        ),
-                      ),
+                  ),
+                  Text(
+                    '${entry.homeTown ?? 'Pangasinan'} · ${entry.quests} ${entry.quests == 1 ? 'quest' : 'quests'}',
+                    style: PixelType.body(
+                      context,
+                      color: PixelPalette.slate,
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: grid.px(2)),
+            Flexible(
+              flex: 2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${entry.score} pts',
+                  style: PixelType.numbers(
+                    context,
+                    color: PixelPalette.greenDark,
+                  ),
                 ),
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -734,7 +830,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                     },
                     child: ConstrainedBox(
                       constraints:
-                          const BoxConstraints(minHeight: 36, minWidth: 72),
+                          const BoxConstraints(minHeight: 48, minWidth: 72),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -757,15 +853,29 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                 ),
               ),
               SizedBox(width: grid.px(3)),
+              // Plan 131 C.2: the comments chip sits in a 48 dp hit area.
               Flexible(
-                child: PixelChip(
-                  activity.commentCount == 1
-                      ? '1 comment'
-                      : '${activity.commentCount} comments',
+                child: GestureDetector(
                   key: ValueKey('plaza_comments_${activity.id}'),
-                  style: PixelBoxStyle.parchment,
-                  textColor: PixelPalette.ink,
-                  onTap: () => _openComments(activity.id),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    pixelTick(context);
+                    _openComments(activity.id);
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 1,
+                      child: PixelChip(
+                        activity.commentCount == 1
+                            ? '1 comment'
+                            : '${activity.commentCount} comments',
+                        style: PixelBoxStyle.parchment,
+                        textColor: PixelPalette.ink,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ]),

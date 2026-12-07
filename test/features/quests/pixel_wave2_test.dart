@@ -716,11 +716,12 @@ void main() {
       ),
     );
     await _pumpDetail(tester, funded, steps: const []);
-    expect(find.text('Funded Eco-Quest'), findsOneWidget);
+    // Plan 131 C.3: section headers are PixelSectionTitles (upper case).
+    expect(find.text('FUNDED ECO-QUEST'), findsOneWidget);
     expect(find.text('50 pts each'), findsOneWidget);
 
     await _pumpDetail(tester, _quest('q2', 'Unfunded quest'), steps: const []);
-    expect(find.text('Funded Eco-Quest'), findsNothing);
+    expect(find.text('FUNDED ECO-QUEST'), findsNothing);
   });
 
   testWidgets('quest detail author tools appear for the author',

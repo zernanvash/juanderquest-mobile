@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
 import 'package:juanderquest_app/core/network/api_failure.dart';
 import 'package:juanderquest_app/core/pixel/pixel_controls.dart';
+import 'package:juanderquest_app/core/pixel/pixel_feedback.dart';
 import 'package:juanderquest_app/features/auth/models/user_model.dart';
 import 'package:juanderquest_app/features/auth/providers/auth_provider.dart';
 import 'package:juanderquest_app/features/cosmetics/screens/appearance_screen.dart';
@@ -810,6 +811,61 @@ void main() {
       expect(fixture.redeems, greaterThanOrEqualTo(1));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Voucher Ready to Use!'), findsOneWidget);
+    });
+    // Plan 131 C.1: the bazaar hub uses one icon size for every stall.
+    testWidgets('Plan 131: bazaar stalls share one icon size', (tester) async {
+      _useTallView(tester);
+      await _pump(tester, const ShopScreen(),
+          cosmetics: cosmetics, vouchers: VoucherState(vouchers: [_voucher]));
+      expect(find.byKey(const ValueKey('shop_bazaar_awning')), findsOneWidget);
+      final sizes = [
+        for (final id in const [0, 1, 2, 3])
+          tester.getSize(find.byKey(ValueKey('shop_stall_icon_$id'))),
+      ];
+      expect(sizes.toSet().length, 1);
+      expect(sizes.first.width, 28);
+      for (final key in const [
+        'shop_merchant_hub_button',
+        'shop_browse_partners_button',
+        'shop_transactions_card',
+      ]) {
+        expect(tester.getSize(find.byKey(ValueKey(key))).height,
+            greaterThanOrEqualTo(48));
+      }
+    });
+
+    for (final size in const [Size(320, 568), Size(568, 320)]) {
+      testWidgets(
+          'Plan 131: bazaar hub fits at ${size.width}x${size.height} with 2x text',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        addTearDown(() {
+          tester.view.reset();
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+        });
+        await _pump(tester, const ShopScreen(),
+            cosmetics: cosmetics, vouchers: VoucherState(vouchers: [_voucher]));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('shop_bazaar_awning')), findsOneWidget);
+      });
+    }
+
+    // Plan 131 A.3.3: an empty filter is an empty state, not a blank box.
+    testWidgets('Plan 131: empty cosmetics filter shows PixelEmptyState',
+        (tester) async {
+      _useTallView(tester);
+      await _pump(tester, const ShopScreen(),
+          cosmetics: const CosmeticsState(items: [_banner]));
+      await openCategory(tester, 0);
+      await tester.tap(find.byKey(const ValueKey('shop_filter_title')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('shop_filter_empty_title')),
+          findsOneWidget);
+      expect(find.byType(PixelEmptyState), findsOneWidget);
+      expect(find.text('No titles yet'), findsOneWidget);
     });
   });
 
