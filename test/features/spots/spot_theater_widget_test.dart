@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
@@ -131,6 +132,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Spot Theater Widget Tests', () {
+    // Plan 131 A.3.1: Share now writes to the clipboard; answer the
+    // platform channel so the copy completes in tests.
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized()
+          .defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+    });
+    tearDown(() {
+      TestWidgetsFlutterBinding.ensureInitialized()
+          .defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
     testWidgets(
         'stationary photo layer keeps EXACT position and size after 2000px scroll',
         (tester) async {
@@ -414,6 +428,31 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('spot_like')), findsNothing);
+    });
+
+    // Plan 131 A.3.1: Share really copies the canonical link.
+    testWidgets('share copies the spot link to the clipboard', (tester) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+
+      await tester.pumpWidget(_wrapScreen(spot: _fullSpot));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('theater_share_btn')));
+      await tester.pumpAndSettle();
+
+      expect(copied, ['https://juanderquest.app/spots/${_fullSpot.slug}']);
+      expect(find.textContaining('Share link copied:'), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
     });
 
     // Plan 93b WP-11 / WP-13: the bar never scrolls away, and its heart is Like.
