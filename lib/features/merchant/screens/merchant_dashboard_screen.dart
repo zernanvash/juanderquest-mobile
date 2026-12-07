@@ -642,23 +642,42 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
             height: 120,
             width: double.infinity,
             child: cover.isEmpty
-                ? Center(
-                    child: Text(
-                      tr(
-                        context,
-                        en: 'No cover photo yet',
-                        tl: 'Wala pang cover photo',
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      PixelPhotoPlaceholder(
+                        semanticLabel: tr(
+                          context,
+                          en: 'No cover photo yet',
+                          tl: 'Wala pang cover photo',
+                        ),
                       ),
-                      style: PixelType.small(
-                        context,
-                        color: PixelPalette.slate,
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 6,
+                        child: ExcludeSemantics(
+                          child: Text(
+                            tr(
+                              context,
+                              en: 'No cover photo yet',
+                              tl: 'Wala pang cover photo',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: PixelType.small(
+                              context,
+                              color: PixelPalette.slate,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   )
                 : Image.network(
                     SpotModel.resolveImageUrl(cover),
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    errorBuilder: (_, __, ___) =>
+                        const PixelPhotoPlaceholder(),
                   ),
           ),
         ),
@@ -762,6 +781,9 @@ class _CatalogTabState extends ConsumerState<_CatalogTab> {
     final saved = await showPixelDialog<bool>(
       context: context,
       title: item == null ? 'Add product' : 'Edit product',
+      // Plan 131 A.1: the body has its own submit button; no stray OK.
+      actions: const [],
+      showClose: true,
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1167,6 +1189,9 @@ class _SponsorshipsTabState extends ConsumerState<_SponsorshipsTab> {
     final send = await showPixelDialog<bool>(
       context: context,
       title: 'Counter-offer',
+      // Plan 131 A.1: the body has its own submit button; no stray OK.
+      actions: const [],
+      showClose: true,
       content: StatefulBuilder(
         builder: (dialogContext, setLocal) => SingleChildScrollView(
           child: Column(

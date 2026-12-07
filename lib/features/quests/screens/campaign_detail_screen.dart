@@ -170,10 +170,8 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
                           campaign.bannerImageUrl,
                           fit: BoxFit.cover,
                           filterQuality: FilterQuality.medium,
-                          errorBuilder: (_, __, ___) => const DitherBackground(
-                            top: PixelPalette.sunLight,
-                            bottom: PixelPalette.woodMid,
-                          ),
+                          errorBuilder: (_, __, ___) =>
+                              const PixelPhotoPlaceholder(),
                         ),
                       ),
                     ),
