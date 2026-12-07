@@ -191,9 +191,7 @@ class _BaseRequiredView extends StatelessWidget {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open download link: $url')),
-        );
+        showPixelToast(context, 'Could not open download link: $url');
       }
     }
   }

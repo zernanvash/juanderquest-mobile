@@ -9,7 +9,6 @@ import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
-import '../../../core/theme/app_theme.dart';
 import '../providers/transactions_provider.dart';
 
 /// Opens a shareable digital invoice / receipt sheet for any transaction, with
@@ -19,14 +18,10 @@ Future<void> showTransactionReceiptSheet(
   BuildContext context,
   TransactionRecord record,
 ) {
-  return showModalBottomSheet<void>(
+  return showPixelSheet<void>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: PixelPalette.parchment,
-    builder: (_) => Theme(
-      data: AppTheme.pixel,
-      child: TransactionReceiptSheet(record: record),
-    ),
+    scrollBody: false,
+    builder: (_) => TransactionReceiptSheet(record: record),
   );
 }
 

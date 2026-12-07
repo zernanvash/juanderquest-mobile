@@ -4,6 +4,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/network/connection_monitor.dart';
+import '../core/pixel/generated/pixel_palette.g.dart';
+import '../core/pixel/pixel_controls.dart';
+import '../core/pixel/pixel_feedback.dart';
+import '../core/pixel/pixel_text.dart';
 import '../core/realtime/realtime_provider.dart';
 import '../features/auth/providers/auth_provider.dart' show apiClientProvider, authProvider;
 import '../features/submissions/providers/submission_provider.dart';
@@ -52,49 +56,36 @@ class _LifecycleCoordinatorState extends State<LifecycleCoordinator> with Widget
     final navContext = rootNavigatorKey.currentContext;
     if (navContext == null || !navContext.mounted) return;
     _sessionSheetShowing = true;
-    showModalBottomSheet<void>(
+    showPixelSheet<void>(
       context: navContext,
-      isDismissible: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Your session ended',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+      title: 'Your session ended',
+      footer: Builder(
+        builder: (sheetContext) => Row(
+          children: [
+            Expanded(
+              child: PixelButton(
+                label: 'Sign in',
+                expand: true,
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  ProviderScope.containerOf(context, listen: false)
+                      .read(routerProvider)
+                      .go('/');
+                },
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'Sign in again to continue. Your drafts and saved info are kept.',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () {
-                        Navigator.of(sheetContext).pop();
-                        ProviderScope.containerOf(context, listen: false)
-                            .read(routerProvider)
-                            .go('/');
-                      },
-                      child: const Text('Sign in'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Later'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            PixelButton(
+              label: 'Later',
+              variant: PixelButtonVariant.ghost,
+              onPressed: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
         ),
+      ),
+      builder: (sheetContext) => Text(
+        'Sign in again to continue. Your drafts and saved info are kept.',
+        style: PixelType.body(sheetContext, color: PixelPalette.slate),
       ),
     ).whenComplete(() {
       _sessionSheetShowing = false;

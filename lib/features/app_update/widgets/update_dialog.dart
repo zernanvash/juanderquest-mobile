@@ -7,7 +7,9 @@ import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_text.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/pixel/pixel_art.dart';
+import '../../../core/pixel/pixel_text_3d.dart';
+import '../../dashboard/pixel/home_pixel_art.dart';
 import '../models/app_version_info.dart';
 import '../providers/app_update_provider.dart';
 
@@ -28,10 +30,12 @@ class UpdateDialog extends ConsumerWidget {
         versionInfo.updatePolicy == UpdatePolicy.mandatory ||
         (installedBuild != null &&
             versionInfo.effectiveMinSupportedBuild > installedBuild);
-    return showDialog(
+    return showPixelDialog<void>(
       context: context,
+      title: 'UPDATE AVAILABLE!',
       barrierDismissible: !mustUpdate,
-      builder: (ctx) => PopScope(
+      actions: const [],
+      content: PopScope(
         canPop: !mustUpdate,
         child: UpdateDialog(versionInfo: versionInfo),
       ),
@@ -48,20 +52,10 @@ class UpdateDialog extends ConsumerWidget {
         versionInfo.effectiveMinSupportedBuild >
             updateState.installedVersionCode;
 
+    // Plan 131: the pixel dialog draws the panel and the title.
     return PopScope(
       canPop: !isMandatory,
-      child: Theme(
-      data: AppTheme.pixel,
-      child: Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: PixelPanel(
-            style: PixelBoxStyle.parchment,
-            padding: 3,
-            child: SingleChildScrollView(
-              child: Column(
+      child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -69,18 +63,8 @@ class UpdateDialog extends ConsumerWidget {
                     child: PixelPanel(
                       style: PixelBoxStyle.gold,
                       padding: 2,
-                      child: Icon(
-                        Icons.system_update_rounded,
-                        size: 32,
-                        color: PixelPalette.ink,
-                      ),
+                      child: PixelIconFit(_updateArt, box: 32),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  ShadowText(
-                    'UPDATE AVAILABLE!',
-                    textAlign: TextAlign.center,
-                    style: PixelType.title(context, color: PixelPalette.ink),
                   ),
                   const SizedBox(height: 8),
                   Center(
@@ -172,11 +156,7 @@ class UpdateDialog extends ConsumerWidget {
                       padding: 2,
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.check_circle_outline_rounded,
-                            size: 18,
-                            color: PixelPalette.white,
-                          ),
+                          const PixelIconFit(HomePixelArt.stampCheck, box: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -261,11 +241,18 @@ class UpdateDialog extends ConsumerWidget {
                   ],
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-      ),
     );
   }
 }
+
+/// 8x8 pixel download arrow into a tray.
+const _updateArt = PixelArt('updateDownload', [
+  '...00...',
+  '...00...',
+  '...00...',
+  '.000000.',
+  '..0000..',
+  '...00...',
+  '0......0',
+  '00000000',
+]);

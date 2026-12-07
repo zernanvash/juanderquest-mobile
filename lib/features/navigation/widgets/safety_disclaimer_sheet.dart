@@ -5,6 +5,7 @@ import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 
@@ -36,10 +37,8 @@ class SafetyDisclaimerSheet extends StatelessWidget {
 
     if (!context.mounted) return false;
 
-    final agreed = await showModalBottomSheet<bool>(
+    final agreed = await showPixelSheet<bool>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (context) => const SafetyDisclaimerSheet(),
     );
 
@@ -56,16 +55,8 @@ class SafetyDisclaimerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    return Container(
-      decoration: const BoxDecoration(
-        color: PixelPalette.paper,
-        border: Border(
-          top: BorderSide(color: PixelPalette.woodDeep, width: 3),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
+    // The pixel sheet frame (Plan 131) draws the surface, trim and safe area.
+    return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -99,10 +90,11 @@ class SafetyDisclaimerSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  PixelButton(
+                  PixelIconButton(
                     key: const ValueKey('nav_safety_close'),
-                    label: 'X',
-                    variant: PixelButtonVariant.secondary,
+                    icon: pixelCloseArt,
+                    semanticLabel: 'Close',
+                    iconHeight: 18,
                     onPressed: () => Navigator.of(context).pop(false),
                   ),
                 ],
@@ -130,8 +122,6 @@ class SafetyDisclaimerSheet extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
     );
   }
 }

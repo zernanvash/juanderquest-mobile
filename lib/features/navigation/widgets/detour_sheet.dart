@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../trail/models/trail_models.dart';
@@ -27,10 +28,11 @@ class DetourSheet extends StatelessWidget {
     required ValueChanged<DetourArea> onToggleDetour,
     required VoidCallback onClear,
   }) {
-    return showModalBottomSheet(
+    return showPixelSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
+      size: PixelSheetSize.tall,
+      minHeightFactor: 0,
+      scrollBody: false,
       builder: (context) => DetourSheet(
         availableDetours: availableDetours,
         selectedDetours: selectedDetours,
@@ -43,21 +45,8 @@ class DetourSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
-    final media = MediaQuery.of(context);
-
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: media.size.height * 0.75,
-      ),
-      decoration: const BoxDecoration(
-        color: PixelPalette.paper,
-        border: Border(
-          top: BorderSide(color: PixelPalette.woodDeep, width: 3),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
+    // The pixel sheet frame (Plan 131) draws the surface, trim and safe area.
+    return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -81,10 +70,12 @@ class DetourSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-                  PixelButton(
+                  PixelIconButton(
                     key: const ValueKey('detour_sheet_close'),
-                    label: 'X',
-                    variant: PixelButtonVariant.secondary,
+                    icon: pixelCloseArt,
+                    semanticLabel: 'Close',
+                    boxed: false,
+                    iconHeight: 18,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -179,8 +170,6 @@ class DetourSheet extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      ),
     );
   }
 }
