@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../models/route_model.dart';
@@ -24,10 +25,11 @@ class StepsSheet extends StatelessWidget {
     int? activeStepIndex,
     ValueChanged<int>? onStepSelected,
   }) {
-    return showModalBottomSheet(
+    return showPixelSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
+      size: PixelSheetSize.tall,
+      minHeightFactor: 0,
+      scrollBody: false,
       builder: (context) => StepsSheet(
         maneuvers: maneuvers,
         activeStepIndex: activeStepIndex,
@@ -39,21 +41,9 @@ class StepsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
-    final media = MediaQuery.of(context);
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: media.size.height * 0.75,
-      ),
-      decoration: const BoxDecoration(
-        color: PixelPalette.paper,
-        border: Border(
-          top: BorderSide(color: PixelPalette.woodDeep, width: 3),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
+    // The pixel sheet frame (Plan 131) draws the surface, trim and safe area.
+    return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -62,14 +52,18 @@ class StepsSheet extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'TURN GUIDANCE (${maneuvers.length} STEPS)',
-                    style: PixelType.title(context, color: PixelPalette.woodDeep),
+                  Expanded(
+                    child: Text(
+                      'TURN GUIDANCE (${maneuvers.length} STEPS)',
+                      style: PixelType.title(context, color: PixelPalette.woodDeep),
+                    ),
                   ),
-                  PixelButton(
+                  PixelIconButton(
                     key: const ValueKey('steps_sheet_close'),
-                    label: 'X',
-                    variant: PixelButtonVariant.secondary,
+                    icon: pixelCloseArt,
+                    semanticLabel: 'Close',
+                    boxed: false,
+                    iconHeight: 18,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -151,8 +145,6 @@ class StepsSheet extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      ),
     );
   }
 }

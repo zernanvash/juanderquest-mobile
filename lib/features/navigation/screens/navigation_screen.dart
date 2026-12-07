@@ -399,30 +399,15 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
   }
 
   Future<void> _confirmEndAdventure() async {
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showPixelSheet<bool>(
       context: context,
-      backgroundColor: Colors.transparent,
+      title: 'END ADVENTURE?',
       builder: (context) {
         final grid = PixelGrid.of(context);
-        return Container(
-          decoration: const BoxDecoration(
-            color: PixelPalette.paper,
-            border: Border(
-              top: BorderSide(color: PixelPalette.woodDeep, width: 3),
-            ),
-          ),
-          padding: EdgeInsets.all(grid.px(3)),
-          child: SafeArea(
-            top: false,
-            child: Column(
+        return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'END ADVENTURE?',
-                  style: PixelType.title(context, color: PixelPalette.woodDeep),
-                ),
-                SizedBox(height: grid.px(1)),
                 Text(
                   'Return to route planning?',
                   style: PixelType.body(context, color: PixelPalette.woodMid),
@@ -451,8 +436,6 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
                   ],
                 ),
               ],
-            ),
-          ),
         );
       },
     );

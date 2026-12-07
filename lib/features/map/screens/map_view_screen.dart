@@ -1651,28 +1651,14 @@ class _MapViewScreenState extends ConsumerState<MapViewScreen>
   }
 
   void _showMapLegendSheet() {
-    showModalBottomSheet<void>(
+    showPixelSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(12),
-        child: PixelPanel(
-          key: const ValueKey('map_legend_sheet'),
-          style: PixelBoxStyle.parchment,
-          padding: 3,
-          child: SingleChildScrollView(
-            child: Column(
+      title: 'MAP PIN LEGEND',
+      builder: (ctx) => Column(
+              key: const ValueKey('map_legend_sheet'),
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'MAP PIN LEGEND',
-                  style: PixelType.body(
-                    ctx,
-                    color: PixelPalette.ink,
-                  ).copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
                 _legendRow(
                   ctx,
                   const PixelSprite(DesignerArt.spotMarker, scale: 1),
@@ -1695,9 +1681,6 @@ class _MapViewScreenState extends ConsumerState<MapViewScreen>
                 ),
               ],
             ),
-          ),
-        ),
-      ),
     );
   }
 

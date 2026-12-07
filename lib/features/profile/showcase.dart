@@ -8,6 +8,7 @@ import '../../core/pixel/pixel_art.dart';
 import '../../core/pixel/pixel_box.dart';
 import '../../core/pixel/pixel_controls.dart';
 import '../../core/pixel/pixel_feedback.dart';
+import '../../core/pixel/pixel_input.dart';
 import '../../core/pixel/pixel_grid.dart';
 import '../../core/pixel/pixel_item_slot.dart';
 import '../../core/pixel/pixel_text_3d.dart';
@@ -604,14 +605,12 @@ Future<void> showBioEditor(
   final saved = await showPixelDialog<bool>(
     context: context,
     title: 'About you',
-    content: TextField(
+    content: PixelTextField(
       key: const ValueKey('bio_field'),
       controller: controller,
       maxLength: 300,
       maxLines: 4,
-      decoration: const InputDecoration(
-          hintText:
-              'e.g. Bangus lover from Dagupan. Chasing every sunset in Bolinao.'),
+      hint: 'e.g. Bangus lover from Dagupan. Chasing every sunset in Bolinao.',
     ),
     actions: [
       PixelButton(

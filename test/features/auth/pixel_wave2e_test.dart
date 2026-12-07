@@ -353,10 +353,8 @@ void main() {
               body: Builder(
                 builder: (ctx) => ElevatedButton(
                   onPressed: () async {
-                    await showDialog(
-                      context: ctx,
-                      builder: (_) => const UpdateDialog(versionInfo: info),
-                    );
+                    // Plan 131: the pixel dialog draws the title.
+                    await UpdateDialog.show(ctx, info);
                     popped = true;
                   },
                   child: const Text('OPEN'),

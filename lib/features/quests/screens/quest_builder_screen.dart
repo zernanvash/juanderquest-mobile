@@ -526,47 +526,17 @@ class _QuestBuilderScreenState extends ConsumerState<QuestBuilderScreen> {
   }
 
   void _openPartnersSheet() {
-    showModalBottomSheet<void>(
+    showPixelSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: PixelPalette.paper,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: PixelSectionTitle(
-                        tr(context, en: 'ADD PARTNERS', tl: 'MAGDAGDAG NG PARTNER'),
-                        colors: PixelText3DColors.gold,
-                      ),
-                    ),
-                    PixelButton(
-                      label: tr(context, en: 'CLOSE', tl: 'ISARA'),
-                      variant: PixelButtonVariant.ghost,
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                NearbyMerchantsSection(
+      title: tr(context, en: 'ADD PARTNERS', tl: 'MAGDAGDAG NG PARTNER'),
+      size: PixelSheetSize.tall,
+      builder: (ctx) => NearbyMerchantsSection(
                   questId: _effectiveQuestId,
                   pinLat: _spotLat,
                   pinLng: _spotLng,
                   onInvitesChanged: (invites) {
                     if (mounted) setState(() => _sponsorInvites = invites);
                   },
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

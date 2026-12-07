@@ -31,6 +31,7 @@ class PixelTextField extends StatefulWidget {
     this.prefix,
     this.suffix,
     this.plainFont = false,
+    this.maxLength,
   });
 
   final TextEditingController? controller;
@@ -59,6 +60,9 @@ class PixelTextField extends StatefulWidget {
   /// sign-up: Silkscreen has no real lowercase, so typed passwords looked like
   /// Caps Lock was on (owner 2026-11-06).
   final bool plainFont;
+
+  /// Hard character cap (no counter is drawn).
+  final int? maxLength;
 
   @override
   State<PixelTextField> createState() => _PixelTextFieldState();
@@ -129,6 +133,7 @@ class _PixelTextFieldState extends State<PixelTextField> {
           autofillHints: widget.autofillHints,
           autofocus: widget.autofocus,
           maxLines: widget.maxLines,
+          maxLength: widget.maxLength,
           cursorColor: PixelPalette.ink,
           cursorWidth: grid.unit,
           cursorRadius: Radius.zero,

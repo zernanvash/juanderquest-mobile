@@ -296,11 +296,16 @@ class _QuickQrScreenState extends ConsumerState<QuickQrScreen> {
           PixelPanel(
             style: PixelBoxStyle.slot,
             padding: 2,
-            child: QrImageView(
-              data: voucher.code,
-              size: 200,
-              backgroundColor: Colors.white,
-              semanticsLabel: 'Voucher QR code',
+            // Plan 131: never wider than the dialog on a small phone.
+            child: LayoutBuilder(
+              builder: (context, constraints) => QrImageView(
+                data: voucher.code,
+                size: constraints.maxWidth.isFinite
+                    ? constraints.maxWidth.clamp(120.0, 200.0)
+                    : 200,
+                backgroundColor: Colors.white,
+                semanticsLabel: 'Voucher QR code',
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -726,16 +731,12 @@ class _QuickQrScreenState extends ConsumerState<QuickQrScreen> {
                       for (final c in cards.take(5)) ...[
                         SizedBox(height: grid.px(2)),
                         GestureDetector(
-                          onTap: () => showModalBottomSheet<void>(
+                          onTap: () => showPixelSheet<void>(
                             context: context,
-                            isScrollControlled: true,
-                            backgroundColor: PixelPalette.parchment,
-                            builder: (_) => Theme(
-                              data: AppTheme.pixel,
-                              child: SukiPassSheet(
-                                programId: c.program.id,
-                                shopName: c.program.merchant.name,
-                              ),
+                            scrollBody: false,
+                            builder: (_) => SukiPassSheet(
+                              programId: c.program.id,
+                              shopName: c.program.merchant.name,
                             ),
                           ),
                           child: PixelPanel(

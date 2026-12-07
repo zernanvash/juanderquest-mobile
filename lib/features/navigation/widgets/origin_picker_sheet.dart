@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../trail/models/trail_models.dart';
@@ -34,10 +35,11 @@ class OriginPickerSheet extends StatefulWidget {
     int selectedDetoursCount = 0,
     VoidCallback? onOpenDetours,
   }) {
-    return showModalBottomSheet(
+    return showPixelSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
+      size: PixelSheetSize.tall,
+      minHeightFactor: 0,
+      scrollBody: false,
       builder: (context) => OriginPickerSheet(
         currentOrigin: currentOrigin,
         onSelect: onSelect,
@@ -65,22 +67,8 @@ class _OriginPickerSheetState extends State<OriginPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
-    final media = MediaQuery.of(context);
-
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: media.size.height * 0.75,
-      ),
-      margin: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      decoration: const BoxDecoration(
-        color: PixelPalette.paper,
-        border: Border(
-          top: BorderSide(color: PixelPalette.woodDeep, width: 3),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
+    // The pixel sheet frame (Plan 131) draws the surface, trim and safe area.
+    return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -99,10 +87,12 @@ class _OriginPickerSheetState extends State<OriginPickerSheet> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  PixelButton(
+                  PixelIconButton(
                     key: const ValueKey('origin_picker_close'),
-                    label: 'X',
-                    variant: PixelButtonVariant.secondary,
+                    icon: pixelCloseArt,
+                    semanticLabel: 'Close',
+                    boxed: false,
+                    iconHeight: 18,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -215,8 +205,6 @@ class _OriginPickerSheetState extends State<OriginPickerSheet> {
               ),
             ),
           ],
-        ),
-      ),
     );
   }
 

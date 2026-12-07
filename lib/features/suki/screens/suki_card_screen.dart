@@ -79,11 +79,9 @@ class SukiCardScreen extends ConsumerWidget {
   Future<void> _showPass(
       BuildContext context, WidgetRef ref, SukiProgram p) async {
     final before = ref.read(sukiProgramProvider(programId)).valueOrNull;
-    final done = await showModalBottomSheet<Object>(
+    final done = await showPixelSheet<Object>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: PixelPalette.parchment,
+      scrollBody: false,
       builder: (_) => SukiPassSheet(programId: p.id, shopName: p.merchant.name),
     );
     if (done == null) return;
