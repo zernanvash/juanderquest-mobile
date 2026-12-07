@@ -854,9 +854,10 @@ void main() {
       expect(fixture.equips, greaterThanOrEqualTo(1));
     });
 
-    testWidgets('empty loadout shows none selected', (tester) async {
+    testWidgets('empty loadout shows the default look', (tester) async {
       await _pump(tester, const AppearanceScreen());
-      expect(find.text('None selected'), findsNWidgets(4));
+      // Plan 131 B.1: one LOOK panel; an empty slot reads "Default".
+      expect(find.text('Default'), findsNWidgets(4));
     });
 
     testWidgets('error retry calls load', (tester) async {

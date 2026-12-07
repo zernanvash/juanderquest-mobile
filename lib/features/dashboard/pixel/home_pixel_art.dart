@@ -23,6 +23,22 @@ abstract final class HomePixelArt {
     '.00000000000000.',
   ]);
 
+  /// Plan 131 B.3: 16x11 handheld game pad for PRACTICE GAMES (its own
+  /// icon; it reused the Quests marker).
+  static const gamepad = PixelArt('homeGamepad', [
+    '...0000000000...',
+    '.00AAAAAAAAAA00.',
+    '0AAAAAAAAAAAAAA0',
+    '0AA6AAAAAAAAsAA0',
+    '0A666AAAAAAsAhA0',
+    '0AA6AAAAAAAAhAA0',
+    '0AAAAAAAAAAAAAA0',
+    '0AAAAA0000AAAAA0',
+    '0AAAA0....0AAAA0',
+    '.0AA0......0AA0.',
+    '..00........00..',
+  ]);
+
   /// 8x8 pixel flame/sun stamp checkmark pip for claimed streak days.
   static const stampCheck = PixelArt('homeStampCheck', [
     '..0000..',

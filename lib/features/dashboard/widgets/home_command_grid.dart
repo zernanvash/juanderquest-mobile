@@ -58,6 +58,14 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
     }
   }
 
+  void _open(BuildContext context, _CommandTileSpec item) {
+    if (item.onTap != null) {
+      item.onTap!();
+    } else if (item.route != null) {
+      _openRoute(context, item.route!);
+    }
+  }
+
   List<_CommandTileSpec> _tiles(BuildContext context) {
     return <_CommandTileSpec>[
       // Team review v0.3.10: no "0 active · 0 saved" line on the button.
@@ -71,6 +79,7 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
         key: ValueKey('home_tile_merchants'),
         label: 'MERCHANTS',
         icon: DesignerArt.salakot,
+        // /affiliate forwards to the account's merchant page (Plan 95).
         route: '/affiliate',
       ),
       _CommandTileSpec(
@@ -124,14 +133,17 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
         icon: HomePixelArt.stampCheck,
         route: '/suki?scan=1',
       ),
-      const _CommandTileSpec(
-        key: ValueKey('home_tile_arcade'),
-        label: 'PRACTICE GAMES',
-        icon: DesignerArt.questMarker,
-        route: '/arcade',
-      ),
     ];
   }
+
+  // Plan 131 B.3: the arcade is a full-width featured tile under the grid
+  // (it sat alone on a fourth row) with its own game-pad icon.
+  static const _arcade = _CommandTileSpec(
+    key: ValueKey('home_tile_arcade'),
+    label: 'PRACTICE GAMES',
+    icon: HomePixelArt.gamepad,
+    route: '/arcade',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +161,8 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
               final cols = (constraints.maxWidth < 280 || textScale >= 1.4)
                   ? 2
                   : (tiles.length % 4 == 0 ? 4 : 3);
+              // A short last row stretches its tiles across the full width,
+              // so no tile is ever left alone beside empty slots.
               final rows = <Widget>[];
               for (var i = 0; i < tiles.length; i += cols) {
                 final slice = tiles.sublist(
@@ -164,22 +178,13 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (var c = 0; c < cols; c++) ...[
+                          for (var c = 0; c < slice.length; c++) ...[
                             if (c > 0) const SizedBox(width: 5),
                             Expanded(
-                              child: c < slice.length
-                                  ? _MenuIconTile(
-                                      spec: slice[c],
-                                      onPressed: () {
-                                        final item = slice[c];
-                                        if (item.onTap != null) {
-                                          item.onTap!();
-                                        } else if (item.route != null) {
-                                          _openRoute(context, item.route!);
-                                        }
-                                      },
-                                    )
-                                  : const SizedBox.shrink(),
+                              child: _MenuIconTile(
+                                spec: slice[c],
+                                onPressed: () => _open(context, slice[c]),
+                              ),
                             ),
                           ],
                         ],
@@ -188,6 +193,12 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
                   ),
                 );
               }
+              rows.add(const SizedBox(height: 6));
+              rows.add(_MenuIconTile(
+                spec: _arcade,
+                wide: true,
+                onPressed: () => _open(context, _arcade),
+              ));
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: rows,
@@ -204,10 +215,14 @@ class _MenuIconTile extends StatefulWidget {
   const _MenuIconTile({
     required this.spec,
     required this.onPressed,
+    this.wide = false,
   });
 
   final _CommandTileSpec spec;
   final VoidCallback onPressed;
+
+  /// Full-width featured tile: icon beside the label.
+  final bool wide;
 
   @override
   State<_MenuIconTile> createState() => _MenuIconTileState();
@@ -257,23 +272,27 @@ class _MenuIconTileState extends State<_MenuIconTile> {
                 clipBehavior: Clip.none,
                 children: [
                   Center(
-                    child: Column(
+                    child: Flex(
+                      direction: widget.wide ? Axis.horizontal : Axis.vertical,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // Owner 2026-11-16 picked "menu A": icons fill the
                         // box at a whole-pixel scale (sharp, same size).
                         PixelIconFit(spec.icon, box: 36),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            spec.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: PixelType.small(context,
-                                    color: PixelPalette.ink)
-                                .copyWith(fontWeight: FontWeight.w700),
+                        const SizedBox(height: 4, width: 8),
+                        Flexible(
+                          fit: FlexFit.loose,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              spec.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: PixelType.small(context,
+                                      color: PixelPalette.ink)
+                                  .copyWith(fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ),
                       ],

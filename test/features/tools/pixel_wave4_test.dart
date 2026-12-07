@@ -304,6 +304,9 @@ GoRouter _router(Widget home, {String initial = '/'}) => GoRouter(
         GoRoute(
             path: '/affiliate', builder: (_, __) => const _Probe('/affiliate')),
         GoRoute(
+            path: '/profile/edit',
+            builder: (_, __) => const _Probe('/profile/edit')),
+        GoRoute(
             path: '/settings/appearance',
             builder: (_, __) => const _Probe('/settings/appearance')),
         GoRoute(
@@ -426,7 +429,7 @@ void main() {
   group('SettingsScreen', () {
     testWidgets('renders every group and opens each route', (tester) async {
       await _pump(tester, const SettingsScreen());
-      for (final group in const ['ACCOUNT', 'ACTIVITY', 'APP', 'ABOUT']) {
+      for (final group in const ['ACCOUNT', 'PREFERENCES', 'SYSTEM & ABOUT']) {
         expect(find.text(group, skipOffstage: false), findsOneWidget);
       }
       expect(find.text('My submissions', skipOffstage: false), findsOneWidget);
@@ -434,10 +437,10 @@ void main() {
       expect(find.text('Developer tools', skipOffstage: false), findsOneWidget);
 
       for (final entry in const [
-        ('settings_appearance', '/settings/appearance'),
+        // Plan 131 B.2: the identity card opens Edit Profile.
+        ('settings_identity', '/profile/edit'),
         ('settings_interests', '/onboarding/interests'),
         ('settings_submissions', '/history'),
-        ('settings_affiliate', '/affiliate'),
         ('settings_updates', '/settings/updates'),
         ('settings_developer', '/settings/developer'),
         ('settings_about', '/about'),
