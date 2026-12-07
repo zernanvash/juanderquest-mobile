@@ -75,7 +75,7 @@ void main() {
       expect(find.text(old), findsNothing, reason: old);
     }
     expect(find.text('Pure English'), findsOneWidget);
-    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Edit ›'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('settings_language')));
     await tester.pumpAndSettle();
@@ -83,11 +83,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('MGA SETTING'), findsOneWidget);
-    expect(find.text('Hitsura ng Profile'), findsOneWidget);
+    expect(find.text('Baguhin ›'), findsOneWidget);
     expect(find.text('Wika'), findsOneWidget);
     expect(find.text('Tagalog'), findsOneWidget);
     expect(find.text('Mag-log Out'), findsOneWidget);
-    expect(find.text('Appearance'), findsNothing);
+    expect(find.text('Edit ›'), findsNothing);
     expect(store.saved?.language, AppLanguage.tagalog);
   });
 

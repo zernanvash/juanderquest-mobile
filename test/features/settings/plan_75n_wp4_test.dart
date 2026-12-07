@@ -243,7 +243,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Clean role displayed
-      expect(find.text('Pangasinan Explorer'), findsOneWidget);
+      // Plan 131 B.2: the real explorer title, else plain "Explorer".
+      expect(find.text('Explorer'), findsOneWidget);
 
       // Should NOT contain '#' anywhere in the profile card
       expect(find.textContaining('#'), findsNothing);

@@ -22,11 +22,8 @@ import '../../auth/providers/auth_provider.dart';
 import '../../cosmetics/widgets/cosmetic_avatar.dart';
 import '../../dashboard/home_tips.dart';
 import '../../dashboard/pixel/home_pixel_art.dart';
-import '../../merchant/models/merchant_models.dart';
-import '../../merchant/providers/merchant_hub_provider.dart';
 import '../../onboarding/page_tutorials.dart';
 import '../../vote/pixel/wave3_art.dart';
-import '../home_town.dart';
 
 /// Settings home: short categories that open their own pages, so a new
 /// setting adds a row here instead of growing one long screen.
@@ -35,8 +32,8 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final merchantHub = ref.watch(merchantHubStatusProvider).valueOrNull ??
-        MerchantHubStatus.none;
+    final settings = ref.watch(pixelSettingsProvider);
+    final notifier = ref.read(pixelSettingsProvider.notifier);
     final user = ref.watch(authProvider).user;
     final updateState = ref.watch(appUpdateProvider);
     final version =
@@ -71,26 +68,9 @@ class SettingsScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _identity(context, grid, user),
-                          SizedBox(height: grid.px(3)),
                           _SettingsGroup(
                               title: tr(context, en: 'ACCOUNT', tl: 'ACCOUNT'),
                               tiles: [
-                                _SettingsTile(
-                                  key: const ValueKey('settings_appearance'),
-                                  pixelIcon: DesignerArt.navProfile,
-                                  title: tr(context,
-                                      en: 'Appearance',
-                                      tl: 'Hitsura ng Profile'),
-                                  onTap: () =>
-                                      context.push('/settings/appearance'),
-                                ),
-                                _SettingsTile(
-                                  key: const ValueKey('settings_home_town'),
-                                  pixelIcon: DesignerArt.navHome,
-                                  title: tr(context,
-                                      en: 'Home town', tl: 'Sariling Bayan'),
-                                  onTap: () => showHomeTownPicker(context, ref),
-                                ),
                                 _SettingsTile(
                                   key: const ValueKey('settings_interests'),
                                   pixelIcon: DesignerArt.heartLiked,
@@ -123,10 +103,8 @@ class SettingsScreen extends ConsumerWidget {
                                       : 'Testnet',
                                   onTap: () => context.push('/wallet/connect'),
                                 ),
-                              ]),
-                          _SettingsGroup(
-                              title: tr(context, en: 'ACTIVITY', tl: 'GAWAIN'),
-                              tiles: [
+                                // Plan 131 B.2: kept here; proof history has
+                                // no other entry point in the app yet.
                                 _SettingsTile(
                                   key: const ValueKey('settings_submissions'),
                                   pixelIcon: HomePixelArt.stampCheck,
@@ -135,27 +113,28 @@ class SettingsScreen extends ConsumerWidget {
                                       tl: 'Mga Isinumite'),
                                   onTap: () => context.push('/history'),
                                 ),
-                                _SettingsTile(
-                                  key: const ValueKey('settings_affiliate'),
-                                  pixelIcon: DesignerArt.salakot,
-                                  title: merchantHub.label,
-                                  onTap: () => context.push(merchantHub.route),
-                                ),
                               ]),
                           _SettingsGroup(
-                              title: tr(context, en: 'APP', tl: 'APP'),
+                              title: tr(context,
+                                  en: 'PREFERENCES', tl: 'MGA KAGUSTUHAN'),
                               tiles: [
                                 _SettingsTile(
                                   key: const ValueKey('settings_language'),
                                   pixelIcon: DesignerArt.juanChoice,
                                   title:
                                       tr(context, en: 'Language', tl: 'Wika'),
-                                  value: ref
-                                      .watch(pixelSettingsProvider)
-                                      .language
-                                      .label,
+                                  value: settings.language.label,
                                   onTap: () =>
                                       _showLanguageDialog(context, ref),
+                                ),
+                                _SettingsTile(
+                                  key: const ValueKey('settings_text_size'),
+                                  pixelIcon: DesignerArt.search,
+                                  title: tr(context,
+                                      en: 'Text size', tl: 'Laki ng Teksto'),
+                                  value: settings.textSize.label,
+                                  onTap: () =>
+                                      _showTextSizeDialog(context, ref),
                                 ),
                                 _SettingsTile(
                                   key: const ValueKey('settings_notifications'),
@@ -166,63 +145,37 @@ class SettingsScreen extends ConsumerWidget {
                                       context.push('/settings/notifications'),
                                 ),
                                 // Owner 2026-11-16: music and button sounds.
-                                _SettingsTile(
+                                // Plan 131 B.2: real switches, no chevrons.
+                                _SettingsToggle(
                                   key: const ValueKey('settings_music'),
                                   pixelIcon: DesignerArt.questMarker,
                                   title: tr(context, en: 'Music', tl: 'Musika'),
-                                  value: ref.watch(pixelSettingsProvider).music
-                                      ? tr(context, en: 'On', tl: 'Bukas')
-                                      : tr(context, en: 'Off', tl: 'Sarado'),
-                                  onTap: () => ref
-                                      .read(pixelSettingsProvider.notifier)
-                                      .setMusic(!ref
-                                          .read(pixelSettingsProvider)
-                                          .music),
+                                  value: settings.music,
+                                  onChanged: notifier.setMusic,
                                 ),
-                                _SettingsTile(
+                                _SettingsToggle(
                                   key: const ValueKey('settings_sounds'),
                                   pixelIcon: DesignerArt.plazaTrophy,
                                   title: tr(context,
                                       en: 'Button sounds',
                                       tl: 'Tunog ng button'),
-                                  value: ref.watch(pixelSettingsProvider).sounds
-                                      ? tr(context, en: 'On', tl: 'Bukas')
-                                      : tr(context, en: 'Off', tl: 'Sarado'),
-                                  onTap: () => ref
-                                      .read(pixelSettingsProvider.notifier)
-                                      .setSounds(!ref
-                                          .read(pixelSettingsProvider)
-                                          .sounds),
+                                  value: settings.sounds,
+                                  onChanged: notifier.setSounds,
                                 ),
-                                _SettingsTile(
+                                _SettingsToggle(
                                   key: const ValueKey('settings_reduce_motion'),
                                   pixelIcon: DesignerArt.navMap,
                                   title: tr(context,
                                       en: 'Reduce motion',
                                       tl: 'Bawasan ang galaw'),
-                                  value: ref
-                                          .watch(pixelSettingsProvider)
-                                          .reduceMotion
-                                      ? tr(context, en: 'On', tl: 'Bukas')
-                                      : tr(context, en: 'Off', tl: 'Sarado'),
-                                  onTap: () => ref
-                                      .read(pixelSettingsProvider.notifier)
-                                      .setReduceMotion(!ref
-                                          .read(pixelSettingsProvider)
-                                          .reduceMotion),
+                                  value: settings.reduceMotion,
+                                  onChanged: notifier.setReduceMotion,
                                 ),
-                                _SettingsTile(
-                                  key: const ValueKey('settings_text_size'),
-                                  pixelIcon: DesignerArt.search,
-                                  title: tr(context,
-                                      en: 'Text size', tl: 'Laki ng Teksto'),
-                                  value: ref
-                                      .watch(pixelSettingsProvider)
-                                      .textSize
-                                      .label,
-                                  onTap: () =>
-                                      _showTextSizeDialog(context, ref),
-                                ),
+                              ]),
+                          _SettingsGroup(
+                              title: tr(context,
+                                  en: 'SYSTEM & ABOUT', tl: 'SISTEMA'),
+                              tiles: [
                                 // Owner 2026-11-04 / Plan 116: replay all page tutorials.
                                 _SettingsTile(
                                   key: const ValueKey(
@@ -259,6 +212,14 @@ class SettingsScreen extends ConsumerWidget {
                                       context.push('/settings/updates'),
                                 ),
                                 _SettingsTile(
+                                  key: const ValueKey('settings_about'),
+                                  pixelIcon: DesignerArt.questionMark,
+                                  title: tr(context,
+                                      en: 'About JuanDerQuest & team',
+                                      tl: 'Tungkol sa JuanDerQuest'),
+                                  onTap: () => context.push('/about'),
+                                ),
+                                _SettingsTile(
                                   key: const ValueKey('settings_developer'),
                                   pixelIcon: DesignerArt.navSettings,
                                   title: tr(context,
@@ -266,18 +227,6 @@ class SettingsScreen extends ConsumerWidget {
                                       tl: 'Developer Tools'),
                                   onTap: () =>
                                       context.push('/settings/developer'),
-                                ),
-                              ]),
-                          _SettingsGroup(
-                              title: tr(context, en: 'ABOUT', tl: 'TUNGKOL'),
-                              tiles: [
-                                _SettingsTile(
-                                  key: const ValueKey('settings_about'),
-                                  pixelIcon: DesignerArt.questionMark,
-                                  title: tr(context,
-                                      en: 'About JuanDerQuest & team',
-                                      tl: 'Tungkol sa JuanDerQuest'),
-                                  onTap: () => context.push('/about'),
                                 ),
                               ]),
                           SizedBox(height: grid.px(4)),
@@ -310,45 +259,58 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  /// Plan 131 B.2: the identity card opens Edit Profile (the Dressing Room).
   Widget _identity(BuildContext context, PixelGrid grid, dynamic user) {
-    return PixelPanel(
-      style: PixelBoxStyle.parchment,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CosmeticAvatar(
-            name: user?.displayName ?? 'Traveler',
-            imageUrl: user?.avatarUrl,
-            size: grid.px(22),
-            frame: user?.cosmetics?['frame']?['asset'] as Map<String, dynamic>?,
+    final explorerTitle = (user?.explorer?.title as String?)?.trim() ?? '';
+    return Semantics(
+      button: true,
+      label: tr(context, en: 'Edit profile', tl: 'Baguhin ang profile'),
+      child: GestureDetector(
+        key: const ValueKey('settings_identity'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push('/profile/edit'),
+        child: PixelPanel(
+          style: PixelBoxStyle.parchment,
+          child: Row(
+            children: [
+              CosmeticAvatar(
+                name: user?.displayName ?? 'Traveler',
+                imageUrl: user?.avatarUrl,
+                size: 44,
+                frame: user?.cosmetics?['frame']?['asset']
+                    as Map<String, dynamic>?,
+              ),
+              SizedBox(width: grid.px(2)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user?.displayName ?? 'Juan Dela Cruz',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelType.title(context),
+                    ),
+                    Text(
+                      explorerTitle.isEmpty ? 'Explorer' : explorerTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelType.small(
+                        context,
+                        color: PixelPalette.greenDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: grid.px(1)),
+              Text(
+                tr(context, en: 'Edit ›', tl: 'Baguhin ›'),
+                style: PixelType.title(context, color: PixelPalette.woodMid),
+              ),
+            ],
           ),
-          SizedBox(width: grid.px(2)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user?.displayName ?? 'Juan Dela Cruz',
-                  maxLines: 2,
-                  style: PixelType.title(context),
-                ),
-                Text(
-                  user?.email ?? 'juan@juanderquest.ph',
-                  maxLines: 2,
-                  style: PixelType.body(context, color: PixelPalette.slate),
-                ),
-                Text(
-                  'Pangasinan Explorer',
-                  maxLines: 2,
-                  style: PixelType.small(
-                    context,
-                    color: PixelPalette.greenDark,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -485,11 +447,101 @@ class _SettingsTile extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
+      child: _SettingsRow(
+        pixelIcon: pixelIcon,
+        title: title,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (value != null) ...[
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Text(
+                    value!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: PixelType.small(
+                      context,
+                      color: highlight
+                          ? PixelPalette.greenDark
+                          : PixelPalette.slate,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: grid.px(1)),
+            ],
+            Text(
+              '>',
+              style: PixelType.title(context, color: PixelPalette.woodMid),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Plan 131 B.2: an on/off setting with a real switch (the row toggles too).
+class _SettingsToggle extends StatelessWidget {
+  const _SettingsToggle({
+    super.key,
+    required this.pixelIcon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final PixelArt pixelIcon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onChanged(!value),
+      child: _SettingsRow(
+        pixelIcon: pixelIcon,
+        title: title,
+        trailing: PixelSwitch(
+          value: value,
+          semanticLabel: title,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared row geometry: 48 dp tall, 24 dp icon box so titles line up.
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.pixelIcon,
+    required this.title,
+    required this.trailing,
+  });
+
+  final PixelArt pixelIcon;
+  final String title;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final grid = PixelGrid.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: grid.px(2)),
+        padding: EdgeInsets.symmetric(vertical: grid.px(1)),
         child: Row(
           children: [
-            PixelIconFit(pixelIcon, box: 20),
+            SizedBox.square(
+              dimension: 24,
+              child: Center(child: PixelIconFit(pixelIcon, box: 20)),
+            ),
             SizedBox(width: grid.px(2)),
             Expanded(
               child: Text(
@@ -499,27 +551,8 @@ class _SettingsTile extends StatelessWidget {
                 style: PixelType.title(context),
               ),
             ),
-            if (value != null) ...[
-              SizedBox(width: grid.px(1)),
-              Flexible(
-                child: Text(
-                  value!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: PixelType.small(
-                    context,
-                    color:
-                        highlight ? PixelPalette.greenDark : PixelPalette.slate,
-                  ),
-                ),
-              ),
-            ],
             SizedBox(width: grid.px(1)),
-            Text(
-              '>',
-              style: PixelType.title(context, color: PixelPalette.woodMid),
-            ),
+            Flexible(child: trailing),
           ],
         ),
       ),

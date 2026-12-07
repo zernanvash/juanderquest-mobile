@@ -61,7 +61,7 @@ void main() {
 
     expect(find.text('SETTINGS'), findsOneWidget);
     // Settings home is a short list of categories; each opens its own page.
-    for (final group in const ['ACCOUNT', 'ACTIVITY', 'APP', 'ABOUT']) {
+    for (final group in const ['ACCOUNT', 'PREFERENCES', 'SYSTEM & ABOUT']) {
       expect(find.text(group, skipOffstage: false), findsOneWidget,
           reason: group);
     }
