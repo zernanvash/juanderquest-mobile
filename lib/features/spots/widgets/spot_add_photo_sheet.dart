@@ -9,6 +9,7 @@ import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/pixel/pixel_text_3d.dart';
@@ -308,7 +309,7 @@ class _SpotAddPhotoSheetState extends ConsumerState<SpotAddPhotoSheet> {
                             _photos[i].bytes,
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) =>
-                                const ColoredBox(color: PixelPalette.ink),
+                                const PixelPhotoPlaceholder(iconBox: 24),
                           ),
                         ),
                         SizedBox(width: grid.px(1)),
