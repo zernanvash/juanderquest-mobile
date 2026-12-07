@@ -9,6 +9,7 @@ import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_text.dart';
@@ -67,8 +68,8 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     final loaded = <String, int>{};
     for (final id in ArcadeScreen.playableGameIds) {
       try {
-        final raw =
-            await ArcadeScreen._storage.read(key: ArcadeScreen.bestScoreKey(id));
+        final raw = await ArcadeScreen._storage
+            .read(key: ArcadeScreen.bestScoreKey(id));
         final parsed = raw == null ? null : int.tryParse(raw);
         if (parsed != null) loaded[id] = parsed;
       } catch (_) {
@@ -135,7 +136,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
                         grid.gutter,
                         grid.px(3),
                         grid.gutter,
-                        grid.px(5),
+                        grid.px(5) + MediaQuery.paddingOf(context).bottom,
                       ),
                       children: [
                         PixelPanel(
@@ -189,20 +190,29 @@ class _ArcadeGameCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: grid.px(2),
-            runSpacing: grid.px(1),
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(info.name, style: PixelType.title(context)),
-              if (bestScore != null)
-                PixelChip(
-                  ArcadeScreen.formatBestScore(gameId, bestScore!),
-                  key: ValueKey('arcade_best_$gameId'),
-                  style: PixelBoxStyle.gold,
-                  textColor: PixelPalette.ink,
+              _ArcadeGameThumb(gameId: gameId),
+              SizedBox(width: grid.px(2)),
+              Expanded(
+                child: Wrap(
+                  spacing: grid.px(2),
+                  runSpacing: grid.px(1),
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Text(info.name, style: PixelType.title(context)),
+                    if (bestScore != null)
+                      PixelChip(
+                        ArcadeScreen.formatBestScore(gameId, bestScore!),
+                        key: ValueKey('arcade_best_$gameId'),
+                        style: PixelBoxStyle.gold,
+                        textColor: PixelPalette.ink,
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
           SizedBox(height: grid.px(1)),
@@ -230,6 +240,49 @@ class _ArcadeGameCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Plan 131 D.3: the game's own AR sprite (first frame) as a card thumbnail.
+class _ArcadeGameThumb extends StatelessWidget {
+  const _ArcadeGameThumb({required this.gameId});
+
+  final String gameId;
+
+  /// Sprite file and frame count in `assets/ar_sprites` per game.
+  static const _sprites = <String, (String, int)>{
+    'tumbang_preso': ('lata_stand.png', 1),
+    'shooting_hoop': ('hoop.png', 1),
+    'pana': ('bilao_target.png', 1),
+    'pabitin_palayok': ('palayok_whole.png', 1),
+    'sipa': ('sipa.png', 4),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final sprite = _sprites[gameId];
+    return PixelPanel(
+      key: ValueKey('arcade_thumb_$gameId'),
+      style: PixelBoxStyle.slot,
+      padding: 1,
+      child: SizedBox.square(
+        dimension: 40,
+        child: sprite == null
+            ? const SizedBox.shrink()
+            : ClipRect(
+                child: Image.asset(
+                  'assets/ar_sprites/${sprite.$1}',
+                  // A strip: fill the height and show the first frame.
+                  fit: sprite.$2 > 1 ? BoxFit.fitHeight : BoxFit.contain,
+                  alignment:
+                      sprite.$2 > 1 ? Alignment.centerLeft : Alignment.center,
+                  filterQuality: FilterQuality.none,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
       ),
     );
   }
@@ -334,7 +387,7 @@ class _ArcadePlayScreenState extends State<ArcadePlayScreen> {
                 ],
               )
             : !_ready
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: PixelLoader(label: 'Starting AR'))
                 : Stack(
                     children: [
                       Positioned.fill(
