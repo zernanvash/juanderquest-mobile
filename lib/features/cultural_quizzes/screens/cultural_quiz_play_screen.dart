@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/audio/game_audio.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
@@ -12,6 +13,7 @@ import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_text.dart';
+import '../../../core/pixel/pixel_text_3d.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../spots/models/spot_model.dart';
 import '../models/cultural_quiz_model.dart';
@@ -441,14 +443,10 @@ class _CulturalQuizPlayScreenState
                   height: 150,
                   width: double.infinity,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => SizedBox(
+                  errorBuilder: (_, __, ___) => const SizedBox(
                     height: 80,
-                    child: Center(
-                      child: Text(
-                        'Photo clue unavailable',
-                        style:
-                            PixelType.small(context, color: PixelPalette.slate),
-                      ),
+                    child: PixelPhotoPlaceholder(
+                      semanticLabel: 'Photo clue unavailable',
                     ),
                   ),
                 ),
@@ -490,10 +488,11 @@ class _CulturalQuizPlayScreenState
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            reveal.correct ? Icons.check_circle : Icons.cancel,
-            color: color,
-            size: 20,
+          PixelIconFit(
+            reveal.correct ? QuizMarkArt.check : QuizMarkArt.cross,
+            key: ValueKey(
+                reveal.correct ? 'quiz_mark_check' : 'quiz_mark_cross'),
+            box: 20,
           ),
           SizedBox(width: grid.px(2)),
           Expanded(
@@ -542,10 +541,11 @@ class _CulturalQuizPlayScreenState
                       ? PixelBoxStyle.red
                       : PixelBoxStyle.parchment)
               : (isSelected ? PixelBoxStyle.green : PixelBoxStyle.parchment);
-          final textColor = (reveal != null && (isCorrectOpt || isWrongSelected)) ||
-                  (reveal == null && isSelected)
-              ? PixelPalette.white
-              : PixelPalette.ink;
+          final textColor =
+              (reveal != null && (isCorrectOpt || isWrongSelected)) ||
+                      (reveal == null && isSelected)
+                  ? PixelPalette.white
+                  : PixelPalette.ink;
           final label = opt.optionText.toUpperCase();
           return GestureDetector(
             key: ValueKey('quiz_option_${opt.id}'),
@@ -562,11 +562,13 @@ class _CulturalQuizPlayScreenState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (reveal != null && (isCorrectOpt || isWrongSelected)) ...[
-                      Icon(
-                        isCorrectOpt ? Icons.check_circle : Icons.cancel,
-                        color: PixelPalette.white,
-                        size: 18,
+                    if (reveal != null &&
+                        (isCorrectOpt || isWrongSelected)) ...[
+                      PixelIconFit(
+                        isCorrectOpt
+                            ? QuizMarkArt.checkLight
+                            : QuizMarkArt.crossLight,
+                        box: 18,
                       ),
                       SizedBox(width: grid.px(1)),
                     ],
@@ -643,7 +645,8 @@ class _CulturalQuizPlayScreenState
                 reveal == null)
               PixelButton(
                 key: const ValueKey('quiz_sequence_check'),
-                label: _checkingQuestions.contains(question.id) ? '...' : 'Check',
+                label:
+                    _checkingQuestions.contains(question.id) ? '...' : 'Check',
                 onPressed: _checkingQuestions.contains(question.id)
                     ? null
                     : () => _submitSingleAnswer(
@@ -672,35 +675,34 @@ class _CulturalQuizPlayScreenState
                           ? PixelBoxStyle.red
                           : PixelBoxStyle.parchment)
                   : (isPicked ? PixelBoxStyle.green : PixelBoxStyle.parchment);
-              final textColor =
-                  (reveal != null && (slotMatch || slotWrong)) ||
-                          (reveal == null && isPicked)
-                      ? PixelPalette.white
-                      : PixelPalette.ink;
+              final textColor = (reveal != null && (slotMatch || slotWrong)) ||
+                      (reveal == null && isPicked)
+                  ? PixelPalette.white
+                  : PixelPalette.ink;
               return GestureDetector(
                 key: ValueKey('quiz_sequence_option_${opt.id}'),
-                onTap: (reveal != null ||
-                        _checkingQuestions.contains(question.id))
-                    ? null
-                    : () {
-                        pixelTick(context);
-                        setState(() {
-                          final list = List<String>.of(
-                            _orderedOptionIdsByQuestion[question.id] ??
-                                const [],
-                          );
-                          if (isPicked) {
-                            list.remove(opt.id);
-                          } else {
-                            list.add(opt.id);
-                          }
-                          if (list.isEmpty) {
-                            _orderedOptionIdsByQuestion.remove(question.id);
-                          } else {
-                            _orderedOptionIdsByQuestion[question.id] = list;
-                          }
-                        });
-                      },
+                onTap:
+                    (reveal != null || _checkingQuestions.contains(question.id))
+                        ? null
+                        : () {
+                            pixelTick(context);
+                            setState(() {
+                              final list = List<String>.of(
+                                _orderedOptionIdsByQuestion[question.id] ??
+                                    const [],
+                              );
+                              if (isPicked) {
+                                list.remove(opt.id);
+                              } else {
+                                list.add(opt.id);
+                              }
+                              if (list.isEmpty) {
+                                _orderedOptionIdsByQuestion.remove(question.id);
+                              } else {
+                                _orderedOptionIdsByQuestion[question.id] = list;
+                              }
+                            });
+                          },
                 child: PixelPanel(
                   style: style,
                   child: Row(
@@ -719,10 +721,11 @@ class _CulturalQuizPlayScreenState
                         ),
                       ),
                       if (reveal != null && (slotMatch || slotWrong))
-                        Icon(
-                          slotMatch ? Icons.check_circle : Icons.cancel,
-                          color: PixelPalette.white,
-                          size: 18,
+                        PixelIconFit(
+                          slotMatch
+                              ? QuizMarkArt.checkLight
+                              : QuizMarkArt.crossLight,
+                          box: 18,
                         ),
                     ],
                   ),
@@ -755,11 +758,10 @@ class _CulturalQuizPlayScreenState
                 ? PixelBoxStyle.red
                 : PixelBoxStyle.parchment)
         : (isSelected ? PixelBoxStyle.green : PixelBoxStyle.parchment);
-    final textColor =
-        (reveal != null && (isCorrectOpt || isWrongSelected)) ||
-                (reveal == null && isSelected)
-            ? PixelPalette.white
-            : PixelPalette.ink;
+    final textColor = (reveal != null && (isCorrectOpt || isWrongSelected)) ||
+            (reveal == null && isSelected)
+        ? PixelPalette.white
+        : PixelPalette.ink;
     final letterOrdinal = option.ordinal ?? (fallbackIndex + 1);
     return Opacity(
       opacity: isEliminated ? 0.35 : 1.0,
@@ -790,10 +792,11 @@ class _CulturalQuizPlayScreenState
                 ),
               ),
               if (reveal != null && (isCorrectOpt || isWrongSelected))
-                Icon(
-                  isCorrectOpt ? Icons.check_circle : Icons.cancel,
-                  color: PixelPalette.white,
-                  size: 18,
+                PixelIconFit(
+                  isCorrectOpt
+                      ? QuizMarkArt.checkLight
+                      : QuizMarkArt.crossLight,
+                  box: 18,
                 ),
             ],
           ),
@@ -855,4 +858,52 @@ class _CulturalQuizPlayScreenState
       ),
     );
   }
+}
+
+/// Plan 131 D.3: pixel answer marks (no Material icons). Coloured marks sit
+/// on parchment; the light ones sit on green/red answer tiles.
+abstract final class QuizMarkArt {
+  static const check = PixelArt('quizMarkCheck', [
+    '.......00',
+    '......090',
+    '.....0990',
+    '00..0990.',
+    '0900990..',
+    '099990...',
+    '.0990....',
+    '..00.....',
+  ]);
+
+  static const cross = PixelArt('quizMarkCross', [
+    '00....00',
+    '0s0..0s0',
+    '.0s00s0.',
+    '..0ss0..',
+    '..0ss0..',
+    '.0s00s0.',
+    '0s0..0s0',
+    '00....00',
+  ]);
+
+  static const checkLight = PixelArt('quizMarkCheckLight', [
+    '.......00',
+    '......060',
+    '.....0660',
+    '00..0660.',
+    '0600660..',
+    '066660...',
+    '.0660....',
+    '..00.....',
+  ]);
+
+  static const crossLight = PixelArt('quizMarkCrossLight', [
+    '00....00',
+    '060..060',
+    '.060060.',
+    '..0660..',
+    '..0660..',
+    '.060060.',
+    '060..060',
+    '00....00',
+  ]);
 }
