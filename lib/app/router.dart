@@ -391,6 +391,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                       child: const BadgesScreen(),
                     ),
                   ),
+                  // Plan 131 B.1: Edit Profile = the Dressing Room on INFO.
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) =>
+                        const AppearanceScreen(initialTab: 0),
+                  ),
                   GoRoute(
                     path: ':username',
                     builder: (context, state) => ProfileScreen(

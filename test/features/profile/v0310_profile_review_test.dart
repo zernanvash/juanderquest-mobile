@@ -312,6 +312,9 @@ void main() {
     final api = _Api();
     await tester.pumpWidget(_app(api, initial: '/appearance'));
     await _settle(tester);
+    // Plan 131 B.1: the photo row lives on the INFO tab.
+    await tester.tap(find.text('INFO'));
+    await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('appearance_photo_change')));
     await _settle(tester);
     expect(find.byKey(const ValueKey('avatar_choose_photo')), findsOneWidget);
