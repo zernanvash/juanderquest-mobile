@@ -86,6 +86,12 @@ android {
             signingConfig = if (hasReleaseSigning) signingConfigs.getByName("protectedRelease") else signingConfigs.getByName("debug")
             // Plan 130 WP-1: Media3 keep rules (the Flutter plugin keeps minify on for release).
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // A minified test build (-PjdqArTest=true) installs as JDQ AR Test beside the released app.
+            // CI never sets this, so real releases keep the plain ID.
+            if (project.findProperty("jdqArTest") == "true") {
+                applicationIdSuffix = ".artest"
+                resValue("string", "app_name", "JDQ AR Test")
+            }
         }
     }
 }
