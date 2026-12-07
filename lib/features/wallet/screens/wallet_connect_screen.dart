@@ -206,7 +206,7 @@ class _WalletConnectScreenState extends ConsumerState<WalletConnectScreen> {
                               ),
                               SizedBox(height: grid.px(1)),
                               Text(
-                                'Redeem partner vouchers, buy cosmetics, and claim test rewards and badges on Polygon Amoy. Testnet only, no real money. Your account, EXP and points stay exactly as they are.',
+                                'Buy cosmetics and claim test rewards and badges on Polygon Amoy. Partner vouchers never need a wallet. Testnet only, no real money. Your account, EXP and points stay exactly as they are.',
                                 style: PixelType.body(
                                   context,
                                   color: PixelPalette.cream,

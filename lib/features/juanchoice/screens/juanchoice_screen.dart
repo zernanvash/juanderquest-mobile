@@ -230,12 +230,13 @@ class _JuanChoiceScreenState extends ConsumerState<JuanChoiceScreen>
                     ),
                   ),
                   SizedBox(height: grid.px(2)),
-                  const Align(
+                  // Plan 131 D.4: a real button, not a passive chip.
+                  Align(
                     alignment: Alignment.centerLeft,
-                    child: PixelChip(
-                      'OPEN BALLOT',
-                      style: PixelBoxStyle.gold,
-                      textColor: PixelPalette.ink,
+                    child: PixelButton(
+                      key: const ValueKey('choice_open_ballot'),
+                      label: 'OPEN BALLOT',
+                      onPressed: () => context.push('/choice/${current.id}'),
                     ),
                   ),
                 ],
@@ -325,7 +326,7 @@ class _JuanChoiceScreenState extends ConsumerState<JuanChoiceScreen>
                                   .contains(standing.candidateId)
                               ? PixelPalette.greenDark
                               : PixelPalette.ink,
-                          valueColor: PixelPalette.gold,
+                          valueColor: PixelPalette.woodDeep,
                         ),
                       ),
                     ],

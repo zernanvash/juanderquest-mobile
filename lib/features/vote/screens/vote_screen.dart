@@ -138,9 +138,10 @@ class _VoteScreenState extends ConsumerState<VoteScreen> {
                                 ] else if (govState.proposals.isEmpty)
                                   const PixelEmptyState(
                                     key: ValueKey('vote_empty'),
-                                    title: 'No active proposals',
+                                    icon: DesignerArt.juanChoice,
+                                    title: 'No past proposals',
                                     message:
-                                        'Be the first to suggest a new destination spot!',
+                                        'Proposals are retired. Vote for new places in JuanChoice.',
                                   )
                                 else
                                   for (var i = 0;

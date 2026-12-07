@@ -145,6 +145,11 @@ void main() {
       ],
     );
 
+    // Plan 131 D.4: OPEN BALLOT is now a full button, so give the list a
+    // tall view to keep every section built.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
