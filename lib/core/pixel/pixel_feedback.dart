@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -9,6 +10,11 @@ import 'pixel_controls.dart';
 import 'pixel_grid.dart';
 import 'pixel_idle.dart';
 import 'pixel_text.dart';
+import 'pixel_sheet.dart';
+import 'pixel_text_3d.dart';
+import '../theme/app_theme.dart';
+
+export 'pixel_sheet.dart';
 
 class PixelProgressBar extends StatelessWidget {
   const PixelProgressBar({
@@ -342,6 +348,11 @@ class _ArrowPainter extends CustomPainter {
   bool shouldRepaint(_ArrowPainter old) => old.grid.unit != grid.unit;
 }
 
+/// The pixel dialog (Plan 131 A.1). Up to 480 dp wide (336 dp on a 360 dp
+/// phone), sticky title and buttons with a scrolling body, lifted above the
+/// keyboard, inside the safe area, always on the pixel theme.
+///
+/// [actions]: null shows a single OK button; an empty list shows no footer.
 Future<T?> showPixelDialog<T>({
   required BuildContext context,
   required String title,
@@ -349,15 +360,15 @@ Future<T?> showPixelDialog<T>({
   Widget? content,
   List<Widget>? actions,
   bool barrierDismissible = true,
+  bool showClose = false,
 }) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierLabel: 'Close',
-    barrierColor: PixelPalette.ink.withValues(alpha: 0.7),
+    barrierColor: PixelPalette.ink.withValues(alpha: 0.72),
     transitionDuration: Duration.zero,
     pageBuilder: (dialogContext, animation, secondaryAnimation) {
-      final grid = PixelGrid.of(dialogContext);
       final buttons = actions ??
           [
             PixelButton(
@@ -365,50 +376,99 @@ Future<T?> showPixelDialog<T>({
               onPressed: () => Navigator.of(dialogContext).pop(),
             ),
           ];
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.all(grid.px(4)),
-          child: Material(
-            type: MaterialType.transparency,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: grid.px(150)),
-              child: SingleChildScrollView(
-                child: PixelPanel(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ShadowText(
-                        title,
-                        style: PixelType.title(dialogContext),
+      return Theme(
+        data: AppTheme.pixel,
+        child: Builder(
+          builder: (themed) {
+            final grid = PixelGrid.of(themed);
+            final size = MediaQuery.sizeOf(themed);
+            final insets = MediaQuery.viewInsetsOf(themed).bottom;
+            final maxHeight = math.max(
+              160.0,
+              (size.height - insets - 24) * 0.88,
+            );
+            return AnimatedPadding(
+              duration: const Duration(milliseconds: 120),
+              padding: EdgeInsets.only(bottom: insets),
+              child: SafeArea(
+                minimum: const EdgeInsets.all(12),
+                child: Center(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.min(size.width - 24, 480.0),
+                        maxHeight: maxHeight,
                       ),
-                      if (message != null) ...[
-                        SizedBox(height: grid.px(2)),
-                        Text(
-                          message,
-                          style: PixelType.body(
-                            dialogContext,
-                            color: PixelPalette.slate,
-                          ),
+                      child: PixelPanel(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: ShadowText(
+                                    title,
+                                    style: PixelType.title(themed),
+                                  ),
+                                ),
+                                if (showClose)
+                                  PixelIconButton(
+                                    icon: pixelCloseArt,
+                                    semanticLabel: 'Close',
+                                    boxed: false,
+                                    iconHeight: 18,
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(),
+                                  ),
+                              ],
+                            ),
+                            if (message != null || content != null)
+                              Flexible(
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (message != null) ...[
+                                        SizedBox(height: grid.px(2)),
+                                        Text(
+                                          message,
+                                          style: PixelType.body(
+                                            themed,
+                                            color: PixelPalette.slate,
+                                          ),
+                                        ),
+                                      ],
+                                      if (content != null) ...[
+                                        SizedBox(height: grid.px(2)),
+                                        content,
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            if (buttons.isNotEmpty) ...[
+                              SizedBox(height: grid.px(3)),
+                              Wrap(
+                                alignment: WrapAlignment.end,
+                                spacing: grid.px(2),
+                                runSpacing: grid.px(2),
+                                children: buttons,
+                              ),
+                            ],
+                          ],
                         ),
-                      ],
-                      if (content != null) ...[
-                        SizedBox(height: grid.px(2)),
-                        content,
-                      ],
-                      SizedBox(height: grid.px(3)),
-                      Wrap(
-                        alignment: WrapAlignment.end,
-                        spacing: grid.px(2),
-                        runSpacing: grid.px(2),
-                        children: buttons,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       );
     },
@@ -561,7 +621,7 @@ class PixelEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              PixelSprite(icon!, scale: 4),
+              PixelIconFit(icon!, box: 48, silhouette: true),
               SizedBox(height: grid.px(3)),
             ],
             Text(

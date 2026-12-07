@@ -149,6 +149,8 @@ abstract class AppTheme {
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),
+      dialogTheme: PixelTheme.dialogSafetyNet,
+      bottomSheetTheme: PixelTheme.sheetTheme,
     );
   }
 }

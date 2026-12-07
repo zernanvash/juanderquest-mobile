@@ -67,6 +67,28 @@ abstract final class PixelTheme {
         fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
       );
 
+  /// Plan 131 A.2: crisp docked sheets everywhere, even for a raw
+  /// `showModalBottomSheet` that forgot the pixel wrapper.
+  static final BottomSheetThemeData sheetTheme = BottomSheetThemeData(
+    backgroundColor: PixelPalette.paper,
+    surfaceTintColor: transparent,
+    modalBackgroundColor: PixelPalette.paper,
+    modalBarrierColor: PixelPalette.ink.withValues(alpha: 0.72),
+    elevation: 0,
+    modalElevation: 0,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+    constraints: const BoxConstraints(maxWidth: 560),
+    showDragHandle: false,
+  );
+
+  /// Plan 131 A.2: square parchment dialogs for any raw `showDialog`.
+  static final DialogThemeData dialogSafetyNet = DialogThemeData(
+    backgroundColor: PixelPalette.parchment,
+    surfaceTintColor: transparent,
+    elevation: 0,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+  );
+
   static ThemeData build() {
     return ThemeData(
       useMaterial3: true,
@@ -155,6 +177,7 @@ abstract final class PixelTheme {
         titleTextStyle: _text(24, bold: true, header: true),
         contentTextStyle: _text(19, color: PixelPalette.slate, plain: true),
       ),
+      bottomSheetTheme: sheetTheme,
       snackBarTheme: SnackBarThemeData(
         backgroundColor: transparent,
         elevation: 0,
