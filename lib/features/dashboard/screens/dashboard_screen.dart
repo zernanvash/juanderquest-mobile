@@ -203,12 +203,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           filterQuality: FilterQuality.medium,
                         ),
                         actions: [
-                          // The strip takes most of the bar and shrinks to fit.
-                          // Expanded, not Flexible: a loose Flexible left its
-                          // unused width after the bell, so the bell and the
-                          // currencies sat off the right edge (owner
-                          // 2026-11-17). The strip aligns itself right.
-                          const Expanded(flex: 3, child: HomePurseStrip()),
                           Tooltip(
                             message: 'QR Scanner & My QR',
                             child: PixelIconButton(
@@ -264,11 +258,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           child: ListView(
                             padding: EdgeInsets.fromLTRB(
                               grid.gutter,
-                              grid.px(3),
+                              4,
                               grid.gutter,
-                              grid.px(8) + MediaQuery.paddingOf(context).bottom,
+                              24 + MediaQuery.paddingOf(context).bottom,
                             ),
                             children: [
+                              // Plan 131 B.3: the purse has its own row (it
+                              // was squeezed into the top bar).
+                              const HomePurseStrip(),
+                              const SizedBox(height: 4),
                               // Plan 100 WP-5: nearby-quiz alerts moved to the
                               // bell (Notifications); the Map keeps its banner.
                               // BAND 1: CONDENSED HERO, PURSE & NUMBERS
@@ -290,7 +288,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   child: HomeHero(user: user),
                                 ),
                               ),
-                              SizedBox(height: grid.px(5)),
+                              const SizedBox(height: 12),
 
                               const HomePromoPanel(),
 
@@ -312,12 +310,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   _ => context.push('/quests'),
                                 },
                               ),
-                              SizedBox(height: grid.px(5)),
+                              const SizedBox(height: 12),
 
                               // Plan 124d: JuanLog (custom vlogs + a trail
                               // running in the background).
                               const HomeVlogPanel(),
-                              SizedBox(height: grid.px(5)),
+                              const SizedBox(height: 12),
 
                               // BAND 2 (main menu) moved to the MENU button in
                               // the bottom bar (owner 2026-11-16).
@@ -334,16 +332,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                         .read(homeDailyClaimProvider.notifier)
                                         .claim(daily),
                               ),
-                              SizedBox(height: grid.px(5)),
+                              const SizedBox(height: 12),
                               // Owner 2026-11-17: the question is open on Home.
                               HomeQotdPanel(key: _qotdKey),
-                              SizedBox(height: grid.px(5)),
+                              const SizedBox(height: 12),
                               // Owner 2026-11-17: places near you and the next
                               // Almanac event.
                               const HomeNearbyPanel(),
-                              SizedBox(height: grid.px(5)),
+                              const SizedBox(height: 12),
                               const HomeNextEventPanel(),
-                              SizedBox(height: grid.px(5)),
+                              const SizedBox(height: 12),
 
                               // The Almanac moved to the main menu (owner 2026-11-16).
                             ],

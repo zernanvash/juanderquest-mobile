@@ -7,7 +7,6 @@ import '../../../core/l10n/app_language.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
-import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
@@ -90,10 +89,8 @@ class HomeHero extends ConsumerWidget {
     final textSoft = frame?.textSoft ?? PixelPalette.cream;
     final accentToken = frame?.accentToken ?? 'sun';
     final mainToken = frame?.textToken ?? 'paper';
-    final initial = displayName.isEmpty ? 'J' : displayName[0].toUpperCase();
-    // v0.3.10: uploaded pictures are root-relative; resolve like CosmeticAvatar.
-    final avatarUrl = resolveAvatarUrl(currentUser?.avatarUrl) ?? '';
-    final validAvatar = avatarUrl.isNotEmpty;
+    // Plan 131 B.3: the circular avatar wears the equipped frame.
+    final avatarFrame = _cosmeticAsset(currentUser?.cosmetics, 'frame');
 
     final questsCount = stats.completedQuestsCount;
     final visitsCount = engagement?.verifiedVisits ?? 0;
@@ -102,10 +99,15 @@ class HomeHero extends ConsumerWidget {
 
     // Owner 2026-11-17: the currencies moved to the top bar
     // ([HomePurseStrip]); the card keeps LEVEL at the top right.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _cardPanel(
+    // Plan 131 B.3: one tap target for the whole card (it had five).
+    return Semantics(
+      button: true,
+      label: 'Open profile',
+      child: GestureDetector(
+        key: const ValueKey('home_hero_card'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.go('/profile'),
+        child: _cardPanel(
           frame,
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,38 +115,12 @@ class HomeHero extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
+                  CosmeticAvatar(
                     key: const ValueKey('home_hero_profile'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => context.go('/profile'),
-                    child: ConstrainedBox(
-                      // Design system: tap targets are at least 48x48.
-                      constraints:
-                          const BoxConstraints(minWidth: 48, minHeight: 48),
-                      child: Center(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: PixelPanel(
-                          style: PixelBoxStyle.gold,
-                          padding: 1,
-                          child: SizedBox(
-                            width: grid.px(14),
-                            height: grid.px(14),
-                            child: ClipRect(
-                              child: validAvatar
-                                  ? Image.network(
-                                      avatarUrl,
-                                      fit: BoxFit.cover,
-                                      filterQuality: FilterQuality.medium,
-                                      errorBuilder: (_, __, ___) =>
-                                          _avatarFallback(context, initial),
-                                    )
-                                  : _avatarFallback(context, initial),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    name: displayName,
+                    imageUrl: currentUser?.avatarUrl,
+                    frame: avatarFrame,
+                    size: 44,
                   ),
                   SizedBox(width: grid.px(2)),
                   Expanded(
@@ -211,10 +187,8 @@ class HomeHero extends ConsumerWidget {
                   final progress = tierSpan > 0
                       ? (xpInTier / tierSpan).clamp(0.0, 1.0)
                       : 0.0;
-                  return GestureDetector(
+                  return KeyedSubtree(
                     key: const ValueKey('home_hero_level'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => context.go('/profile'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -238,10 +212,8 @@ class HomeHero extends ConsumerWidget {
               ],
               SizedBox(height: grid.px(2)),
               // Quests, visits, towns, streak: plain on the card.
-              GestureDetector(
+              KeyedSubtree(
                 key: const ValueKey('home_hero_stats_strip'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.go('/profile'),
                 child: ConstrainedBox(
                   // Design system: tap targets are at least 48 tall.
                   constraints: const BoxConstraints(minHeight: 48),
@@ -272,7 +244,7 @@ class HomeHero extends ConsumerWidget {
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -305,18 +277,7 @@ class HomeHero extends ConsumerWidget {
     required PixelBoxStyle style,
     required Color textColor,
   }) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          key: key,
-          behavior: HitTestBehavior.opaque,
-          onTap: () => context.go('/profile'),
-          child: PixelChip(label, style: style, textColor: textColor),
-        ),
-      ),
-    );
+    return PixelChip(label, key: key, style: style, textColor: textColor);
   }
 
   Widget _homeTownLine(
@@ -368,25 +329,14 @@ class HomeHero extends ConsumerWidget {
       ],
     );
   }
-
-  Widget _avatarFallback(BuildContext context, String initial) {
-    return DitherBackground(
-      top: PixelPalette.greenMid,
-      bottom: PixelPalette.green,
-      child: Center(
-        child: Text(
-          initial,
-          style: PixelType.title(context, color: PixelPalette.paper),
-        ),
-      ),
-    );
-  }
 }
 
-/// Coins, stamps and reputation as icon + number (no words). Owner
-/// 2026-11-17: it sits in Home's top bar. Each one opens its page.
+/// Coins, stamps and reputation as icon + number (no words). Each one opens
+/// its page. Plan 131 B.3: its own full-width row under the top bar (it was
+/// squeezed into the bar and scaled down below 48 dp); every slot keeps a
+/// 48 dp tap height and only its own content shrinks if space runs out.
 class HomePurseStrip extends ConsumerWidget {
-  const HomePurseStrip({super.key, this.color = PixelPalette.paper});
+  const HomePurseStrip({super.key, this.color = PixelPalette.ink});
 
   final Color color;
 
@@ -398,62 +348,61 @@ class HomePurseStrip extends ConsumerWidget {
     final points = user?.points ?? 0;
     final stampsCount = daily?.stamps;
     final repCount = user?.scoutReputation ?? 0;
-    return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerRight,
-        child: Row(
-          key: const ValueKey('home_hero_purse_bar'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              button: true,
-              label: '$points mJDQ',
-              child: ExcludeSemantics(
-                child: GestureDetector(
-                  key: const ValueKey('home_purse_mjdq'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => openRoute(context, '/shop'),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: grid.px(1)),
-                    child: MjdqAmount(
-                      points,
-                      animateOnIncrease: true,
-                      idleSpin: true,
-                      // Owner 2026-11-17: smaller currencies.
-                      style: PixelType.body(context, color: color)
-                          .copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
+    Widget cell(Widget child) => Expanded(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Center(
+              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+            ),
+          ),
+        );
+    return Row(
+      key: const ValueKey('home_hero_purse_bar'),
+      children: [
+        cell(Semantics(
+          button: true,
+          label: '$points mJDQ',
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              key: const ValueKey('home_purse_mjdq'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => openRoute(context, '/shop'),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                    vertical: grid.px(1), horizontal: grid.px(2)),
+                child: MjdqAmount(
+                  points,
+                  animateOnIncrease: true,
+                  idleSpin: true,
+                  style: PixelType.body(context, color: color)
+                      .copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ),
-            // Owner 2026-11-17: more room between the currencies.
-            SizedBox(width: grid.px(6)),
-            _purseSlot(
-              context,
-              grid,
-              key: const ValueKey('home_purse_stamps'),
-              // Owner 2026-11-18 (v0.3.1): the designer stamp icon.
-              icon: DesignerArt.stampIcon,
-              value: stampsCount == null ? '–' : homeNumber(stampsCount),
-              semantics:
-                  stampsCount == null ? 'stamps' : '$stampsCount stamps',
-              onTap: () => context.push('/profile/badges'),
-            ),
-            // Owner 2026-11-17: more room between the currencies.
-            SizedBox(width: grid.px(6)),
-            _purseSlot(
-              context,
-              grid,
-              key: const ValueKey('home_purse_rep'),
-              // Owner 2026-11-18: the smiley is reputation (new 13px art in v0.3.4).
-              icon: DesignerArt.repSmiley,
-              value: homeNumber(repCount),
-              semantics: '$repCount reputation',
-              onTap: () => context.push('/plaza'),
-            ),
-          ],
-        ));
+          ),
+        )),
+        cell(_purseSlot(
+          context,
+          grid,
+          key: const ValueKey('home_purse_stamps'),
+          // Owner 2026-11-18 (v0.3.1): the designer stamp icon.
+          icon: DesignerArt.stampIcon,
+          value: stampsCount == null ? '–' : homeNumber(stampsCount),
+          semantics: stampsCount == null ? 'stamps' : '$stampsCount stamps',
+          onTap: () => context.push('/profile/badges'),
+        )),
+        cell(_purseSlot(
+          context,
+          grid,
+          key: const ValueKey('home_purse_rep'),
+          // Owner 2026-11-18: the smiley is reputation (new 13px art in v0.3.4).
+          icon: DesignerArt.repSmiley,
+          value: homeNumber(repCount),
+          semantics: '$repCount reputation',
+          onTap: () => context.push('/plaza'),
+        )),
+      ],
+    );
   }
 
   Widget _purseSlot(
@@ -474,7 +423,8 @@ class HomePurseStrip extends ConsumerWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: grid.px(1)),
+            padding: EdgeInsets.symmetric(
+                vertical: grid.px(1), horizontal: grid.px(2)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

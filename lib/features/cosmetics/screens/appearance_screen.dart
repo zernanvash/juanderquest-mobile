@@ -174,8 +174,8 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
         children: [
           for (var i = 0; i < slots.length; i++) ...[
             if (i > 0) const DressingDivider(),
-            _slotRow(context, grid, slots[i].$1, slots[i].$2, slots[i].$3,
-                state),
+            _slotRow(
+                context, grid, slots[i].$1, slots[i].$2, slots[i].$3, state),
           ],
         ],
       ),
@@ -221,8 +221,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
       context: context,
       title: 'Choose $label',
       subtitle: owned.isEmpty
-          ? tr(context,
-              en: 'Buy more in the Shop.', tl: 'Bumili pa sa Shop.')
+          ? tr(context, en: 'Buy more in the Shop.', tl: 'Bumili pa sa Shop.')
           : null,
       builder: (sheetContext) => CosmeticSwatchGrid(
         kind: kind,
@@ -374,8 +373,8 @@ class _InfoTabState extends ConsumerState<_InfoTab> {
           ),
           const DressingDivider(),
           DressingInfoRow(
-            label: tr(context,
-                en: 'Public progress', tl: 'Pampublikong progreso'),
+            label:
+                tr(context, en: 'Public progress', tl: 'Pampublikong progreso'),
             value: isPublic
                 ? tr(context,
                     en: 'Others can see your quests',

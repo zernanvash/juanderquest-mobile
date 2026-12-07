@@ -44,9 +44,8 @@ class DressingRoomHero extends ConsumerWidget {
     final name = (user?.displayName.trim().isNotEmpty ?? false)
         ? user!.displayName.trim()
         : 'Traveler';
-    final title = look.title?.asset['text']?.toString() ??
-        user?.explorer?.title ??
-        '';
+    final title =
+        look.title?.asset['text']?.toString() ?? user?.explorer?.title ?? '';
     final town = ref.watch(homeTownProvider).valueOrNull?.town;
     final color = cosmeticHexColor(look.nameColor?.asset['color']);
     return DecoratedBox(
@@ -255,8 +254,9 @@ class CosmeticSwatchGrid extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: PixelType.body(
                     context,
-                    color:
-                        selected == null ? PixelPalette.ink : PixelPalette.slate,
+                    color: selected == null
+                        ? PixelPalette.ink
+                        : PixelPalette.slate,
                   ),
                 ),
               ),
@@ -415,6 +415,6 @@ class DressingDivider extends StatelessWidget {
   const DressingDivider({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      Container(height: PixelGrid.of(context).unit, color: PixelPalette.paperDim);
+  Widget build(BuildContext context) => Container(
+      height: PixelGrid.of(context).unit, color: PixelPalette.paperDim);
 }
