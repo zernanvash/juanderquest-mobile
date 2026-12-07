@@ -1895,7 +1895,15 @@ void main() {
       );
       await testScreenOverflow(
         tester,
-        const Scaffold(body: Center(child: UpdateDialog(versionInfo: info))),
+        // Plan 131: showPixelDialog scrolls the dialog body, so the
+        // content is checked inside the same scroll view.
+        const Scaffold(
+          body: Center(
+            child: SingleChildScrollView(
+              child: UpdateDialog(versionInfo: info),
+            ),
+          ),
+        ),
         const Size(568, 320),
         1.4,
       );
