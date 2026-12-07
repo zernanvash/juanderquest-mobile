@@ -26,6 +26,23 @@ class SubmissionHistoryScreen extends ConsumerStatefulWidget {
 
 class _SubmissionHistoryScreenState
     extends ConsumerState<SubmissionHistoryScreen> {
+  /// Plan 131 D.4: All / Pending / Approved / Rejected.
+  static const _filters = ['All', 'Pending', 'Approved', 'Rejected'];
+  int _filter = 0;
+
+  bool _matches(SubmissionModel sub) {
+    switch (_filter) {
+      case 1:
+        return sub.status != 'approved' && sub.status != 'rejected';
+      case 2:
+        return sub.status == 'approved';
+      case 3:
+        return sub.status == 'rejected';
+      default:
+        return true;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -131,23 +148,22 @@ class _SubmissionHistoryScreenState
         padding: EdgeInsets.symmetric(horizontal: grid.gutter),
         children: [
           SizedBox(height: grid.px(6)),
-          PixelPanel(
-            style: PixelBoxStyle.parchment,
-            child: PixelEmptyState(
-              key: const ValueKey('submissions_empty'),
-              title: 'No submissions yet',
-              message:
-                  'Complete quests or submit destination spots to earn reward points.',
-              action: PixelButton(
-                key: const ValueKey('submissions_browse_quests'),
-                label: 'Browse quests',
-                onPressed: () => context.go('/quests'),
-              ),
+          PixelEmptyState(
+            key: const ValueKey('submissions_empty'),
+            icon: DesignerArt.questMarker,
+            title: 'No submissions yet',
+            message:
+                'Complete quests or submit destination spots to earn reward points.',
+            action: PixelButton(
+              key: const ValueKey('submissions_browse_quests'),
+              label: 'Browse quests',
+              onPressed: () => context.go('/quests'),
             ),
           ),
         ],
       );
     }
+    final shown = state.submissions.where(_matches).toList();
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -157,6 +173,35 @@ class _SubmissionHistoryScreenState
         grid.px(8) + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
+        Wrap(
+          spacing: grid.px(1),
+          children: [
+            for (var i = 0; i < _filters.length; i++)
+              Semantics(
+                button: true,
+                selected: i == _filter,
+                child: GestureDetector(
+                  key: ValueKey(
+                      'submissions_filter_${_filters[i].toLowerCase()}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _filter = i),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Center(
+                      widthFactor: 1,
+                      child: PixelChip(
+                        _filters[i],
+                        style: i == _filter
+                            ? PixelBoxStyle.gold
+                            : PixelBoxStyle.parchment,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: grid.px(2)),
         PixelPanel(
           style: PixelBoxStyle.parchment,
           child: Column(
@@ -165,14 +210,23 @@ class _SubmissionHistoryScreenState
               PixelSectionTitle(
                 'Proof history',
                 icon: DesignerArt.questMarker,
-                value: '${state.submissions.length}',
+                value: '${shown.length}',
                 valueColor: PixelPalette.greenDark,
               ),
               SizedBox(height: grid.px(1)),
-              for (var i = 0; i < state.submissions.length; i++) ...[
+              if (shown.isEmpty)
+                Padding(
+                  key: const ValueKey('submissions_filter_empty'),
+                  padding: EdgeInsets.symmetric(vertical: grid.px(2)),
+                  child: Text(
+                    'No ${_filters[_filter].toLowerCase()} submissions.',
+                    style: PixelType.body(context, color: PixelPalette.slate),
+                  ),
+                ),
+              for (var i = 0; i < shown.length; i++) ...[
                 if (i > 0)
                   Container(height: grid.unit, color: PixelPalette.paperDim),
-                _row(context, grid, state.submissions[i]),
+                _row(context, grid, shown[i]),
               ],
             ],
           ),
