@@ -311,12 +311,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         key: const ValueKey('auth_toggle_password'),
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => _passwordVisible = !_passwordVisible),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: Text(
-            label,
-            style: PixelType.small(context, color: PixelPalette.greenDeep)
-                .copyWith(fontWeight: FontWeight.w700),
+        // Plan 131 D.4: 48 dp hit target.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                label,
+                style: PixelType.small(context, color: PixelPalette.greenDeep)
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ),
       ),
