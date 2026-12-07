@@ -22,6 +22,7 @@ import '../services/trail_vlog_vault.dart';
 import '../services/vlog_compiler_service.dart';
 import 'pixel_vlog_hud_overlay.dart';
 import 'pixel_vlog_recorder_sheet.dart';
+import 'vlog_clip_player.dart';
 import 'vlog_delete_confirm.dart';
 
 /// Provider resolving whether the signed-in traveler unlocked premium Trail Vlog
@@ -128,6 +129,14 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
     }
   }
 
+  void _advanceSegment() {
+    if (!mounted || !_isPlaying || _segments.length <= 1) return;
+    setState(() {
+      _activeIndex = (_activeIndex + 1) % _segments.length;
+    });
+    _syncPlaybackTimers();
+  }
+
   void _syncPlaybackTimers() {
     final reduce = MediaQuery.disableAnimationsOf(context);
     if (reduce || !_isPlaying || _segments.length <= 1) {
@@ -136,16 +145,17 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
       return;
     }
     _stepTimer?.cancel();
-    final currentDur = Duration(
-      milliseconds: _segments[_activeIndex].durationMs.clamp(800, 3500),
-    );
-    _stepTimer = Timer(currentDur, () {
-      if (!mounted) return;
-      setState(() {
-        _activeIndex = (_activeIndex + 1) % _segments.length;
-      });
-      _syncPlaybackTimers();
-    });
+    final activeSeg = _segments[_activeIndex];
+    final hasRealVideo = !_inTest &&
+        activeSeg.type == 'video' &&
+        activeSeg.path.isNotEmpty &&
+        File(activeSeg.path).existsSync();
+    // Real video segments advance via VlogClipPlayer.onCompleted; keep a safety
+    // timer in case a codec stalls, and use exact segment duration for cards.
+    final waitMs = hasRealVideo
+        ? activeSeg.durationMs.clamp(1500, 6000) + 1500
+        : activeSeg.durationMs.clamp(800, 5500);
+    _stepTimer = Timer(Duration(milliseconds: waitMs), _advanceSegment);
   }
 
   Future<void> _syncAudio() async {
@@ -492,19 +502,13 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                           ),
                         ),
                         SizedBox(width: grid.px(1)),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          child: PixelButton(
-                            key: const ValueKey('vlog_studio_delete_vlog'),
-                            label: 'DEL',
-                            variant: PixelButtonVariant.danger,
-                            onPressed: _isCompiling
-                                ? null
-                                : () => unawaited(_deleteVlog()),
-                          ),
+                        PixelButton(
+                          key: const ValueKey('vlog_studio_delete_vlog'),
+                          label: 'DEL',
+                          variant: PixelButtonVariant.danger,
+                          onPressed: _isCompiling
+                              ? null
+                              : () => unawaited(_deleteVlog()),
                         ),
                         SizedBox(width: grid.px(1)),
                         PixelButton(
@@ -515,7 +519,7 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                         ),
                       ],
                     ),
-                    SizedBox(height: grid.px(1.5)),
+                    SizedBox(height: grid.px(1)),
 
                     if (_manifest.isCustom) ...[
                       Row(
@@ -524,6 +528,7 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                             child: PixelButton(
                               key: const ValueKey('vlog_studio_add_clip'),
                               label: '+ ADD CLIP',
+                              compact: true,
                               variant: PixelButtonVariant.primary,
                               onPressed: _isCompiling
                                   ? null
@@ -535,6 +540,7 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                             child: PixelButton(
                               key: const ValueKey('vlog_studio_rename'),
                               label: 'RENAME',
+                              compact: true,
                               variant: PixelButtonVariant.secondary,
                               onPressed: _isCompiling
                                   ? null
@@ -543,7 +549,7 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                           ),
                         ],
                       ),
-                      SizedBox(height: grid.px(1.5)),
+                      SizedBox(height: grid.px(1)),
                     ],
 
                     // 9:16 Instant Storyboard Preview
@@ -628,16 +634,31 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
                         !activeSeg.isOutro &&
                         activeSeg.clipKind != null) ...[
                       SizedBox(height: grid.px(1)),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: PixelButton(
-                          key: const ValueKey('vlog_studio_delete_clip'),
-                          label: 'REMOVE THIS CLIP',
-                          variant: PixelButtonVariant.danger,
-                          onPressed: _isCompiling
-                              ? null
-                              : () => unawaited(_removeClip(activeSeg)),
-                        ),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            'CLIP ${_activeIndex + 1}/${_segments.length} · ${(activeSeg.durationMs / 1000).toStringAsFixed(1)}S',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: PixelType.small(
+                              context,
+                              color: PixelPalette.woodDeep,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          PixelButton(
+                            key: const ValueKey('vlog_studio_delete_clip'),
+                            label: 'REMOVE CLIP',
+                            compact: true,
+                            variant: PixelButtonVariant.danger,
+                            onPressed: _isCompiling
+                                ? null
+                                : () => unawaited(_removeClip(activeSeg)),
+                          ),
+                        ],
                       ),
                     ],
                     SizedBox(height: grid.px(1.5)),
@@ -764,22 +785,65 @@ class _TrailVlogStudioSheetState extends ConsumerState<TrailVlogStudioSheet> {
       VlogClipKind.custom => 'LOG',
       _ => '${seg.stopPosition}/${_manifest.totalStops}',
     };
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (thumbPath != null && File(thumbPath).existsSync())
-          Image.file(File(thumbPath), fit: BoxFit.cover)
-        else
-          ColoredBox(
-            color: PixelPalette.wood,
+    final videoVolume = switch (_manifest.audioMode) {
+      VlogAudioMode.bgmOnly => 0.0,
+      VlogAudioMode.bgmMix => 0.65,
+      VlogAudioMode.original => 1.0,
+    };
+    final durLabel = '${(seg.durationMs / 1000).toStringAsFixed(1)}S';
+    final fallbackWidget = (thumbPath != null && File(thumbPath).existsSync())
+        ? Image.file(File(thumbPath), fit: BoxFit.cover)
+        : ColoredBox(
+            color: PixelPalette.woodNight,
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: Text(
-                  _isPlaying ? 'PLAYING 3.0S CLIP' : 'PAUSED',
+                  _isPlaying ? 'PLAYING $durLabel CLIP' : 'PAUSED',
                   textAlign: TextAlign.center,
                   style: PixelType.small(context, color: PixelPalette.cream),
                 ),
+              ),
+            ),
+          );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        VlogClipPlayer(
+          key: ValueKey('studio_clip_${_activeIndex}_${seg.path}'),
+          filePath: seg.path,
+          playing: _isPlaying,
+          looping: _segments.length <= 1,
+          volume: videoVolume,
+          onCompleted: _advanceSegment,
+          fallback: fallbackWidget,
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            color: PixelPalette.ink.withValues(alpha: 0.72),
+            child: Text(
+              durLabel,
+              style: PixelType.small(context, color: PixelPalette.cream)
+                  .copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        if (!_isPlaying)
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: PixelPalette.ink.withValues(alpha: 0.8),
+                border: Border.all(color: PixelPalette.sun, width: 2),
+              ),
+              child: Text(
+                'PAUSED · TAP TO PLAY',
+                style: PixelType.small(context, color: PixelPalette.cream)
+                    .copyWith(fontWeight: FontWeight.w700),
               ),
             ),
           ),
