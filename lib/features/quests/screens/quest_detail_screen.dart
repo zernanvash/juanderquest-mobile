@@ -40,6 +40,10 @@ import '../../ar_experience/games/laro_board.dart';
 import 'qr_scan_screen.dart';
 import 'quest_pass_host.dart';
 
+part '../widgets/quest_hero_header.dart';
+part '../widgets/quest_step_ledger.dart';
+part '../widgets/quest_action_footer.dart';
+
 /// Reads the phone's position for the Accept radius check (owner
 /// 2026-11-18). Overridden in tests.
 final questAcceptPositionProvider =
@@ -434,10 +438,10 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
     String? modalError;
     bool modalLoading = false;
 
-    showModalBottomSheet(
+    // Plan 131 A.2: the shared pixel sheet (header + close, keyboard lift).
+    showPixelSheet<void>(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(),
+      title: 'Scan Checkpoint QR',
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
@@ -491,90 +495,60 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
               }
             }
 
-            return Theme(
-              data: AppTheme.pixel,
-              child: Container(
-                color: PixelPalette.paper,
-                padding: EdgeInsets.only(
-                  left: AppSpacing.gutter,
-                  right: AppSpacing.gutter,
-                  top: AppSpacing.lg,
-                  bottom: MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.lg,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.qr_code_scanner_rounded,
-                              color: PixelPalette.greenDark),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Scan Checkpoint QR',
-                              style: PixelType.title(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Scan the physical destination QR code or enter the code below.',
-                        style: PixelType.small(
-                          context,
-                          color: PixelPalette.slate,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      PixelButton(
-                        key: const ValueKey('qr_scan_camera'),
-                        label: 'Scan with camera',
-                        expand: true,
-                        onPressed: modalLoading
-                            ? null
-                            : () async {
-                                final code =
-                                    await Navigator.of(ctx).push<String>(
-                                  MaterialPageRoute(
-                                    builder: (_) => const QrScanScreen(),
-                                  ),
-                                );
-                                if (code == null) return;
-                                textController.text = code;
-                                await verify(setModalState);
-                              },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      PixelTextField(
-                        controller: textController,
-                        label: 'Marker Code',
-                        hint: 'e.g. BOLINAO_LIGHTHOUSE_QR_2026',
-                        plainFont: true,
-                      ),
-                      if (modalError != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          modalError!,
-                          style: PixelType.small(
-                            context,
-                            color: PixelPalette.redDeep,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      PixelButton(
-                        label: modalLoading ? 'Verifying...' : 'Verify QR',
-                        expand: true,
-                        loading: modalLoading,
-                        onPressed:
-                            modalLoading ? null : () => verify(setModalState),
-                      ),
-                    ],
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Scan the physical destination QR code or enter the code below.',
+                  style: PixelType.small(
+                    context,
+                    color: PixelPalette.slate,
                   ),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.md),
+                PixelButton(
+                  key: const ValueKey('qr_scan_camera'),
+                  label: 'Scan with camera',
+                  expand: true,
+                  onPressed: modalLoading
+                      ? null
+                      : () async {
+                          final code = await Navigator.of(ctx).push<String>(
+                            MaterialPageRoute(
+                              builder: (_) => const QrScanScreen(),
+                            ),
+                          );
+                          if (code == null) return;
+                          textController.text = code;
+                          await verify(setModalState);
+                        },
+                ),
+                const SizedBox(height: AppSpacing.md),
+                PixelTextField(
+                  controller: textController,
+                  label: 'Marker Code',
+                  hint: 'e.g. BOLINAO_LIGHTHOUSE_QR_2026',
+                  plainFont: true,
+                ),
+                if (modalError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    modalError!,
+                    style: PixelType.small(
+                      context,
+                      color: PixelPalette.redDeep,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                PixelButton(
+                  label: modalLoading ? 'Verifying...' : 'Verify QR',
+                  expand: true,
+                  loading: modalLoading,
+                  onPressed: modalLoading ? null : () => verify(setModalState),
+                ),
+              ],
             );
           },
         );
@@ -588,215 +562,182 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
     String? modalError;
     bool modalLoading = false;
 
-    showModalBottomSheet(
+    // Plan 131 A.2: the shared pixel sheet (header + close, keyboard lift).
+    showPixelSheet<void>(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(),
+      title: 'Submit Photo Proof',
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
-            return Theme(
-              data: AppTheme.pixel,
-              child: Container(
-                color: PixelPalette.paper,
-                padding: EdgeInsets.only(
-                  left: AppSpacing.gutter,
-                  right: AppSpacing.gutter,
-                  top: AppSpacing.lg,
-                  bottom: MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.lg,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.camera_alt_rounded,
-                              color: PixelPalette.greenDark),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Submit Photo Proof',
-                              style: PixelType.title(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Capture or upload a photo fulfilling the objective.',
-                        style: PixelType.small(
-                          context,
-                          color: PixelPalette.slate,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: PixelButton(
-                              label: 'Camera',
-                              variant: PixelButtonVariant.secondary,
-                              expand: true,
-                              onPressed: () async {
-                                try {
-                                  final picker = ImagePicker();
-                                  final file = await picker.pickImage(
-                                      source: ImageSource.camera,
-                                      maxWidth: 1920,
-                                      maxHeight: 1080);
-                                  if (file != null) {
-                                    setModalState(() => pickedFile = file);
-                                  }
-                                } catch (_) {}
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: PixelButton(
-                              label: 'Gallery',
-                              variant: PixelButtonVariant.secondary,
-                              expand: true,
-                              onPressed: () async {
-                                try {
-                                  final picker = ImagePicker();
-                                  final file = await picker.pickImage(
-                                      source: ImageSource.gallery,
-                                      maxWidth: 1920,
-                                      maxHeight: 1080);
-                                  if (file != null) {
-                                    setModalState(() => pickedFile = file);
-                                  }
-                                } catch (_) {}
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (pickedFile != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        PixelPanel(
-                          style: PixelBoxStyle.slot,
-                          padding: 2,
-                          child: Row(
-                            children: [
-                              const Icon(Icons.image_rounded,
-                                  size: 20, color: PixelPalette.greenDark),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  pickedFile!.name,
-                                  style: PixelType.small(context),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const Icon(Icons.check_circle_rounded,
-                                  size: 18, color: PixelPalette.green),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.sm),
-                      PixelCheckbox(
-                        value: galleryOptIn,
-                        onChanged: (val) =>
-                            setModalState(() => galleryOptIn = val),
-                        label:
-                            'Feature photo in destination gallery upon review approval',
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Photos remain private evidence for moderation unless checked.',
-                        style: PixelType.small(
-                          context,
-                          color: PixelPalette.slate,
-                        ),
-                      ),
-                      if (modalError != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          modalError!,
-                          style: PixelType.small(
-                            context,
-                            color: PixelPalette.redDeep,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      PixelButton(
-                        label: modalLoading
-                            ? 'Uploading Proof...'
-                            : 'Submit Photo Proof',
-                        expand: true,
-                        loading: modalLoading,
-                        onPressed: (pickedFile == null || modalLoading)
-                            ? null
-                            : () async {
-                                setModalState(() {
-                                  modalLoading = true;
-                                  modalError = null;
-                                });
-                                try {
-                                  final bytes = await pickedFile!.readAsBytes();
-                                  final pos = await _safeGetPosition();
-                                  final formData = FormData.fromMap({
-                                    'idempotency_key': const Uuid().v4(),
-                                    'checkpoint_type': 'photo',
-                                    'gallery_opt_in': galleryOptIn.toString(),
-                                    if (pos != null) ...{
-                                      'captured_lat': pos.latitude,
-                                      'captured_lng': pos.longitude,
-                                      'captured_accuracy': pos.accuracy,
-                                    },
-                                    'photo': MultipartFile.fromBytes(bytes,
-                                        filename: pickedFile!.name),
-                                  });
-                                  final res = await ref
-                                      .read(apiClientProvider)
-                                      .dio
-                                      .post(
-                                        '/quests/${widget.quest.id}/steps/${step.order}/evidence',
-                                        data: formData,
-                                      );
-                                  if (res.data['success'] == true) {
-                                    final stepData = res.data['data'];
-                                    final isPendingReview = stepData is Map &&
-                                        stepData['status'] == 'pending_review';
-                                    if (isPendingReview &&
-                                        GameAudio
-                                            .instance.buttonSounds.value) {
-                                      GameAudio.instance.playSfx('stamp');
-                                    }
-                                    if (ctx.mounted) Navigator.pop(ctx);
-                                    await _loadProgress();
-                                    if (mounted) {
-                                      showPixelToast(
-                                        context,
-                                        'Photo proof submitted for independent review!',
-                                      );
-                                    }
-                                  } else {
-                                    setModalState(() => modalError =
-                                        'Photo submission failed.');
-                                  }
-                                } on DioException catch (dioErr) {
-                                  setModalState(() => modalError =
-                                      _messageFromDio(
-                                          dioErr, 'Photo upload failed.'));
-                                } catch (_) {
-                                  setModalState(() => modalError =
-                                      'Photo upload failed. Try again.');
-                                } finally {
-                                  setModalState(() => modalLoading = false);
-                                }
-                              },
-                      ),
-                    ],
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Capture or upload a photo fulfilling the objective.',
+                  style: PixelType.small(
+                    context,
+                    color: PixelPalette.slate,
                   ),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PixelButton(
+                        label: 'Camera',
+                        variant: PixelButtonVariant.secondary,
+                        expand: true,
+                        onPressed: () async {
+                          try {
+                            final picker = ImagePicker();
+                            final file = await picker.pickImage(
+                                source: ImageSource.camera,
+                                maxWidth: 1920,
+                                maxHeight: 1080);
+                            if (file != null) {
+                              setModalState(() => pickedFile = file);
+                            }
+                          } catch (_) {}
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: PixelButton(
+                        label: 'Gallery',
+                        variant: PixelButtonVariant.secondary,
+                        expand: true,
+                        onPressed: () async {
+                          try {
+                            final picker = ImagePicker();
+                            final file = await picker.pickImage(
+                                source: ImageSource.gallery,
+                                maxWidth: 1920,
+                                maxHeight: 1080);
+                            if (file != null) {
+                              setModalState(() => pickedFile = file);
+                            }
+                          } catch (_) {}
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                if (pickedFile != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  PixelPanel(
+                    style: PixelBoxStyle.slot,
+                    padding: 2,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.image_rounded,
+                            size: 20, color: PixelPalette.greenDark),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            pickedFile!.name,
+                            style: PixelType.small(context),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const Icon(Icons.check_circle_rounded,
+                            size: 18, color: PixelPalette.green),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.sm),
+                PixelCheckbox(
+                  value: galleryOptIn,
+                  onChanged: (val) => setModalState(() => galleryOptIn = val),
+                  label:
+                      'Feature photo in destination gallery upon review approval',
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Photos remain private evidence for moderation unless checked.',
+                  style: PixelType.small(
+                    context,
+                    color: PixelPalette.slate,
+                  ),
+                ),
+                if (modalError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    modalError!,
+                    style: PixelType.small(
+                      context,
+                      color: PixelPalette.redDeep,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                PixelButton(
+                  label: modalLoading
+                      ? 'Uploading Proof...'
+                      : 'Submit Photo Proof',
+                  expand: true,
+                  loading: modalLoading,
+                  onPressed: (pickedFile == null || modalLoading)
+                      ? null
+                      : () async {
+                          setModalState(() {
+                            modalLoading = true;
+                            modalError = null;
+                          });
+                          try {
+                            final bytes = await pickedFile!.readAsBytes();
+                            final pos = await _safeGetPosition();
+                            final formData = FormData.fromMap({
+                              'idempotency_key': const Uuid().v4(),
+                              'checkpoint_type': 'photo',
+                              'gallery_opt_in': galleryOptIn.toString(),
+                              if (pos != null) ...{
+                                'captured_lat': pos.latitude,
+                                'captured_lng': pos.longitude,
+                                'captured_accuracy': pos.accuracy,
+                              },
+                              'photo': MultipartFile.fromBytes(bytes,
+                                  filename: pickedFile!.name),
+                            });
+                            final res =
+                                await ref.read(apiClientProvider).dio.post(
+                                      '/quests/${widget.quest.id}/steps/${step.order}/evidence',
+                                      data: formData,
+                                    );
+                            if (res.data['success'] == true) {
+                              final stepData = res.data['data'];
+                              final isPendingReview = stepData is Map &&
+                                  stepData['status'] == 'pending_review';
+                              if (isPendingReview &&
+                                  GameAudio.instance.buttonSounds.value) {
+                                GameAudio.instance.playSfx('stamp');
+                              }
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              await _loadProgress();
+                              if (mounted) {
+                                showPixelToast(
+                                  context,
+                                  'Photo proof submitted for independent review!',
+                                );
+                              }
+                            } else {
+                              setModalState(() =>
+                                  modalError = 'Photo submission failed.');
+                            }
+                          } on DioException catch (dioErr) {
+                            setModalState(() => modalError = _messageFromDio(
+                                dioErr, 'Photo upload failed.'));
+                          } catch (_) {
+                            setModalState(() =>
+                                modalError = 'Photo upload failed. Try again.');
+                          } finally {
+                            setModalState(() => modalLoading = false);
+                          }
+                        },
+                ),
+              ],
             );
           },
         );
@@ -859,10 +800,11 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
 
   /// Host-scan QR task: show the traveler's one-use pass until the host verifies it.
   Future<void> _showQuestPass(QuestStepModel step) async {
-    final verified = await showModalBottomSheet<bool>(
+    // Plan 131 A.2: the pass draws its own title; the frame adds the trim,
+    // safe area and root navigator.
+    final verified = await showPixelSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      scrollBody: false,
       builder: (_) => QuestPassSheet(questId: widget.quest.id, step: step),
     );
     if (!mounted) return;
@@ -1044,204 +986,6 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
       ),
     );
   }
-
-  /// v0.3.1: the same top bar as destination details: back, save, share.
-  /// It scrolls with the hero (a pinned bar covered the short landscape
-  /// list under the bottom bar).
-  Widget _topBar(BuildContext context, QuestModel quest, bool saved) =>
-      KeyedSubtree(
-        key: const Key('quest_pinned_bar'),
-        child: PixelAppBar(
-          title: '',
-          onBack: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              context.go('/dashboard');
-            }
-          },
-          actions: [
-            SpotLikeBarButton(
-              key: const Key('quest_save_btn'),
-              liked: saved,
-              semanticLabel: saved
-                  ? 'Remove ${quest.title} from saved'
-                  : 'Save ${quest.title}',
-              onPressed: () =>
-                  ref.read(savedQuestsProvider.notifier).toggle(quest.id),
-            ),
-            PixelIconButton(
-              key: const Key('quest_share_btn'),
-              icon: StudioIcons.share,
-              semanticLabel: 'Copy quest link',
-              iconHeight: 20,
-              onPressed: () => _shareQuest(quest),
-            ),
-          ],
-        ),
-      );
-
-  Future<void> _shareQuest(QuestModel quest) async {
-    final link = 'https://juanderquest.app/quests/${quest.id}';
-    await Clipboard.setData(ClipboardData(text: link));
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        backgroundColor: PixelPalette.ink,
-        content: Text(
-          'Quest link copied: $link',
-          style: const TextStyle(color: PixelPalette.paper),
-        ),
-      ),
-    );
-  }
-
-  /// v0.3.1: the title block fades from the photo into the brand dark brown.
-  Widget _heroTitle(BuildContext context, PixelGrid grid, QuestModel quest,
-      {required bool overPhoto}) {
-    final sponsorRows = quest.funding?.sponsors ?? const [];
-    final sponsorNames = [
-      for (final s in sponsorRows)
-        if ((s['name']?.toString().trim() ?? '').isNotEmpty)
-          s['name'].toString().trim(),
-    ];
-    final firstLogo = sponsorRows
-        .map((s) => s['logo']?.toString().trim() ?? '')
-        .firstWhere((url) => url.isNotEmpty, orElse: () => '');
-    return Container(
-      key: const Key('quest_title_fade'),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: overPhoto
-              ? [
-                  PixelPalette.woodNight.withValues(alpha: 0),
-                  PixelPalette.woodNight.withValues(alpha: 0.72),
-                  PixelPalette.woodNight.withValues(alpha: 0.94),
-                ]
-              : const [PixelPalette.wood, PixelPalette.woodNight],
-          stops: overPhoto ? const [0, 0.38, 1] : null,
-        ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        grid.px(3),
-        overPhoto ? grid.px(16) : grid.px(2),
-        grid.px(3),
-        grid.px(2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PixelTag(
-            '${quest.categoryDisplay} · Eco-Quest',
-            style: PixelBoxStyle.gold,
-            textColor: PixelPalette.ink,
-            maxWidth: grid.px(140),
-          ),
-          SizedBox(height: grid.px(1)),
-          ShadowText(
-            quest.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            shadow: PixelPalette.woodNight,
-            style: PixelType.title(context, color: PixelPalette.cream),
-          ),
-          if (sponsorNames.isNotEmpty) ...[
-            SizedBox(height: grid.px(1)),
-            SponsoredByLine(
-              key: const Key('quest_sponsored_by'),
-              names: sponsorNames,
-              logoUrl: firstLogo,
-              textColor: PixelPalette.sunLight,
-            ),
-          ],
-          SizedBox(height: grid.px(1)),
-          Text(
-            quest.locationName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: PixelType.small(context, color: PixelPalette.woodLight),
-          ),
-          SizedBox(height: grid.px(2)),
-          PixelButton(
-            label: 'Directions',
-            style: PixelBoxStyle.wood,
-            textColor: PixelPalette.white,
-            onPressed: _openDirections,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _hero(
-    BuildContext context,
-    PixelGrid grid,
-    QuestModel quest,
-    bool saved,
-  ) {
-    final isSofa = isMismatchedQuestPhoto(quest.imageUrl);
-    final hasImage = !isSofa &&
-        quest.imageUrl != null &&
-        quest.imageUrl!.isNotEmpty &&
-        (quest.imageUrl!.startsWith('http://') ||
-            quest.imageUrl!.startsWith('https://'));
-    if (!hasImage) {
-      // Room for the pinned bar above the title.
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Stack(
-            children: [
-              Positioned.fill(child: _heroPlaceholder(context, quest)),
-              Padding(
-                padding: EdgeInsets.only(bottom: grid.px(4)),
-                child: _topBar(context, quest, saved),
-              ),
-            ],
-          ),
-          _heroTitle(context, grid, quest, overPhoto: false),
-        ],
-      );
-    }
-    return SizedBox(
-      height: 300,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.network(
-              quest.imageUrl!,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _heroPlaceholder(context, quest),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _heroTitle(context, grid, quest, overPhoto: true),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _topBar(context, quest, saved),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// No photo: the dither pattern only. The title panel already shows the
-  /// town, and a centred marker sat behind that panel.
-  Widget _heroPlaceholder(BuildContext context, QuestModel quest) =>
-      const DitherBackground(
-        top: PixelPalette.woodDeep,
-        bottom: PixelPalette.wood,
-      );
 
   Widget _objectives(BuildContext context, PixelGrid grid, QuestModel quest) {
     final base = _baseReward(quest.baseRewardPhp);
@@ -1540,213 +1284,6 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
     );
   }
 
-  Widget _tasks(
-    BuildContext context,
-    PixelGrid grid,
-    List<QuestStepModel> steps,
-  ) {
-    final shown = steps.isEmpty
-        ? const [
-            QuestStepModel(
-              order: 1,
-              title: 'Destination check-in',
-              description: 'Submit location proof for independent review.',
-              checkpointType: 'location',
-              required: true,
-              status: 'ready',
-            ),
-          ]
-        : steps;
-    final done = shown.where((step) => step.isVerified).length;
-    final orderMode = _attempt?.stepOrderMode ?? widget.quest.stepOrderMode;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Your tasks · $done / ${shown.length} done',
-          style: PixelType.body(context).copyWith(fontWeight: FontWeight.w700),
-        ),
-        SizedBox(height: grid.px(1)),
-        Text(
-          orderMode == 'sequential' ? 'Do them in order.' : 'Any order.',
-          style: PixelType.small(context, color: PixelPalette.slate),
-        ),
-        SizedBox(height: grid.px(2)),
-        for (final step in shown) ...[
-          _taskCard(context, grid, step),
-          SizedBox(height: grid.px(2)),
-        ],
-      ],
-    );
-  }
-
-  Widget _taskCard(BuildContext context, PixelGrid grid, QuestStepModel step) {
-    final hasAttempt = _attempt != null;
-    final isVerified = step.isVerified;
-    final isPendingReview = step.isPendingReview;
-    final isNeedsChanges = step.isNeedsChanges;
-    final isReady = step.isReady;
-    final isLocked = step.isLocked;
-    final readyStyle = PixelBoxStyle.parchment.copyWith(
-      outline: PixelPalette.sun,
-    );
-    final style = isReady
-        ? readyStyle
-        : isLocked
-            ? PixelBoxStyle.slot
-            : PixelBoxStyle.parchment;
-    final actionVisible = hasAttempt &&
-        (isReady || isNeedsChanges) &&
-        !_completed &&
-        !(_attempt?.isSubmitted ?? false);
-    return PixelPanel(
-      key: ValueKey('quest_task_${step.order}'),
-      style: style,
-      padding: 2,
-      child: Opacity(
-        opacity: isLocked && !isVerified ? 0.72 : 1,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PixelSprite(
-                  QuestTaskIcons.forCheckpoint(step.checkpointType),
-                  scale: 2,
-                ),
-                SizedBox(width: grid.px(2)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: grid.px(2),
-                        runSpacing: grid.px(1),
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Step ${step.order} · ${_gameOf(step) != null ? 'AR game' : _taskTypeLabel(step.checkpointType)}',
-                            style: PixelType.small(
-                              context,
-                              color: PixelPalette.slate,
-                            ),
-                          ),
-                          _taskStateChip(
-                            isVerified: isVerified,
-                            isPendingReview: isPendingReview,
-                            isNeedsChanges: isNeedsChanges,
-                            isReady: isReady,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: grid.px(1)),
-                      Text(
-                        step.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: PixelType.body(context)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      SizedBox(height: grid.px(1)),
-                      PixelText.rich(
-                        step.description,
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
-                        style: PixelType.small(
-                          context,
-                          color: PixelPalette.slate,
-                        ),
-                      ),
-                      if (_gameOf(step) != null && step.key != null)
-                        LaroPlaceBoard(
-                            questId: widget.quest.id, taskKey: step.key!),
-                      if (step.rejectionReason != null &&
-                          step.rejectionReason!.isNotEmpty) ...[
-                        SizedBox(height: grid.px(1)),
-                        PixelStatRow(
-                          'Feedback',
-                          step.rejectionReason!,
-                          labelColor: PixelPalette.alert,
-                          valueColor: PixelPalette.alert,
-                          style: PixelType.small(context),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (actionVisible) ...[
-              SizedBox(height: grid.px(2)),
-              PixelButton(
-                key: ValueKey('quest_task_action_${step.order}'),
-                label: _taskActionLabel(step),
-                expand: true,
-                onPressed: _stepSubmitting ? null : () => _taskAction(step),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  static const _readyChipStyle = PixelBoxStyle(
-    fill: PixelPalette.sunLight,
-    highlight: PixelPalette.cream,
-    shade: PixelPalette.sun,
-    outline: PixelPalette.sun,
-    corner: 2,
-    shadowPx: 0,
-  );
-
-  Widget _taskStateChip({
-    required bool isVerified,
-    required bool isPendingReview,
-    required bool isNeedsChanges,
-    required bool isReady,
-  }) {
-    if (isVerified) {
-      return const PixelTag(
-        'Verified',
-        style: PixelBoxStyle.green,
-        textColor: PixelPalette.white,
-        maxWidth: 140,
-      );
-    }
-    if (isPendingReview) {
-      return const PixelTag(
-        'Pending review',
-        style: PixelBoxStyle.gold,
-        textColor: PixelPalette.ink,
-        maxWidth: 140,
-      );
-    }
-    if (isNeedsChanges) {
-      return const PixelTag(
-        'Needs changes',
-        style: PixelBoxStyle.red,
-        textColor: PixelPalette.white,
-        maxWidth: 140,
-      );
-    }
-    if (isReady) {
-      return const PixelTag(
-        'Ready',
-        style: _readyChipStyle,
-        textColor: PixelPalette.goldDeep,
-        maxWidth: 140,
-      );
-    }
-    return const PixelTag(
-      'Locked',
-      style: PixelBoxStyle.stone,
-      textColor: PixelPalette.white,
-      maxWidth: 140,
-    );
-  }
-
   Widget _hostScan(BuildContext context, PixelGrid grid) {
     final hostSteps = widget.quest.steps.where(isHostScanStep).toList();
     if (hostSteps.isEmpty || !_isQuestHost) return const SizedBox.shrink();
@@ -1781,254 +1318,6 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
             SizedBox(height: grid.px(1)),
           ],
         ],
-      ),
-    );
-  }
-
-  /// Team review 2026-11-19: the author never sees "Accept quest" on their
-  /// own quest (the server refuses self-attempts: CREATOR_SELF_ATTEMPT);
-  /// their primary actions are Edit, Funding and the QR sheet.
-  Widget _authorBar(BuildContext context, PixelGrid grid) {
-    return Container(
-      key: const ValueKey('quest_author_bar'),
-      color: PixelPalette.ink,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            grid.px(3),
-            grid.px(2),
-            grid.px(3),
-            grid.px(2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                tr(context,
-                    en: "You made this quest. Authors can't play their own quest for rewards.",
-                    tl: 'Ikaw ang gumawa ng quest na ito. Hindi ito malalaro ng may-akda para sa gantimpala.'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: PixelType.small(context, color: PixelPalette.paperDim),
-              ),
-              SizedBox(height: grid.px(2)),
-              Wrap(
-                spacing: grid.px(2),
-                runSpacing: grid.px(1),
-                children: [
-                  PixelButton(
-                    key: const ValueKey('quest_edit_btn'),
-                    label: tr(context, en: 'Edit', tl: 'I-edit'),
-                    onPressed: () =>
-                        context.push('/quests/${widget.quest.id}/edit'),
-                  ),
-                  PixelButton(
-                    key: const ValueKey('quest_funding_btn'),
-                    label: tr(context, en: 'Funding', tl: 'Pondo'),
-                    variant: PixelButtonVariant.secondary,
-                    onPressed: () =>
-                        context.push('/quests/${widget.quest.id}/funding'),
-                  ),
-                  PixelButton(
-                    key: const ValueKey('quest_qr_sheet_btn'),
-                    label: 'QR sheet',
-                    variant: PixelButtonVariant.secondary,
-                    onPressed: () =>
-                        context.push('/quests/${widget.quest.id}/qr-sheet'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// "Start within 2d 4h" / "Next step within 18h" (null when not timed).
-  String? _idleLabel(BuildContext context) {
-    final attempt = _attempt;
-    final expires = attempt?.idleExpiresAt;
-    if (attempt == null || !attempt.isInProgress || expires == null) {
-      return null;
-    }
-    final left = expires.difference(DateTime.now());
-    final span = left.isNegative
-        ? '0m'
-        : left.inHours >= 24
-            ? '${left.inDays}d ${left.inHours % 24}h'
-            : left.inHours >= 1
-                ? '${left.inHours}h'
-                : '${left.inMinutes.clamp(1, 59)}m';
-    final started =
-        attempt.steps.any((step) => step.isVerified || step.isPendingReview);
-    return started
-        ? tr(context,
-            en: 'Next step within $span',
-            tl: 'Susunod na hakbang sa loob ng $span')
-        : tr(context, en: 'Start within $span', tl: 'Simulan sa loob ng $span');
-  }
-
-  Widget _bottomBar(
-    BuildContext context,
-    PixelGrid grid,
-    List<QuestStepModel> displaySteps,
-  ) {
-    final signedIn = ref.watch(authProvider).isAuthenticated;
-    final hasAttempt = _attempt != null;
-    final isSubmitted = _attempt?.isSubmitted ?? false;
-    final canSubmitReview = hasAttempt &&
-        _attempt!.isInProgress &&
-        _attempt!.steps.isNotEmpty &&
-        _attempt!.steps
-            .where((step) => step.required)
-            .every((step) => step.isVerified || step.isPendingReview);
-    final done = displaySteps
-        .where((step) => step.isVerified || step.isPendingReview)
-        .length;
-    final total = displaySteps.length;
-    final idleLabel = _idleLabel(context);
-    final status = _completed
-        ? 'Quest completed and reviewed. Your reward is recorded in your account.'
-        : isSubmitted
-            ? 'Proof submitted. Waiting for independent review; no reward has been granted yet.'
-            : hasAttempt
-                ? 'Quest accepted. ${_attempt!.verifiedSteps} of ${_attempt!.requiredSteps} required tasks done. Finish them all, then tap Finish quest.'
-                : _lastExpiredAt != null
-                    ? tr(context,
-                        en: 'Your last acceptance expired after no activity. Accept again for a fresh time window.',
-                        tl: 'Nag-expire ang huli mong pagtanggap dahil walang aktibidad. Tanggapin muli para sa bagong oras.')
-                    : null;
-    return Container(
-      color: PixelPalette.ink,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            grid.px(3),
-            grid.px(2),
-            grid.px(3),
-            grid.px(2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '$done / $total tasks done',
-                      style: PixelType.small(
-                        context,
-                        color: PixelPalette.paperDim,
-                      ),
-                    ),
-                  ),
-                  if (idleLabel != null)
-                    Flexible(
-                      child: PixelTag(
-                        idleLabel,
-                        key: const ValueKey('quest_idle_chip'),
-                        style: PixelBoxStyle.gold,
-                        textColor: PixelPalette.ink,
-                      ),
-                    ),
-                ],
-              ),
-              if (status != null) ...[
-                SizedBox(height: grid.px(1)),
-                Text(
-                  status,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: PixelType.small(
-                    context,
-                    color: PixelPalette.paper,
-                  ),
-                ),
-              ],
-              if (_error != null) ...[
-                SizedBox(height: grid.px(1)),
-                Text(
-                  _error!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: PixelType.small(
-                    context,
-                    color: PixelPalette.redSoft,
-                  ),
-                ),
-                SizedBox(height: grid.px(1)),
-                PixelButton(
-                  key: const ValueKey('quest_retry_progress_btn'),
-                  label: 'Retry progress',
-                  variant: PixelButtonVariant.secondary,
-                  onPressed: _loading ? null : _loadProgress,
-                ),
-              ],
-              SizedBox(height: grid.px(2)),
-              if (_loading)
-                const Center(child: PixelLoader())
-              else if (!signedIn)
-                PixelButton(
-                  key: const ValueKey('quest_signin_btn'),
-                  label: 'Sign in to accept',
-                  expand: true,
-                  // Sign-in is '/'; it returns here afterwards.
-                  onPressed: () => context.go(
-                      '/?redirect=${Uri.encodeComponent(GoRouterState.of(context).uri.toString())}'),
-                )
-              else if (!_completed && !hasAttempt)
-                PixelButton(
-                  key: const ValueKey('quest_accept_btn'),
-                  label: 'Accept quest',
-                  expand: true,
-                  onPressed: _error == null ? _acceptQuest : null,
-                )
-              else if (canSubmitReview)
-                PixelButton(
-                  key: const ValueKey('quest_finish_btn'),
-                  label: 'Finish quest',
-                  expand: true,
-                  onPressed: _finishQuest,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _actionLink(
-    BuildContext context,
-    String label,
-    VoidCallback onTap,
-  ) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              child: Text(
-                '$label >',
-                style: PixelType.small(
-                  context,
-                  color: PixelPalette.blueBright,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
