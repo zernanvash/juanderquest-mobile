@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
-import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
@@ -14,6 +13,7 @@ import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../models/spot_model.dart';
+import '../explore/explore_art.dart';
 import '../providers/spot_discovery_provider.dart';
 import '../theater/theater_title_block.dart';
 
@@ -154,6 +154,7 @@ class _SavedSpotsScreenState extends ConsumerState<SavedSpotsScreen> {
           SizedBox(height: grid.px(12)),
           PixelEmptyState(
             key: const ValueKey('saved_empty'),
+            icon: ExploreArt.bookmarkSaved,
             title: 'No saved destinations',
             message: 'Save a place while exploring and it will appear here.',
             action: PixelButton(
@@ -218,18 +219,13 @@ class _SavedSpotsScreenState extends ConsumerState<SavedSpotsScreen> {
               height: 56,
               child: ClipRect(
                 child: image == null || image.isEmpty
-                    ? const DitherBackground(
-                        top: PixelPalette.greenMid,
-                        bottom: PixelPalette.green,
-                      )
+                    ? const PixelPhotoPlaceholder(iconBox: 24)
                     : Image.network(
                         image,
                         fit: BoxFit.cover,
                         filterQuality: FilterQuality.medium,
-                        errorBuilder: (_, __, ___) => const DitherBackground(
-                          top: PixelPalette.greenMid,
-                          bottom: PixelPalette.green,
-                        ),
+                        errorBuilder: (_, __, ___) =>
+                            const PixelPhotoPlaceholder(iconBox: 24),
                       ),
               ),
             ),
@@ -244,20 +240,12 @@ class _SavedSpotsScreenState extends ConsumerState<SavedSpotsScreen> {
                     '${spot.municipality} · ${spotCategoryLabel(spot.category).toUpperCase()}',
                     style: PixelType.body(context, color: PixelPalette.slate),
                   ),
-                  SizedBox(height: grid.px(1)),
-                  Text(
-                    spot.saved ? 'SAVED' : 'NOT SAVED',
-                    style: PixelType.small(
-                      context,
-                      color: PixelPalette.greenDark,
-                    ),
-                  ),
                 ],
               ),
             ),
             PixelIconButton(
               key: const ValueKey('saved_remove'),
-              icon: _bookmarkArt,
+              icon: ExploreArt.bookmarkSaved,
               semanticLabel: 'Remove saved destination',
               onPressed: () async =>
                   ref.read(spotDiscoveryProvider.notifier).toggleSaved(spot),
@@ -268,23 +256,3 @@ class _SavedSpotsScreenState extends ConsumerState<SavedSpotsScreen> {
     );
   }
 }
-
-const _bookmarkArt = PixelArt(
-  'wave2dBookmark',
-  [
-    '................',
-    '................',
-    '...00000000.....',
-    '...0yyyyyy0.....',
-    '...0y0000y0.....',
-    '...0y0yy0y0.....',
-    '...0y0yy0y0.....',
-    '...0y0000y0.....',
-    '...0yyyyyy0.....',
-    '...0yyyyyy0.....',
-    '...0yy00yy0.....',
-    '...0y0..0y0.....',
-    '...00....00.....',
-    '................',
-  ],
-);

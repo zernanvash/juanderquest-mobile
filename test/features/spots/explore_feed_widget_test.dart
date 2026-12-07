@@ -727,7 +727,7 @@ void main() {
 
       // Caught up message
       final caughtUpText =
-          find.text("You're caught up. Checking for new posts…");
+          find.text("You're all caught up!");
       await _scrollTo(tester, caughtUpText);
       expect(caughtUpText, findsOneWidget);
     });

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/pixel/pixel_text_3d.dart';
@@ -109,8 +110,7 @@ class TheaterPhotosSection extends StatelessWidget {
           pixelTick(context);
           TheaterGalleryDialog.show(context, media: media, initialIndex: index);
         },
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+        child: ClipRect(
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -122,10 +122,8 @@ class TheaterPhotosSection extends StatelessWidget {
                         photo.url,
                         fit: BoxFit.cover,
                         cacheWidth: 360,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.image_not_supported_outlined,
-                          color: PixelPalette.mist,
-                        ),
+                        errorBuilder: (_, __, ___) =>
+                            const PixelPhotoPlaceholder(iconBox: 24),
                       ),
               ),
               if (more > 0)

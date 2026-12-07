@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -162,20 +163,13 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
         .toggleSaved(widget.spot.copyWith(saved: wasSaved));
     if (!mounted) return;
     if (failure != null) setState(() => _isSaved = wasSaved);
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        backgroundColor: PixelPalette.ink,
-        content: Text(
-          failure?.message ??
-              (_isSaved
-                  ? 'Added "${widget.spot.name}" to saved places.'
-                  : 'Removed from saved places.'),
-          style: const TextStyle(color: PixelPalette.paper),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
+    showPixelToast(
+      context,
+      failure?.message ??
+          (_isSaved
+              ? 'Added "${widget.spot.name}" to saved places.'
+              : 'Removed from saved places.'),
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -197,15 +191,7 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
         _isLiked = !liked;
         _likeCount = wasCount;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: PixelPalette.ink,
-          content: Text(
-            failure.message,
-            style: const TextStyle(color: PixelPalette.paper),
-          ),
-        ),
-      );
+      showPixelToast(context, failure.message);
       return;
     }
     final live = notifier.current(before);
@@ -214,18 +200,11 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
     }
   }
 
-  void _shareSpot() {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        backgroundColor: PixelPalette.ink,
-        content: Text(
-          'Share link copied: https://juanderquest.app/spots/${widget.spot.slug}',
-          style: const TextStyle(color: PixelPalette.paper),
-        ),
-      ),
-    );
+  Future<void> _shareSpot() async {
+    final url = 'https://juanderquest.app/spots/${widget.spot.slug}';
+    await Clipboard.setData(ClipboardData(text: url));
+    if (!mounted) return;
+    showPixelToast(context, 'Share link copied: $url');
   }
 
   Future<void> _openDirections() async {
@@ -352,14 +331,9 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
       ),
     );
     if (sent == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: PixelPalette.ink,
-          content: Text(
-            'Thanks. Our moderators will check this destination.',
-            style: TextStyle(color: PixelPalette.paper),
-          ),
-        ),
+      showPixelToast(
+        context,
+        'Thanks. Our moderators will check this destination.',
       );
     }
   }

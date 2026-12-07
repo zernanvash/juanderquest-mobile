@@ -7,6 +7,7 @@ import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
+import '../../../core/pixel/pixel_text_3d.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../trail/models/trail_models.dart';
 import '../../trail/services/trails_api.dart';
@@ -28,10 +29,12 @@ class TrailOfferSheet extends ConsumerStatefulWidget {
     required NearbyTrail trail,
     required ValueChanged<TrailDetail> onChoose,
   }) {
-    return showModalBottomSheet(
+    // Plan 131 A.2: the shared pixel sheet (root navigator, safe area,
+    // keyboard lift, pixel theme); the sheet draws its own cover header.
+    return showPixelSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
+      size: PixelSheetSize.tall,
+      scrollBody: false,
       builder: (context) => TrailOfferSheet(
         trail: trail,
         onChoose: onChoose,
@@ -131,7 +134,6 @@ class _TrailOfferSheetState extends ConsumerState<TrailOfferSheet> {
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
-    final media = MediaQuery.of(context);
     final user = ref.watch(authProvider).user;
 
     final isHiyas = widget.trail.tier.isHiyas;
@@ -140,447 +142,428 @@ class _TrailOfferSheetState extends ConsumerState<TrailOfferSheet> {
         (_detail?.unlockRule.type == 'free');
     final price = _detail?.unlockRule.pricePoints ?? (isHiyas ? 150 : 0);
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: media.size.height * 0.85,
-      ),
-      decoration: const BoxDecoration(
-        color: PixelPalette.paper,
-        border: Border(
-          top: BorderSide(color: PixelPalette.woodDeep, width: 3),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top Cover Strip (120 dp with cover image, or 48 dp wood strip)
-            Builder(
-              builder: (context) {
-                final coverUrl = widget.trail.coverImageUrl;
-                final hasCover = coverUrl != null && coverUrl.isNotEmpty;
-                return Container(
-                  height: hasCover ? 120 : 48,
-                  decoration: const BoxDecoration(
-                    color: PixelPalette.woodNight,
-                    border: Border(
-                      bottom: BorderSide(color: PixelPalette.ink, width: 2),
-                    ),
-                  ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (hasCover)
-                        Image.network(
-                          coverUrl,
-                          fit: BoxFit.cover,
-                          filterQuality: FilterQuality.none,
-                          errorBuilder: (_, __, ___) => const ColoredBox(
-                            color: PixelPalette.woodNight,
-                          ),
-                        ),
-                      Positioned(
-                        left: grid.px(2),
-                        bottom: hasCover ? grid.px(1.5) : null,
-                        top: hasCover ? null : grid.px(1),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            PixelChip(
-                              isHiyas ? 'HIYAS TRAIL' : 'STARTER TRAIL',
-                              style: isHiyas
-                                  ? PixelBoxStyle.gold
-                                  : PixelBoxStyle.wood,
-                            ),
-                            if (widget.trail.passesHere) ...[
-                              SizedBox(width: grid.px(1)),
-                              const PixelChip(
-                                'PASSES HERE',
-                                style: PixelBoxStyle.parchment,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      Positioned(
-                        top: grid.px(1),
-                        right: grid.px(2),
-                        child: PixelButton(
-                          key: const ValueKey('trail_offer_close'),
-                          label: 'X',
-                          variant: PixelButtonVariant.secondary,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.all(grid.px(3)),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Top Cover Strip (120 dp with cover image, or 48 dp wood strip)
+        Builder(
+          builder: (context) {
+            final coverUrl = widget.trail.coverImageUrl;
+            final hasCover = coverUrl != null && coverUrl.isNotEmpty;
+            return Container(
+              height: hasCover ? 120 : 48,
+              decoration: const BoxDecoration(
+                color: PixelPalette.woodNight,
+                border: Border(
+                  bottom: BorderSide(color: PixelPalette.ink, width: 2),
+                ),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Text(
-                    widget.trail.title.toUpperCase(),
-                    style:
-                        PixelType.title(context, color: PixelPalette.woodDeep),
-                  ),
-                  if (widget.trail.tagline.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.trail.tagline,
-                      style:
-                          PixelType.body(context, color: PixelPalette.woodMid),
+                  if (hasCover)
+                    Image.network(
+                      coverUrl,
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (_, __, ___) => const ColoredBox(
+                        color: PixelPalette.woodNight,
+                      ),
                     ),
-                  ],
-                  SizedBox(height: grid.px(2)),
-
-                  // Stats Row (C3: equal height, single-line scale down)
-                  IntrinsicHeight(
+                  Positioned(
+                    left: grid.px(2),
+                    bottom: hasCover ? grid.px(1.5) : null,
+                    top: hasCover ? null : grid.px(1),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: PixelPanel(
+                        PixelChip(
+                          isHiyas ? 'HIYAS TRAIL' : 'STARTER TRAIL',
+                          style:
+                              isHiyas ? PixelBoxStyle.gold : PixelBoxStyle.wood,
+                        ),
+                        if (widget.trail.passesHere) ...[
+                          SizedBox(width: grid.px(1)),
+                          const PixelChip(
+                            'PASSES HERE',
                             style: PixelBoxStyle.parchment,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const NavPixelIcon(NavPixelArt.flagGold,
-                                    size: 16),
-                                const SizedBox(height: 4),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '${widget.trail.stopCount}',
-                                    maxLines: 1,
-                                    style: PixelType.title(context,
-                                        color: PixelPalette.woodDeep),
-                                  ),
-                                ),
-                                Text('STOPS',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: PixelType.small(context)),
-                              ],
-                            ),
                           ),
-                        ),
-                        SizedBox(width: grid.px(1)),
-                        Expanded(
-                          child: PixelPanel(
-                            style: PixelBoxStyle.parchment,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const NavPixelIcon(NavPixelArt.clock, size: 16),
-                                const SizedBox(height: 4),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    formatMinutes(widget.trail.totalMinutes),
-                                    maxLines: 1,
-                                    style: PixelType.title(context,
-                                        color: PixelPalette.woodDeep),
-                                  ),
-                                ),
-                                Text('DURATION',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: PixelType.small(context)),
-                              ],
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: grid.px(1)),
-                        Expanded(
-                          child: PixelPanel(
-                            style: PixelBoxStyle.gold,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const NavPixelIcon(NavPixelArt.coin, size: 16),
-                                const SizedBox(height: 4),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '+${widget.trail.rewardPoints}',
-                                    maxLines: 1,
-                                    style: PixelType.title(context,
-                                        color: PixelPalette.woodDeep),
-                                  ),
-                                ),
-                                Text('POINTS',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: PixelType.small(context)),
-                              ],
-                            ),
-                          ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
-                  SizedBox(height: grid.px(2)),
-
-                  if (_isLoading)
-                    Padding(
-                      padding: EdgeInsets.all(grid.px(4)),
-                      child: const Center(
-                        child: PixelLoader(label: 'Loading trail details'),
-                      ),
-                    )
-                  else if (_error != null)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: grid.px(2)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            _error!,
-                            style: PixelType.body(context,
-                                color: PixelPalette.redDeep),
-                          ),
-                          if (_detail == null) ...[
-                            SizedBox(height: grid.px(1)),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: PixelButton(
-                                key: const ValueKey('trail_offer_retry'),
-                                label: 'RETRY',
-                                variant: PixelButtonVariant.secondary,
-                                onPressed: _loadDetail,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    )
-                  else if (_detail != null) ...[
-                    if (_detail!.intro.isNotEmpty) ...[
-                      Text(
-                        _detail!.intro,
-                        style: PixelType.body(context, color: PixelPalette.ink),
-                      ),
-                      SizedBox(height: grid.px(2)),
-                    ],
-
-                    // Route shape (only when the stop coordinates are known)
-                    if (isUnlocked && _detail!.stops.length >= 2) ...[
-                      TrailRouteThumbnail(
-                        key: const ValueKey('trail_offer_route_shape'),
-                        points: [
-                          for (final s in _detail!.stops) (s.lat, s.lng)
-                        ],
-                      ),
-                      SizedBox(height: grid.px(2)),
-                    ],
-
-                    // Stops List (Unlocked)
-                    if (isUnlocked && _detail!.stops.isNotEmpty) ...[
-                      Text(
-                        'STOPS IN ORDER',
-                        style: PixelType.title(context,
-                            color: PixelPalette.woodDeep),
-                      ),
-                      SizedBox(height: grid.px(1)),
-                      for (var idx = 0; idx < _detail!.stops.length; idx++) ...[
-                        Builder(builder: (context) {
-                          final stop = _detail!.stops[idx];
-                          return PixelPanel(
-                            style: stop.checkedIn
-                                ? PixelBoxStyle.wood
-                                : PixelBoxStyle.parchment,
-                            child: Row(
-                              children: [
-                                PixelChip(
-                                  '${stop.position}',
-                                  style: PixelBoxStyle.gold,
-                                ),
-                                SizedBox(width: grid.px(2)),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        stop.name.toUpperCase(),
-                                        style: PixelType.body(
-                                          context,
-                                          color: stop.checkedIn
-                                              ? PixelPalette.paper
-                                              : PixelPalette.woodDeep,
-                                        ),
-                                      ),
-                                      Text(
-                                        '${stop.municipality} · Stay ${formatMinutes(stop.dwellMin)}',
-                                        style: PixelType.small(
-                                          context,
-                                          color: stop.checkedIn
-                                              ? PixelPalette.parchment
-                                              : PixelPalette.woodMid,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (stop.checkedIn)
-                                  const PixelChip('CHECKED IN',
-                                      style: PixelBoxStyle.gold),
-                              ],
-                            ),
-                          );
-                        }),
-                        if (idx < _detail!.stops.length - 1)
-                          const Align(
-                            alignment: Alignment.centerLeft,
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 20),
-                              child: SizedBox(
-                                width: 2,
-                                height: 10,
-                                child: ColoredBox(color: PixelPalette.ink),
-                              ),
-                            ),
-                          )
-                        else
-                          SizedBox(height: grid.px(1)),
-                      ],
-                    ]
-                    // Preview Grid (Locked)
-                    else if (!isUnlocked && _detail!.preview.isNotEmpty) ...[
-                      Text(
-                        isFree ? 'TRAIL PREVIEW' : "WHAT YOU'LL DISCOVER",
-                        style: PixelType.title(context,
-                            color: PixelPalette.woodDeep),
-                      ),
-                      SizedBox(height: grid.px(1)),
-                      for (final p in _detail!.preview) ...[
-                        PixelPanel(
-                          style: PixelBoxStyle.parchment,
-                          child: Row(
-                            children: [
-                              const PixelChip('?', style: PixelBoxStyle.wood),
-                              SizedBox(width: grid.px(2)),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      p.name.toUpperCase(),
-                                      style: PixelType.body(context,
-                                          color: PixelPalette.woodDeep),
-                                    ),
-                                    Text(
-                                      p.blurb.isNotEmpty
-                                          ? p.blurb
-                                          : p.municipality,
-                                      style: PixelType.small(context,
-                                          color: PixelPalette.woodMid),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: grid.px(1)),
-                      ],
-                      if (!isFree)
-                        Padding(
-                          padding: EdgeInsets.symmetric(vertical: grid.px(1)),
-                          child: Text(
-                            'Route order, coordinates, and turn-by-turn guidance unlock when choosing this trail.',
-                            style: PixelType.small(context,
-                                color: PixelPalette.woodMid),
-                          ),
-                        ),
-                    ],
-                  ],
-
-                  // Confirmation Note
-                  if (_isConfirmingUnlock) ...[
-                    SizedBox(height: grid.px(2)),
-                    PixelPanel(
-                      style: PixelBoxStyle.gold,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'UNLOCK HIYAS TRAIL',
-                            style: PixelType.title(context,
-                                color: PixelPalette.woodDeep),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Spend $price points to unlock this curated trail? Your balance: ${user?.points ?? 0} pts. Points are in-app only.',
-                            style: PixelType.body(context,
-                                color: PixelPalette.woodDeep),
-                          ),
-                        ],
-                      ),
+                  Positioned(
+                    top: grid.px(1),
+                    right: grid.px(2),
+                    child: PixelButton(
+                      key: const ValueKey('trail_offer_close'),
+                      label: 'X',
+                      variant: PixelButtonVariant.secondary,
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
-                  ],
+                  ),
                 ],
               ),
-            ),
+            );
+          },
+        ),
 
-            // Pinned Bottom Actions
-            Padding(
-              padding: EdgeInsets.all(grid.px(2)),
-              child: Row(
-                children: [
-                  if (_isConfirmingUnlock) ...[
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.all(grid.px(3)),
+            children: [
+              Text(
+                widget.trail.title.toUpperCase(),
+                style: PixelType.title(context, color: PixelPalette.woodDeep),
+              ),
+              if (widget.trail.tagline.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  widget.trail.tagline,
+                  style: PixelType.body(context, color: PixelPalette.woodMid),
+                ),
+              ],
+              SizedBox(height: grid.px(2)),
+
+              // Stats Row (C3: equal height, single-line scale down)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Expanded(
-                      child: PixelButton(
-                        key: const ValueKey('trail_offer_cancel'),
-                        label: 'Cancel',
-                        variant: PixelButtonVariant.secondary,
-                        onPressed: _isUnlocking
-                            ? null
-                            : () => setState(() => _isConfirmingUnlock = false),
+                      child: PixelPanel(
+                        style: PixelBoxStyle.parchment,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const NavPixelIcon(NavPixelArt.flagGold, size: 16),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${widget.trail.stopCount}',
+                                maxLines: 1,
+                                style: PixelType.title(context,
+                                    color: PixelPalette.woodDeep),
+                              ),
+                            ),
+                            Text('STOPS',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PixelType.small(context)),
+                          ],
+                        ),
                       ),
                     ),
                     SizedBox(width: grid.px(1)),
-                  ],
-                  Expanded(
-                    flex: 2,
-                    child: PixelButton(
-                      key: const ValueKey('trail_offer_primary_cta'),
-                      label: isUnlocked
-                          ? 'USE THIS TRAIL'
-                          : isFree
-                              ? 'CHOOSE TRAIL'
-                              : _isConfirmingUnlock
-                                  ? 'CONFIRM · $price PTS'
-                                  : 'UNLOCK & CHOOSE · $price PTS',
-                      variant: (isUnlocked || isFree || _isConfirmingUnlock)
-                          ? PixelButtonVariant.primary
-                          : PixelButtonVariant.secondary,
-                      onPressed: (_isLoading || _isUnlocking)
-                          ? null
-                          : isUnlocked
-                              ? () {
-                                  if (_detail != null) {
-                                    widget.onChoose(_detail!);
-                                    Navigator.of(context).pop();
-                                  }
-                                }
-                              : _handleUnlockAndChoose,
+                    Expanded(
+                      child: PixelPanel(
+                        style: PixelBoxStyle.parchment,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const NavPixelIcon(NavPixelArt.clock, size: 16),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                formatMinutes(widget.trail.totalMinutes),
+                                maxLines: 1,
+                                style: PixelType.title(context,
+                                    color: PixelPalette.woodDeep),
+                              ),
+                            ),
+                            Text('DURATION',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PixelType.small(context)),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    SizedBox(width: grid.px(1)),
+                    Expanded(
+                      child: PixelPanel(
+                        style: PixelBoxStyle.gold,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const NavPixelIcon(NavPixelArt.coin, size: 16),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '+${widget.trail.rewardPoints}',
+                                maxLines: 1,
+                                style: PixelType.title(context,
+                                    color: PixelPalette.woodDeep),
+                              ),
+                            ),
+                            Text('POINTS',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PixelType.small(context)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              SizedBox(height: grid.px(2)),
+
+              if (_isLoading)
+                Padding(
+                  padding: EdgeInsets.all(grid.px(4)),
+                  child: const Center(
+                    child: PixelLoader(label: 'Loading trail details'),
+                  ),
+                )
+              else if (_error != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: grid.px(2)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _error!,
+                        style: PixelType.body(context,
+                            color: PixelPalette.redDeep),
+                      ),
+                      if (_detail == null) ...[
+                        SizedBox(height: grid.px(1)),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: PixelButton(
+                            key: const ValueKey('trail_offer_retry'),
+                            label: 'RETRY',
+                            variant: PixelButtonVariant.secondary,
+                            onPressed: _loadDetail,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                )
+              else if (_detail != null) ...[
+                if (_detail!.intro.isNotEmpty) ...[
+                  Text(
+                    _detail!.intro,
+                    style: PixelType.body(context, color: PixelPalette.ink),
+                  ),
+                  SizedBox(height: grid.px(2)),
+                ],
+
+                // Route shape (only when the stop coordinates are known)
+                if (isUnlocked && _detail!.stops.length >= 2) ...[
+                  TrailRouteThumbnail(
+                    key: const ValueKey('trail_offer_route_shape'),
+                    points: [for (final s in _detail!.stops) (s.lat, s.lng)],
+                  ),
+                  SizedBox(height: grid.px(2)),
+                ],
+
+                // Stops List (Unlocked)
+                if (isUnlocked && _detail!.stops.isNotEmpty) ...[
+                  Text(
+                    'STOPS IN ORDER',
+                    style:
+                        PixelType.title(context, color: PixelPalette.woodDeep),
+                  ),
+                  SizedBox(height: grid.px(1)),
+                  for (var idx = 0; idx < _detail!.stops.length; idx++) ...[
+                    Builder(builder: (context) {
+                      final stop = _detail!.stops[idx];
+                      return PixelPanel(
+                        style: stop.checkedIn
+                            ? PixelBoxStyle.wood
+                            : PixelBoxStyle.parchment,
+                        child: Row(
+                          children: [
+                            PixelChip(
+                              '${stop.position}',
+                              style: PixelBoxStyle.gold,
+                            ),
+                            SizedBox(width: grid.px(2)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    stop.name.toUpperCase(),
+                                    style: PixelType.body(
+                                      context,
+                                      color: stop.checkedIn
+                                          ? PixelPalette.paper
+                                          : PixelPalette.woodDeep,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${stop.municipality} · Stay ${formatMinutes(stop.dwellMin)}',
+                                    style: PixelType.small(
+                                      context,
+                                      color: stop.checkedIn
+                                          ? PixelPalette.parchment
+                                          : PixelPalette.woodMid,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (stop.checkedIn)
+                              const PixelChip('CHECKED IN',
+                                  style: PixelBoxStyle.gold),
+                          ],
+                        ),
+                      );
+                    }),
+                    if (idx < _detail!.stops.length - 1)
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: EdgeInsets.only(left: 20),
+                          child: SizedBox(
+                            width: 2,
+                            height: 10,
+                            child: ColoredBox(color: PixelPalette.ink),
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(height: grid.px(1)),
+                  ],
+                ]
+                // Preview Grid (Locked)
+                else if (!isUnlocked && _detail!.preview.isNotEmpty) ...[
+                  Text(
+                    isFree ? 'TRAIL PREVIEW' : "WHAT YOU'LL DISCOVER",
+                    style:
+                        PixelType.title(context, color: PixelPalette.woodDeep),
+                  ),
+                  SizedBox(height: grid.px(1)),
+                  for (final p in _detail!.preview) ...[
+                    PixelPanel(
+                      style: PixelBoxStyle.parchment,
+                      child: Row(
+                        children: [
+                          const PixelIconFit(
+                            NavPixelArt.lock,
+                            box: 16,
+                            silhouette: true,
+                          ),
+                          SizedBox(width: grid.px(2)),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.name.toUpperCase(),
+                                  style: PixelType.body(context,
+                                      color: PixelPalette.woodDeep),
+                                ),
+                                Text(
+                                  p.blurb.isNotEmpty ? p.blurb : p.municipality,
+                                  style: PixelType.small(context,
+                                      color: PixelPalette.woodMid),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: grid.px(1)),
+                  ],
+                  if (!isFree)
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: grid.px(1)),
+                      child: Text(
+                        'Route order, coordinates, and turn-by-turn guidance unlock when choosing this trail.',
+                        style: PixelType.small(context,
+                            color: PixelPalette.woodMid),
+                      ),
+                    ),
+                ],
+              ],
+
+              // Confirmation Note
+              if (_isConfirmingUnlock) ...[
+                SizedBox(height: grid.px(2)),
+                PixelPanel(
+                  style: PixelBoxStyle.gold,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'UNLOCK HIYAS TRAIL',
+                        style: PixelType.title(context,
+                            color: PixelPalette.woodDeep),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Spend $price points to unlock this curated trail? Your balance: ${user?.points ?? 0} pts. Points are in-app only.',
+                        style: PixelType.body(context,
+                            color: PixelPalette.woodDeep),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-      ),
+
+        // Pinned Bottom Actions
+        Padding(
+          padding: EdgeInsets.all(grid.px(2)),
+          child: Row(
+            children: [
+              if (_isConfirmingUnlock) ...[
+                Expanded(
+                  child: PixelButton(
+                    key: const ValueKey('trail_offer_cancel'),
+                    label: 'Cancel',
+                    variant: PixelButtonVariant.secondary,
+                    onPressed: _isUnlocking
+                        ? null
+                        : () => setState(() => _isConfirmingUnlock = false),
+                  ),
+                ),
+                SizedBox(width: grid.px(1)),
+              ],
+              Expanded(
+                flex: 2,
+                child: PixelButton(
+                  key: const ValueKey('trail_offer_primary_cta'),
+                  label: isUnlocked
+                      ? 'USE THIS TRAIL'
+                      : isFree
+                          ? 'CHOOSE TRAIL'
+                          : _isConfirmingUnlock
+                              ? 'CONFIRM · $price PTS'
+                              : 'UNLOCK & CHOOSE · $price PTS',
+                  variant: (isUnlocked || isFree || _isConfirmingUnlock)
+                      ? PixelButtonVariant.primary
+                      : PixelButtonVariant.secondary,
+                  onPressed: (_isLoading || _isUnlocking)
+                      ? null
+                      : isUnlocked
+                          ? () {
+                              if (_detail != null) {
+                                widget.onChoose(_detail!);
+                                Navigator.of(context).pop();
+                              }
+                            }
+                          : _handleUnlockAndChoose,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

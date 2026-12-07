@@ -9,7 +9,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n/app_language.dart';
+import '../../core/pixel/generated/designer_art.g.dart';
 import '../../core/pixel/generated/pixel_palette.g.dart';
+import '../../core/pixel/pixel_art.dart';
 import '../../core/pixel/pixel_background.dart';
 import '../../core/pixel/pixel_box.dart';
 import '../../core/pixel/pixel_controls.dart';
@@ -17,6 +19,7 @@ import '../../core/pixel/pixel_feedback.dart';
 import '../../core/pixel/pixel_grid.dart';
 import '../../core/pixel/pixel_nav.dart';
 import '../../core/pixel/pixel_text.dart';
+import '../../core/pixel/pixel_text_3d.dart';
 import '../../core/theme/app_theme.dart';
 import 'recap_provider.dart';
 
@@ -106,27 +109,14 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(
                       horizontal: grid.px(4), vertical: grid.px(2)),
-                  child: Wrap(
-                    spacing: grid.px(2),
-                    runSpacing: grid.px(1),
-                    children: [
-                      PixelChip(
-                        tr(context, en: 'This season', tl: 'Ngayong season'),
-                        key: const ValueKey('recap_period_season'),
-                        style: _period == null
-                            ? PixelBoxStyle.gold
-                            : PixelBoxStyle.parchment,
-                        onTap: () => _choose(null),
-                      ),
-                      PixelChip(
-                        tr(context, en: 'This year', tl: 'Ngayong taon'),
-                        key: const ValueKey('recap_period_year'),
-                        style: _period == yearPeriod
-                            ? PixelBoxStyle.gold
-                            : PixelBoxStyle.parchment,
-                        onTap: () => _choose(yearPeriod),
-                      ),
+                  child: PixelSegmented(
+                    key: const ValueKey('recap_period'),
+                    items: [
+                      tr(context, en: 'This season', tl: 'Ngayong season'),
+                      tr(context, en: 'This year', tl: 'Ngayong taon'),
                     ],
+                    selectedIndex: _period == null ? 0 : 1,
+                    onChanged: (i) => _choose(i == 0 ? null : yearPeriod),
                   ),
                 ),
                 Expanded(
@@ -137,6 +127,7 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
                       grid,
                       PixelEmptyState(
                         key: const ValueKey('recap_error'),
+                        icon: DesignerArt.plazaTrophy,
                         title: tr(context,
                             en: 'Recap unavailable',
                             tl: 'Hindi makuha ang recap'),
@@ -156,6 +147,7 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
                             grid,
                             PixelEmptyState(
                               key: const ValueKey('recap_empty'),
+                              icon: DesignerArt.plazaTrophy,
                               title: recap.periodLabel,
                               message: tr(context,
                                   en: 'Your story starts with your first quest.',
@@ -238,7 +230,8 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
     String key,
     String kicker,
     String big,
-    String caption, {
+    String caption,
+    PixelArt art, {
     PixelBoxStyle style = PixelBoxStyle.parchment,
     Color ink = PixelPalette.ink,
   }) =>
@@ -253,8 +246,23 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(kicker.toUpperCase(),
-                    style: PixelType.small(context, color: ink)),
+                // Plan 131 D.3: each slide carries its own stamp art, so the
+                // recap reads like a collectible chronicle.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(kicker.toUpperCase(),
+                          style: PixelType.small(context, color: ink)),
+                    ),
+                    SizedBox(width: grid.px(2)),
+                    PixelIconFit(
+                      art,
+                      key: ValueKey('recap_art_$key'),
+                      box: 40,
+                    ),
+                  ],
+                ),
                 SizedBox(height: grid.px(3)),
                 Text(big, style: PixelType.display(context, color: ink)),
                 SizedBox(height: grid.px(2)),
@@ -278,6 +286,7 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
       tr(context,
           en: 'Here is how you travelled Pangasinan.',
           tl: 'Ganito mo nilakbay ang Pangasinan.'),
+      DesignerArt.salakot,
       style: PixelBoxStyle.green,
       ink: PixelPalette.white,
     ),
@@ -287,6 +296,7 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
       '${r.questsCompleted}',
       tr(context,
           en: 'Every one of them a story.', tl: 'Bawat isa, may kuwento.'),
+      DesignerArt.questMarker,
     ),
     slide(
       'towns',
@@ -297,6 +307,7 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
               en: 'Your passport is waiting.',
               tl: 'Naghihintay ang pasaporte mo.')
           : towns,
+      DesignerArt.stampIcon,
     ),
     slide(
       'community',
@@ -305,6 +316,7 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
       tr(context,
           en: '${r.spotsPosted} places posted, ${r.quizzesPassed} quizzes passed',
           tl: '${r.spotsPosted} lugar na naipost, ${r.quizzesPassed} quiz na naipasa'),
+      DesignerArt.handshake,
     ),
     slide(
       'stamps',
@@ -313,6 +325,7 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
       tr(context,
           en: 'Best streak: ${r.bestStreak} days',
           tl: 'Pinakamahabang streak: ${r.bestStreak} araw'),
+      DesignerArt.badgeGem,
       style: PixelBoxStyle.gold,
     ),
     slide(
@@ -322,6 +335,7 @@ List<Widget> recapSlides(BuildContext context, Recap r) {
       tr(context,
           en: 'A town you have not stamped yet.',
           tl: 'Isang bayang hindi mo pa natatatakan.'),
+      DesignerArt.navMap,
     ),
   ];
 }

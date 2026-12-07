@@ -788,6 +788,22 @@ void main() {
       expect(find.text('route:/navigate', skipOffstage: false), findsOneWidget);
     });
 
+    // Plan 131 A.3.2: a quest spot shows a QUEST marker, never a made-up
+    // bounty amount.
+    testWidgets('quest results show no fake bounty', (tester) async {
+      await _pump(tester, const SpotSearchScreen(),
+          spots: (ref) => _SpotsFixture(ref, _spotsState));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('Bounty'), findsNothing);
+      expect(find.textContaining('250'), findsNothing);
+      expect(find.byKey(const ValueKey('search_quest_marker')), findsWidgets);
+      // The heart pill has a 48 dp hit target.
+      expect(
+        tester.getSize(find.byKey(const ValueKey('search_like_s1'))).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
     testWidgets('filter sheet Reset clears choices before Apply',
         (tester) async {
       await _pump(tester, const SpotSearchScreen(),

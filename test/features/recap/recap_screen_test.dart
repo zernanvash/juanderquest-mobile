@@ -79,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byKey(const ValueKey('recap_pages')), const Offset(-500, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('recap_period_year')));
+    await tester.tap(find.text('This year'));
     await tester.pumpAndSettle();
     expect(asked.last, 'year:${DateTime.now().year}');
     expect(find.text('1 / 6'), findsOneWidget);

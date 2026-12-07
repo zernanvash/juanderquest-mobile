@@ -13,7 +13,6 @@ import '../../../core/config/map_config.dart';
 import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_art.dart';
-import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
@@ -475,23 +474,14 @@ class SpotPostcard extends StatelessWidget {
       cover = Image.file(File(coverPath!),
           fit: BoxFit.cover,
           filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) => const DitherBackground(
-                top: PixelPalette.greenMid,
-                bottom: PixelPalette.green,
-              ));
+          errorBuilder: (_, __, ___) => const PixelPhotoPlaceholder());
     } else if (coverUrl != null && coverUrl!.isNotEmpty) {
       cover = Image.network(coverUrl!,
           fit: BoxFit.cover,
           filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) => const DitherBackground(
-                top: PixelPalette.greenMid,
-                bottom: PixelPalette.green,
-              ));
+          errorBuilder: (_, __, ___) => const PixelPhotoPlaceholder());
     } else {
-      cover = const DitherBackground(
-        top: PixelPalette.greenMid,
-        bottom: PixelPalette.green,
-      );
+      cover = const PixelPhotoPlaceholder();
     }
     return PixelPanel(
       key: const ValueKey('spot_postcard'),

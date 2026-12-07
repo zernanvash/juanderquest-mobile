@@ -12,8 +12,10 @@ import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_text.dart';
+import '../../../core/pixel/pixel_text_3d.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../navigation/widgets/nav_pixel_art.dart';
 import '../providers/transactions_provider.dart';
 import '../widgets/transaction_receipt_sheet.dart';
 
@@ -55,7 +57,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 children: [
                   PixelAppBar(
                     title: 'Transactions & Receipts',
-                    onBack: canPop ? () => Navigator.of(context).maybePop() : null,
+                    onBack:
+                        canPop ? () => Navigator.of(context).maybePop() : null,
                   ),
                   Expanded(
                     child: RefreshIndicator(
@@ -76,6 +79,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           SizedBox(height: grid.px(3)),
                           _filterStrip(context, grid),
                           SizedBox(height: grid.px(3)),
+                          const PixelSectionTitle('Receipts'),
+                          SizedBox(height: grid.px(2)),
                           txAsync.when(
                             loading: () => const Padding(
                               padding: EdgeInsets.all(24),
@@ -103,24 +108,20 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                               ),
                             ),
                             data: (all) {
-                              final filtered = _filter == TransactionCategory.all
-                                  ? all
-                                  : all
-                                      .where((t) => t.category == _filter)
-                                      .toList();
+                              final filtered =
+                                  _filter == TransactionCategory.all
+                                      ? all
+                                      : all
+                                          .where((t) => t.category == _filter)
+                                          .toList();
                               if (filtered.isEmpty) {
-                                return PixelPanel(
+                                return PixelEmptyState(
                                   key: const ValueKey('transactions_empty'),
-                                  style: PixelBoxStyle.parchment,
-                                  padding: 4,
-                                  child: Text(
-                                    _filter == TransactionCategory.all
-                                        ? 'No transactions recorded yet. Complete quests, redeem vouchers, or earn badges to get receipts here.'
-                                        : 'No transactions in this category yet.',
-                                    textAlign: TextAlign.center,
-                                    style: PixelType.body(context,
-                                        color: PixelPalette.slate),
-                                  ),
+                                  icon: NavPixelArt.coin,
+                                  title: 'No receipts yet',
+                                  message: _filter == TransactionCategory.all
+                                      ? 'No transactions recorded yet. Complete quests, redeem vouchers, or earn badges to get receipts here.'
+                                      : 'No transactions in this category yet.',
                                 );
                               }
                               return Column(
@@ -224,7 +225,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           PixelChip(
             label,
             key: ValueKey('tx_filter_${cat.name}'),
-            style: _filter == cat ? PixelBoxStyle.gold : PixelBoxStyle.parchment,
+            style:
+                _filter == cat ? PixelBoxStyle.gold : PixelBoxStyle.parchment,
             onTap: () => setState(() => _filter = cat),
           ),
       ],
@@ -265,9 +267,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   tx.amountLabel,
                   style: PixelType.body(
                     context,
-                    color: tx.isCredit
-                        ? PixelPalette.greenDeep
-                        : PixelPalette.ink,
+                    color:
+                        tx.isCredit ? PixelPalette.greenDeep : PixelPalette.ink,
                   ).copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
@@ -301,10 +302,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       ? PixelPalette.white
                       : PixelPalette.ink,
                 ),
-                PixelChip(
-                  quickCopyLabel,
+                _TapTarget(
                   key: ValueKey('tx_quick_copy_${tx.receiptId}'),
-                  style: PixelBoxStyle.gold,
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: quickCopyPayload));
                     showPixelToast(
@@ -314,15 +313,40 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           : 'Receipt copied.',
                     );
                   },
+                  child: PixelChip(quickCopyLabel, style: PixelBoxStyle.gold),
                 ),
-                PixelChip(
-                  'RECEIPT ›',
-                  style: PixelBoxStyle.slot,
+                _TapTarget(
+                  key: ValueKey('tx_receipt_${tx.receiptId}'),
                   onTap: () => showTransactionReceiptSheet(context, tx),
+                  child:
+                      const PixelChip('RECEIPT ›', style: PixelBoxStyle.slot),
                 ),
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Plan 131 D.4: a chip-sized pill inside a 48 dp hit area.
+class _TapTarget extends StatelessWidget {
+  const _TapTarget({super.key, required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Center(widthFactor: 1, heightFactor: 1, child: child),
         ),
       ),
     );

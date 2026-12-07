@@ -4,17 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/pixel/generated/designer_art.g.dart';
 import '../../core/pixel/generated/pixel_palette.g.dart';
 import '../../core/pixel/pixel_background.dart';
 import '../../core/pixel/pixel_box.dart';
 import '../../core/pixel/pixel_controls.dart';
 import '../../core/pixel/pixel_feedback.dart';
 import '../../core/pixel/pixel_grid.dart';
+import '../../core/pixel/pixel_input.dart';
 import '../../core/pixel/pixel_nav.dart';
 import '../onboarding/page_tutorials.dart';
 import '../../core/pixel/pixel_text.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/providers/auth_provider.dart';
+import '../navigation/widgets/nav_pixel_art.dart';
 import '../trail_vlog/models/vlog_manifest.dart';
 import '../trail_vlog/services/trail_vlog_vault.dart';
 import '../trail_vlog/widgets/trail_vlog_studio_sheet.dart';
@@ -184,6 +187,10 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
       setState(() => _createError = 'Describe the trip or pick a theme.');
       return;
     }
+    if (_text.text.length > 300) {
+      setState(() => _createError = 'Keep the description to 300 characters.');
+      return;
+    }
     setState(() {
       _creating = true;
       _createError = null;
@@ -246,42 +253,43 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
                   children: [
                     PixelAppBar(
                       title: 'Trails',
-                      onBack:
-                          canPop ? () => Navigator.of(context).maybePop() : null,
+                      onBack: canPop
+                          ? () => Navigator.of(context).maybePop()
+                          : null,
                       actions: const [
                         TutorialHelpButton(page: TutorialPage.trail),
                       ],
                     ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      grid.px(4),
-                      grid.px(2),
-                      grid.px(4),
-                      0,
-                    ),
-                    child: PixelSegmented(
-                      key: const ValueKey('trail_tabs'),
-                      items: const ['Discover', 'My Trails', 'Create'],
-                      selectedIndex: _tab,
-                      onChanged: (i) => setState(() => _tab = i),
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView(
+                    Padding(
                       padding: EdgeInsets.fromLTRB(
-                        grid.gutter,
-                        grid.px(3),
-                        grid.gutter,
-                        grid.px(8) + MediaQuery.paddingOf(context).bottom,
+                        grid.px(4),
+                        grid.px(2),
+                        grid.px(4),
+                        0,
                       ),
-                      children: _tab == 2
-                          ? _createChildren(context, grid)
-                          : _listChildren(context, grid),
+                      child: PixelSegmented(
+                        key: const ValueKey('trail_tabs'),
+                        items: const ['Discover', 'My Trails', 'Create'],
+                        selectedIndex: _tab,
+                        onChanged: (i) => setState(() => _tab = i),
+                      ),
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          grid.gutter,
+                          grid.px(3),
+                          grid.gutter,
+                          grid.px(8) + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        children: _tab == 2
+                            ? _createChildren(context, grid)
+                            : _listChildren(context, grid),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },
@@ -341,15 +349,20 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
     if (shown.isEmpty) {
       return [
         ...vlogWidgets,
-        PixelPanel(
+        PixelEmptyState(
           key: const ValueKey('trail_empty'),
-          style: PixelBoxStyle.parchment,
-          child: Text(
-            _tab == 0
-                ? 'No trails are published yet.'
-                : 'Trails you unlock or create show up here.',
-            style: PixelType.body(context, color: PixelPalette.slate),
-          ),
+          icon: DesignerArt.navMap,
+          title: _tab == 0 ? 'No trails yet' : 'No trails of yours yet',
+          message: _tab == 0
+              ? 'No trails are published yet.'
+              : 'Trails you unlock or create show up here.',
+          action: _tab == 0
+              ? null
+              : PixelButton(
+                  label: 'Create a trail',
+                  compact: true,
+                  onPressed: () => setState(() => _tab = 2),
+                ),
         ),
       ];
     }
@@ -369,12 +382,14 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
   List<Widget> _createChildren(BuildContext context, PixelGrid grid) {
     if (!ref.watch(authProvider).isAuthenticated) {
       return [
-        PixelPanel(
+        PixelEmptyState(
           key: const ValueKey('trail_create_login'),
-          style: PixelBoxStyle.parchment,
-          child: Text(
-            'Log in to create your own trail.',
-            style: PixelType.body(context),
+          icon: NavPixelArt.lock,
+          title: 'Log in to create your own trail.',
+          action: PixelButton(
+            label: 'Log in',
+            compact: true,
+            onPressed: () => context.go('/'),
           ),
         ),
       ];
@@ -382,16 +397,17 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
     final gen = _catalog?.personalGeneration;
     if (gen == null) {
       return [
-        PixelPanel(
-          key: const ValueKey('trail_create_off'),
-          style: PixelBoxStyle.parchment,
-          child: Text(
-            _loading
-                ? 'Loading…'
-                : 'Creating trails is not available right now.',
-            style: PixelType.body(context),
+        if (_loading)
+          const Center(
+            key: ValueKey('trail_create_off'),
+            child: PixelLoader(label: 'Loading'),
+          )
+        else
+          const PixelEmptyState(
+            key: ValueKey('trail_create_off'),
+            icon: DesignerArt.navMap,
+            title: 'Creating trails is not available right now.',
           ),
-        ),
       ];
     }
     final cost = gen.freeRemaining > 0
@@ -400,16 +416,13 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
     return [
       Text('Describe your trip', style: PixelType.title(context)),
       SizedBox(height: grid.px(1)),
-      TextField(
+      PixelTextField(
         key: const ValueKey('trail_create_text'),
         controller: _text,
-        maxLength: 300,
         maxLines: 3,
-        minLines: 2,
+        hint: 'e.g. A slow beach day near Alaminos',
+        helperText: 'Up to 300 characters.',
         onChanged: (_) => _formChanged(() {}),
-        decoration: const InputDecoration(
-          hintText: 'e.g. A slow beach day near Alaminos',
-        ),
       ),
       SizedBox(height: grid.px(2)),
       Text('Themes', style: PixelType.title(context)),
@@ -628,21 +641,20 @@ class _SavedVlogCard extends StatelessWidget {
             ),
           ),
           SizedBox(width: grid.px(1)),
-          PixelChip(
-            'OPEN',
+          // Plan 131 D.2: OPEN is the main action; DEL stays small.
+          PixelButton(
             key: ValueKey('trail_vlog_open_${manifest.trailId}'),
-            style: PixelBoxStyle.gold,
-            onTap: onOpen,
+            label: 'OPEN',
+            compact: true,
+            onPressed: onOpen,
           ),
           SizedBox(width: grid.px(1)),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: PixelButton(
-              key: ValueKey('trail_vlog_del_${manifest.trailId}'),
-              label: 'DEL',
-              variant: PixelButtonVariant.danger,
-              onPressed: onDelete,
-            ),
+          PixelButton(
+            key: ValueKey('trail_vlog_del_${manifest.trailId}'),
+            label: 'DEL',
+            compact: true,
+            variant: PixelButtonVariant.danger,
+            onPressed: onDelete,
           ),
         ],
       ),

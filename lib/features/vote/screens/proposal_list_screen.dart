@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -115,6 +116,7 @@ class _ProposalListScreenState extends ConsumerState<ProposalListScreen> {
                                         SizedBox(height: grid.px(12)),
                                         const PixelEmptyState(
                                           key: ValueKey('proposals_empty'),
+                                          icon: DesignerArt.juanChoice,
                                           title: 'No community proposals',
                                           message:
                                               'No community proposals found.',

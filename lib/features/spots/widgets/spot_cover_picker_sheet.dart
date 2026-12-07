@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/pixel/pixel_text_3d.dart';
@@ -163,8 +164,7 @@ class _SpotCoverPickerSheetState extends State<SpotCoverPickerSheet> {
         key: ValueKey('spot_cover_option_${c.assetId}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _pick(c),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+        child: ClipRect(
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -174,10 +174,7 @@ class _SpotCoverPickerSheetState extends State<SpotCoverPickerSheet> {
                   c.url,
                   fit: BoxFit.cover,
                   cacheWidth: 480,
-                  errorBuilder: (_, __, ___) => const Icon(
-                    Icons.image_not_supported_outlined,
-                    color: PixelPalette.mist,
-                  ),
+                  errorBuilder: (_, __, ___) => const PixelPhotoPlaceholder(),
                 ),
               ),
               if (isCover)

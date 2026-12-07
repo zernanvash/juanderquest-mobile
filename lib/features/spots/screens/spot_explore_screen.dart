@@ -372,9 +372,11 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
                       controller: _scrollController,
                       physics: const AlwaysScrollableScrollPhysics(),
                       // Owner 2026-11-16: more side margin on Explore posts.
-                      padding: EdgeInsets.symmetric(
-                        horizontal: grid.gutter,
-                        vertical: grid.px(2),
+                      padding: EdgeInsets.fromLTRB(
+                        grid.gutter,
+                        grid.px(2),
+                        grid.gutter,
+                        grid.px(2) + MediaQuery.paddingOf(context).bottom,
                       ),
                       children: [
                         ExploreSearchBar(
@@ -570,13 +572,10 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: PixelPalette.gold,
-                    ),
+                  const PixelLoader(
+                    label: 'Loading more spots',
+                    artPx: 6,
+                    color: PixelPalette.gold,
                   ),
                   SizedBox(width: grid.px(1)),
                   Text(
@@ -588,7 +587,7 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
             ),
           ] else ...[
             Text(
-              "You're caught up. Checking for new posts…",
+              "You're all caught up!",
               style: PixelType.small(context, color: PixelInk.muted),
               textAlign: TextAlign.center,
             ),

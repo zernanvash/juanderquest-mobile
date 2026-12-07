@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
+import 'package:juanderquest_app/core/pixel/pixel_art.dart';
+import 'package:juanderquest_app/core/pixel/pixel_text_3d.dart';
 import 'package:juanderquest_app/core/pixel/pixel_grid.dart';
 import 'package:juanderquest_app/core/theme/app_theme.dart';
 import 'package:juanderquest_app/features/cultural_quizzes/models/cultural_quiz_model.dart';
@@ -123,7 +125,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quiz_option_q1-a')));
     await tester.pump();
 
-    expect(find.byIcon(Icons.check_circle), findsWidgets);
+    expect(_mark(QuizMarkArt.check, QuizMarkArt.checkLight), findsWidgets);
     expect(find.text('1 in a row'), findsOneWidget);
     expect(find.text('Alaminos City hosts Hundred Islands.'), findsOneWidget);
 
@@ -133,9 +135,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quiz_option_q2-b')));
     await tester.pump();
 
-    expect(find.byIcon(Icons.cancel), findsWidgets);
-    expect(find.byIcon(Icons.check_circle), findsWidgets);
+    expect(_mark(QuizMarkArt.cross, QuizMarkArt.crossLight), findsWidgets);
+    expect(_mark(QuizMarkArt.check, QuizMarkArt.checkLight), findsWidgets);
+    // Plan 131 D.3: pixel marks only, no Material check/cancel icons.
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    expect(find.byIcon(Icons.cancel), findsNothing);
     expect(find.byKey(const ValueKey('quiz_streak_chip')), findsNothing);
     expect(find.text('Lingayen is the provincial capital.'), findsOneWidget);
   });
 }
+
+Finder _mark(PixelArt a, PixelArt b) => find.byWidgetPredicate(
+    (w) => w is PixelIconFit && (identical(w.art, a) || identical(w.art, b)));

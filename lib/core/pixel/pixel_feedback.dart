@@ -14,6 +14,7 @@ import 'pixel_sheet.dart';
 import 'pixel_text_3d.dart';
 import '../theme/app_theme.dart';
 
+export 'pixel_photo_placeholder.dart';
 export 'pixel_sheet.dart';
 
 class PixelProgressBar extends StatelessWidget {

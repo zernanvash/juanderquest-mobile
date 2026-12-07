@@ -8,6 +8,7 @@ import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
+import '../../cosmetics/widgets/cosmetic_avatar.dart';
 import '../models/spot_model.dart';
 import 'theater_panel.dart';
 
@@ -214,31 +215,12 @@ class _SpotAuthorRow extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: grid.px(0.5)),
         child: Row(
           children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: PixelPalette.parchment,
-                border: Border.all(color: PixelPalette.ink, width: 2),
-              ),
-              alignment: Alignment.center,
-              child: author.avatarUrl.trim().isNotEmpty
-                  ? Image.network(
-                      SpotModel.resolveImageUrl(author.avatarUrl),
-                      width: 24,
-                      height: 24,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Text(
-                        initial,
-                        style: PixelType.small(context, color: PixelPalette.ink)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    )
-                  : Text(
-                      initial,
-                      style: PixelType.small(context, color: PixelPalette.ink)
-                          .copyWith(fontWeight: FontWeight.w700),
-                    ),
+            CosmeticAvatar(
+              name: author.displayName.trim().isEmpty
+                  ? initial
+                  : author.displayName.trim(),
+              imageUrl: author.avatarUrl,
+              size: 28,
             ),
             SizedBox(width: grid.px(1.5)),
             Expanded(
@@ -262,8 +244,8 @@ class _SpotAuthorRow extends StatelessWidget {
                       author.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style:
-                          PixelType.small(context, color: PixelPalette.paperDim),
+                      style: PixelType.small(context,
+                          color: PixelPalette.paperDim),
                     ),
                 ],
               ),

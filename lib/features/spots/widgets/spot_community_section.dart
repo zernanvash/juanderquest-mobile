@@ -9,6 +9,7 @@ import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_grid.dart';
+import '../../../core/pixel/pixel_input.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../theater/theater_panel.dart';
@@ -251,44 +252,38 @@ class _SpotCommunitySectionState extends ConsumerState<SpotCommunitySection> {
       return;
     }
     final mine = c.userId == me;
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showPixelSheet<String>(
       context: context,
-      backgroundColor: PixelPalette.parchment,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (mine) ...[
-                PixelButton(
-                  key: const ValueKey('note_edit'),
-                  label: 'Edit note',
-                  variant: PixelButtonVariant.secondary,
-                  onPressed: () => Navigator.of(sheet).pop('edit'),
-                ),
-                const SizedBox(height: 8),
-                PixelButton(
-                  key: const ValueKey('note_delete'),
-                  label: 'Delete note',
-                  variant: PixelButtonVariant.danger,
-                  onPressed: () => Navigator.of(sheet).pop('delete'),
-                ),
-              ] else
-                for (final r in noteReportReasons.entries) ...[
-                  PixelButton(
-                    key: ValueKey('note_report_${r.key}'),
-                    label: 'Report: ${r.value}',
-                    variant: PixelButtonVariant.secondary,
-                    onPressed: () => Navigator.of(sheet).pop('report:${r.key}'),
-                  ),
-                  const SizedBox(height: 8),
-                ],
+      title: mine ? 'Your note' : 'Report note',
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (mine) ...[
+            PixelButton(
+              key: const ValueKey('note_edit'),
+              label: 'Edit note',
+              variant: PixelButtonVariant.secondary,
+              onPressed: () => Navigator.of(sheet).pop('edit'),
+            ),
+            const SizedBox(height: 8),
+            PixelButton(
+              key: const ValueKey('note_delete'),
+              label: 'Delete note',
+              variant: PixelButtonVariant.danger,
+              onPressed: () => Navigator.of(sheet).pop('delete'),
+            ),
+          ] else
+            for (final r in noteReportReasons.entries) ...[
+              PixelButton(
+                key: ValueKey('note_report_${r.key}'),
+                label: 'Report: ${r.value}',
+                variant: PixelButtonVariant.secondary,
+                onPressed: () => Navigator.of(sheet).pop('report:${r.key}'),
+              ),
+              const SizedBox(height: 8),
             ],
-          ),
-        ),
+        ],
       ),
     );
     if (choice == null || !mounted) return;
@@ -304,19 +299,25 @@ class _SpotCommunitySectionState extends ConsumerState<SpotCommunitySection> {
     final text = await showPixelDialog<String>(
       context: context,
       title: 'Edit note',
-      content: TextField(
+      content: PixelTextField(
         key: const ValueKey('note_edit_field'),
         controller: controller,
         maxLines: 4,
-        maxLength: 1000,
         autofocus: true,
+        helperText: 'Up to 1000 characters.',
       ),
       actions: [
         PixelButton(
           key: const ValueKey('note_edit_save'),
           label: 'Save',
-          onPressed: () => Navigator.of(context, rootNavigator: true)
-              .pop(controller.text.trim()),
+          onPressed: () {
+            final text = controller.text.trim();
+            if (text.length > 1000) {
+              showPixelToast(context, 'Notes are up to 1000 characters.');
+              return;
+            }
+            Navigator.of(context, rootNavigator: true).pop(text);
+          },
         ),
       ],
     );
@@ -376,17 +377,7 @@ class _SpotCommunitySectionState extends ConsumerState<SpotCommunitySection> {
     }
   }
 
-  void _snack(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: PixelPalette.ink,
-        content: Text(
-          text,
-          style: const TextStyle(color: PixelPalette.paper),
-        ),
-      ),
-    );
-  }
+  void _snack(String text) => showPixelToast(context, text);
 
   @override
   Widget build(BuildContext context) {
@@ -580,8 +571,8 @@ class _SpotCommunitySectionState extends ConsumerState<SpotCommunitySection> {
                   key: ValueKey('note_more_${c.id}'),
                   onTap: () => _noteMenu(c),
                   child: const SizedBox(
-                    width: 40,
-                    height: 36,
+                    width: 48,
+                    height: 48,
                     child: Icon(Icons.more_horiz, color: PixelPalette.paper),
                   ),
                 ),
@@ -608,7 +599,7 @@ class _SpotCommunitySectionState extends ConsumerState<SpotCommunitySection> {
                 onTap: voted ? null : () => _markHelpful(c),
                 child: Container(
                   constraints:
-                      const BoxConstraints(minWidth: 48, minHeight: 36),
+                      const BoxConstraints(minWidth: 48, minHeight: 48),
                   alignment: Alignment.center,
                   child: PixelPanel(
                     style: voted
