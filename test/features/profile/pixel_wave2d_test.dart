@@ -408,15 +408,11 @@ void main() {
       expect(find.byKey(const ValueKey('profile_badges')), findsOneWidget);
     });
 
-    testWidgets('opens notifications and settings', (tester) async {
+    testWidgets('omits duplicate notifications bell and opens settings',
+        (tester) async {
       _useTallView(tester);
       await _pump(tester, const ProfileScreen(), user: _user);
-      await tester.tap(find.bySemanticsLabel('Notifications'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('route:/notifications'), findsOneWidget);
-
-      await _pump(tester, const ProfileScreen(), user: _user);
+      expect(find.bySemanticsLabel('Notifications'), findsNothing);
       await tester.tap(find.bySemanticsLabel('Explorer Settings'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));

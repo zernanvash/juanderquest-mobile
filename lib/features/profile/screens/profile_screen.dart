@@ -17,7 +17,6 @@ import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_input.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../onboarding/page_tutorials.dart';
-import '../../../core/pixel/pixel_rpg.dart';
 import '../../../core/pixel/pixel_text_3d.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/theme/app_theme.dart';
@@ -227,32 +226,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ? () => Navigator.of(context).maybePop()
                           : null,
                       actions: [
-                        if (isMine) ...[
+                        if (isMine)
                           const TutorialHelpButton(page: TutorialPage.profile),
-                          SizedBox(width: grid.px(1)),
+                        if (canReportPicture)
                           PixelIconButton(
-                            icon: DesignerArt.notifBell,
-                            semanticLabel: 'Notifications',
-                            iconHeight: 24,
-                            onPressed: () => context.push('/notifications'),
+                            key: const ValueKey('profile_more'),
+                            icon: profileMoreIcon,
+                            semanticLabel: 'More',
+                            iconHeight: 12,
+                            onPressed: () => _moreMenu(context, other.id),
                           ),
-                        ],
-                      if (canReportPicture)
-                        PixelIconButton(
-                          key: const ValueKey('profile_more'),
-                          icon: profileMoreIcon,
-                          semanticLabel: 'More',
-                          iconHeight: 12,
-                          onPressed: () => _moreMenu(context, other.id),
-                        ),
-                      if (isMine)
-                        PixelIconButton(
-                          icon: DesignerArt.navSettings,
-                          semanticLabel: 'Explorer Settings',
-                          iconHeight: 24,
-                          onPressed: () => context.push('/settings'),
-                        ),
-                    ],
+                        if (isMine)
+                          PixelIconButton(
+                            icon: DesignerArt.navSettings,
+                            semanticLabel: 'Explorer Settings',
+                            iconHeight: 24,
+                            onPressed: () => context.push('/settings'),
+                          ),
+                      ],
                   ),
                   Expanded(
                     child: ListView(
@@ -276,6 +267,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           nameColorAsset,
                           level,
                           pointsBalance,
+                          savedSpots,
                         ),
                         SizedBox(height: grid.px(3)),
                         _tabBar(context, grid),
@@ -283,11 +275,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           if (showcase != null) ...[
                             SizedBox(height: grid.px(3)),
                             ProfileShowcaseSection(
-                                showcase: showcase, isMine: isMine),
+                              showcase: showcase,
+                              isMine: isMine,
+                              earnedBadges: earnedBadges,
+                            ),
                           ],
-                          SizedBox(height: grid.px(3)),
-                          _actionButtons(
-                              context, grid, isMine, earnedBadges, savedSpots),
                           SizedBox(height: grid.px(4)),
                           _postedDestinations(
                             context,
@@ -362,6 +354,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     Map<String, dynamic>? nameColorAsset,
     int level,
     int pointsBalance,
+    int savedSpots,
   ) {
     final nameColor = _cosmeticColor(nameColorAsset?['color']);
     // A bought panel frame (Plan 104b) dresses the Passport header.
@@ -475,44 +468,56 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           ),
           if (isMine) ...[
-            SizedBox(height: grid.px(3)),
-            PixelButton(
-              key: const ValueKey('profile_customize'),
-              label: 'Customize Look ›',
-              variant: PixelButtonVariant.secondary,
-              onPressed: () => context.push('/settings/appearance'),
-            ),
             SizedBox(height: grid.px(2)),
-            // Plan 62: the season/year story.
-            PixelButton(
-              key: const ValueKey('profile_recap'),
-              label: tr(context,
-                  en: 'My Juander Recap ›', tl: 'Juander Recap ko ›'),
-              variant: PixelButtonVariant.secondary,
-              onPressed: () => context.push('/recap'),
-            ),
-            SizedBox(height: grid.px(2)),
-            // Plan 56: drafts and published quests.
-            PixelButton(
-              key: const ValueKey('profile_my_quests'),
-              label: tr(context, en: 'My quests ›', tl: 'Mga quest ko ›'),
-              variant: PixelButtonVariant.secondary,
-              onPressed: () => context.push('/my-quests'),
-            ),
-            SizedBox(height: grid.px(2)),
-            PixelButton(
-              key: const ValueKey('profile_transactions'),
-              label: tr(context,
-                  en: 'Transactions & Receipts ›',
-                  tl: 'Mga Transaksyon at Resibo ›'),
-              variant: PixelButtonVariant.secondary,
-              onPressed: () => context.push('/transactions'),
+            Wrap(
+              key: const ValueKey('profile_compact_actions'),
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                PixelButton(
+                  key: const ValueKey('profile_customize'),
+                  label: tr(context, en: 'Edit', tl: 'I-edit'),
+                  icon: DesignerArt.navSettings,
+                  compact: true,
+                  variant: PixelButtonVariant.secondary,
+                  onPressed: () => context.push('/settings/appearance'),
+                ),
+                // Plan 62: the season/year story.
+                PixelButton(
+                  key: const ValueKey('profile_recap'),
+                  label: 'Recap',
+                  icon: DesignerArt.plazaTrophy,
+                  compact: true,
+                  variant: PixelButtonVariant.secondary,
+                  onPressed: () => context.push('/recap'),
+                ),
+                PixelIconButton(
+                  key: const ValueKey('profile_transactions'),
+                  icon: DesignerArt.navShop,
+                  semanticLabel: tr(context,
+                      en: 'Transactions & Receipts',
+                      tl: 'Mga Transaksyon at Resibo'),
+                  compact: true,
+                  onPressed: () => context.push('/transactions'),
+                ),
+                PixelIconButton(
+                  key: const ValueKey('profile_saved'),
+                  icon: DesignerArt.spotMarker,
+                  semanticLabel: tr(context,
+                      en: 'Saved places', tl: 'Naka-save na lugar'),
+                  compact: true,
+                  badge: savedSpots > 0 ? '$savedSpots' : null,
+                  onPressed: () => context.push('/saved'),
+                ),
+              ],
             ),
           ] else ...[
-            SizedBox(height: grid.px(3)),
+            SizedBox(height: grid.px(2)),
             PixelButton(
               key: const ValueKey('profile_follow'),
-              label: _isFollowing ? 'Following' : 'Follow Scout',
+              label: _isFollowing ? 'Following' : 'Follow',
+              compact: true,
               onPressed: () {
                 setState(() => _isFollowing = !_isFollowing);
                 showPixelToast(
@@ -585,92 +590,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _actionButtons(
-    BuildContext context,
-    PixelGrid grid,
-    bool isMine,
-    int earnedBadges,
-    int savedSpots,
-  ) {
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: 'Badges and stamps case',
-            child: GestureDetector(
-              key: const ValueKey('profile_badges'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => context.push('/profile/badges'),
-              child: PixelPanel(
-                style: PixelBoxStyle.parchment,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const PixelMicro(PixelMicroArt.sparkle, scale: 4),
-                        SizedBox(width: grid.px(1)),
-                        Flexible(
-                          child:
-                              Text('Badges', style: PixelType.title(context)),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: grid.px(1)),
-                    Text(
-                      '$earnedBadges Earned ›',
-                      style: PixelType.small(context,
-                          color: PixelPalette.greenDark),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (isMine) ...[
-          SizedBox(width: grid.px(2)),
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: 'Saved places',
-              child: GestureDetector(
-                key: const ValueKey('profile_saved'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.push('/saved'),
-                child: PixelPanel(
-                  style: PixelBoxStyle.parchment,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const PixelMicro(PixelMicroArt.coin, scale: 4),
-                          SizedBox(width: grid.px(1)),
-                          Flexible(
-                            child:
-                                Text('Saved', style: PixelType.title(context)),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: grid.px(1)),
-                      Text(
-                        '$savedSpots Places ›',
-                        style:
-                            PixelType.small(context, color: PixelPalette.slate),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
     );
   }
 

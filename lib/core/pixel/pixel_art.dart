@@ -8,6 +8,15 @@ import 'generated/pixel_palette.g.dart';
 
 export 'mjdq_amount.dart';
 
+/// Standard logical-dp icon sizes for [PixelIconFit].
+abstract final class PixelIconSize {
+  static const double xs = 16.0;
+  static const double sm = 20.0;
+  static const double md = 24.0;
+  static const double lg = 32.0;
+  static const double xl = 48.0;
+}
+
 /// One sprite as palette-keyed rows: one character = one art pixel, '.' is
 /// transparent. Generated from designer PNGs by tool/pixel_art/png_to_dart.py.
 class PixelArt {
@@ -20,6 +29,9 @@ class PixelArt {
   int get height => rows.length;
 
   static final Map<String, ui.Image> _cache = {};
+
+  /// Dark outline/ink keys preserved as [outline] in 2-tone silhouettes.
+  static const Set<String> _outlineKeys = {'0', 'k', 'l', 'm', 'd'};
 
   /// Rasterised once at 1 px per art pixel, then reused (drawn scaled with
   /// nearest-neighbour, so it stays sharp at any whole-number scale).
@@ -39,6 +51,43 @@ class PixelArt {
         }
         return recorder.endRecording().toImageSync(width, height);
       });
+
+  /// Two-tone silhouette preserving perimeter and internal outline detail so
+  /// dense sprites (stamps, badges, cards) remain recognizable when empty/locked.
+  ui.Image silhouetteImage({
+    Color outline = PixelPalette.stone,
+    Color fill = PixelPalette.paperDim,
+  }) {
+    final key = '$name#sil_${outline.toARGB32()}_${fill.toARGB32()}';
+    return _cache.putIfAbsent(key, () {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final paint = Paint()..isAntiAlias = false;
+      bool isOpaque(int x, int y) {
+        if (y < 0 || y >= rows.length) return false;
+        final r = rows[y];
+        if (x < 0 || x >= r.length) return false;
+        return PixelPalette.byKey[r[x]] != null;
+      }
+
+      for (var y = 0; y < rows.length; y++) {
+        final row = rows[y];
+        for (var x = 0; x < row.length; x++) {
+          final ch = row[x];
+          if (PixelPalette.byKey[ch] == null) continue;
+          final onPerimeter = !isOpaque(x - 1, y) ||
+              !isOpaque(x + 1, y) ||
+              !isOpaque(x, y - 1) ||
+              !isOpaque(x, y + 1);
+          paint.color =
+              (onPerimeter || _outlineKeys.contains(ch)) ? outline : fill;
+          canvas.drawRect(
+              Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), paint);
+        }
+      }
+      return recorder.endRecording().toImageSync(width, height);
+    });
+  }
 }
 
 /// An animation: same-size frames played at [fps].
@@ -53,20 +102,40 @@ class PixelFrames {
 /// Draws [art] so one art pixel covers exactly [scale] device pixels.
 /// Whole device pixels only: no blur, no uneven pixels.
 class PixelSprite extends StatelessWidget {
-  const PixelSprite(this.art, {super.key, this.scale = 3, this.semanticLabel});
+  const PixelSprite(
+    this.art, {
+    super.key,
+    this.scale = 3,
+    this.semanticLabel,
+    this.silhouette = false,
+    this.outlineColor = PixelPalette.stone,
+    this.fillColor = PixelPalette.paperDim,
+    this.color,
+  });
 
   final PixelArt art;
 
   /// Device pixels per art pixel (1 = the designer's native size on screen).
   final int scale;
   final String? semanticLabel;
+  final bool silhouette;
+  final Color outlineColor;
+  final Color fillColor;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final size = Size(art.width * scale / dpr, art.height * scale / dpr);
+    final img = silhouette
+        ? art.silhouetteImage(outline: outlineColor, fill: fillColor)
+        : art.image();
     final sprite = _PixelSnap(
-        child: CustomPaint(size: size, painter: _SpritePainter(art.image())));
+      child: CustomPaint(
+        size: size,
+        painter: _SpritePainter(img, color: silhouette ? null : color),
+      ),
+    );
     return semanticLabel == null
         ? ExcludeSemantics(child: sprite)
         : Semantics(label: semanticLabel, image: true, child: sprite);
@@ -74,24 +143,30 @@ class PixelSprite extends StatelessWidget {
 }
 
 class _SpritePainter extends CustomPainter {
-  _SpritePainter(this.image);
+  _SpritePainter(this.image, {this.color});
 
   final ui.Image image;
+  final Color? color;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..filterQuality = FilterQuality.none
+      ..isAntiAlias = false;
+    if (color != null) {
+      paint.colorFilter = ColorFilter.mode(color!, BlendMode.srcIn);
+    }
     canvas.drawImageRect(
       image,
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
       Offset.zero & size,
-      Paint()
-        ..filterQuality = FilterQuality.none
-        ..isAntiAlias = false,
+      paint,
     );
   }
 
   @override
-  bool shouldRepaint(_SpritePainter old) => old.image != image;
+  bool shouldRepaint(_SpritePainter old) =>
+      old.image != image || old.color != color;
 }
 
 /// Plays [frames] in steps (no tweening), looping or once.

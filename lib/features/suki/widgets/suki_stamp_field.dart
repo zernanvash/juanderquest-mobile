@@ -5,6 +5,7 @@ import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_idle.dart';
 import '../../../core/pixel/pixel_text.dart';
+import '../../../core/pixel/pixel_text_3d.dart';
 import '../../dashboard/pixel/home_pixel_art.dart';
 import '../models/suki_models.dart';
 import 'suki_card_skin.dart';
@@ -100,12 +101,22 @@ class SukiStampField extends StatelessWidget {
         ),
       );
     } else {
-      content = Center(
-        child: Text(
-          '$visitNum',
-          textScaler: TextScaler.noScaling,
-          style: PixelType.small(context, color: PixelPalette.greenLight),
-        ),
+      content = Stack(
+        alignment: Alignment.center,
+        children: [
+          PixelIconFit(
+            HomePixelArt.stampCheck,
+            box: (size * 0.64).clamp(12.0, 28.0),
+            silhouette: true,
+            outlineColor: PixelPalette.greenLight.withValues(alpha: 0.28),
+            fillColor: PixelPalette.greenDeep.withValues(alpha: 0.35),
+          ),
+          Text(
+            '$visitNum',
+            textScaler: TextScaler.noScaling,
+            style: PixelType.small(context, color: PixelPalette.greenLight),
+          ),
+        ],
       );
     }
 

@@ -323,13 +323,26 @@ class _PixelText3DButtonState extends State<PixelText3DButton> {
 /// whole number of device pixels per art pixel (pixel-perfect, never blurry),
 /// centred. Icons of different art sizes end up about the same size.
 class PixelIconFit extends StatelessWidget {
-  const PixelIconFit(this.art, {super.key, required this.box, this.scale});
+  const PixelIconFit(
+    this.art, {
+    super.key,
+    required this.box,
+    this.scale,
+    this.silhouette = false,
+    this.outlineColor = PixelPalette.stone,
+    this.fillColor = PixelPalette.paperDim,
+    this.color,
+  });
 
   final PixelArt art;
   final double box;
 
   /// Force one scale for every icon (uniform pixel size) instead of filling.
   final int? scale;
+  final bool silhouette;
+  final Color outlineColor;
+  final Color fillColor;
+  final Color? color;
 
   static final _trimmed = <String, PixelArt>{};
 
@@ -367,7 +380,14 @@ class PixelIconFit extends StatelessWidget {
     return SizedBox.square(
       dimension: box,
       child: Center(
-        child: PixelSprite(trim(art), scale: scale ?? fitScale(art, box, dpr)),
+        child: PixelSprite(
+          trim(art),
+          scale: scale ?? fitScale(art, box, dpr),
+          silhouette: silhouette,
+          outlineColor: outlineColor,
+          fillColor: fillColor,
+          color: color,
+        ),
       ),
     );
   }

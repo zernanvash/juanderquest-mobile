@@ -9,6 +9,7 @@ import '../../core/pixel/pixel_box.dart';
 import '../../core/pixel/pixel_controls.dart';
 import '../../core/pixel/pixel_feedback.dart';
 import '../../core/pixel/pixel_grid.dart';
+import '../../core/pixel/pixel_item_slot.dart';
 import '../../core/pixel/pixel_text_3d.dart';
 import '../../core/pixel/pixel_text.dart';
 import '../auth/providers/auth_provider.dart';
@@ -187,10 +188,15 @@ const showcaseMedal = PixelArt('showcaseMedal', [
 /// Everything under the name: bio, home town, equipped badges, stats,
 /// Pasaporte, favourite spot and latest journey.
 class ProfileShowcaseSection extends ConsumerWidget {
-  const ProfileShowcaseSection(
-      {super.key, required this.showcase, required this.isMine});
+  const ProfileShowcaseSection({
+    super.key,
+    required this.showcase,
+    required this.isMine,
+    this.earnedBadges,
+  });
   final ProfileShowcase showcase;
   final bool isMine;
+  final int? earnedBadges;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -262,38 +268,36 @@ class ProfileShowcaseSection extends ConsumerWidget {
     final b = showcase.badges;
     Widget slot(int i) {
       final badge = i < b.length ? b[i] : null;
+      final canEquip = isMine && badge == null;
       return Expanded(
         child: GestureDetector(
           key: ValueKey('profile_badge_slot_$i'),
           behavior: HitTestBehavior.opaque,
           // v0.3.10: an empty "+ Equip" slot opens the picker.
-          onTap: isMine && badge == null
+          onTap: canEquip
               ? () => showBadgePicker(context, ref, [for (final x in b) x.id])
               : null,
-          child: SizedBox(
-            height: grid.px(22),
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              badge != null
-                  ? const PixelSprite(showcaseMedal, scale: 2)
-                  : Container(
-                      width: grid.px(8),
-                      height: grid.px(8),
-                      color: PixelPalette.paperDim),
-              SizedBox(height: grid.px(1)),
-              Flexible(
-                child: Text(
-                  badge?.title ?? (isMine ? '+ Equip' : '—'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: PixelType.small(context,
-                      color: badge == null
-                          ? PixelPalette.slate
-                          : PixelPalette.ink),
-                ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PixelItemSlot(
+                icon: showcaseMedal,
+                size: 56,
+                filled: badge != null,
+                showAddBadge: canEquip,
               ),
-            ]),
+              SizedBox(height: grid.px(1)),
+              Text(
+                badge?.title ?? (isMine ? '+ Equip' : '—'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: PixelType.small(context,
+                    color: badge == null
+                        ? PixelPalette.slate
+                        : PixelPalette.ink),
+              ),
+            ],
           ),
         ),
       );
@@ -302,13 +306,34 @@ class ProfileShowcaseSection extends ConsumerWidget {
     return PixelPanel(
       style: PixelBoxStyle.parchment,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _header(context, 'Equipped badges',
-            editKey: const ValueKey('profile_edit_badges'),
-            onEdit: isMine
-                ? () => showBadgePicker(context, ref, [for (final x in b) x.id])
-                : null),
-        SizedBox(height: grid.px(1)),
         Row(children: [
+          Expanded(
+            child: PixelSectionTitle(
+              'Equipped badges',
+              value: earnedBadges != null ? '$earnedBadges' : null,
+              valueColor: PixelPalette.greenDark,
+            ),
+          ),
+          if (earnedBadges != null) ...[
+            PixelChip(
+              'All ›',
+              key: const ValueKey('profile_badges'),
+              style: PixelBoxStyle.parchment,
+              onTap: () => context.push('/profile/badges'),
+            ),
+            if (isMine) SizedBox(width: grid.px(1)),
+          ],
+          if (isMine)
+            PixelChip(
+              'EDIT',
+              key: const ValueKey('profile_edit_badges'),
+              style: PixelBoxStyle.parchment,
+              onTap: () =>
+                  showBadgePicker(context, ref, [for (final x in b) x.id]),
+            ),
+        ]),
+        SizedBox(height: grid.px(2)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           slot(0),
           SizedBox(width: grid.px(1)),
           slot(1),

@@ -11,6 +11,7 @@ import 'pixel_box.dart';
 import 'pixel_grid.dart';
 import 'pixel_rpg.dart';
 import 'pixel_text.dart';
+import 'pixel_text_3d.dart';
 
 export 'mjdq_amount.dart';
 
@@ -65,6 +66,7 @@ class PixelButton extends StatefulWidget {
     this.variant = PixelButtonVariant.primary,
     this.icon,
     this.expand = false,
+    this.compact = false,
     this.loading = false,
     this.iconScale = 3,
     this.iconSize,
@@ -77,6 +79,7 @@ class PixelButton extends StatefulWidget {
   final PixelButtonVariant variant;
   final PixelArt? icon;
   final bool expand;
+  final bool compact;
   final bool loading;
   final int iconScale;
   final double? iconSize;
@@ -101,6 +104,7 @@ class _PixelButtonState extends State<PixelButton> {
     final textColor = enabled
         ? (widget.textColor ?? _buttonText(widget.variant))
         : PixelPalette.slate;
+    final iconBox = widget.iconSize ?? (widget.compact ? 16.0 : null);
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -109,33 +113,43 @@ class _PixelButtonState extends State<PixelButton> {
           _SteppedDots(color: textColor),
           SizedBox(width: grid.px(2)),
         ] else if (widget.icon != null) ...[
-          if (widget.iconSize != null)
-            SizedBox.square(
-              dimension: widget.iconSize,
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: PixelSprite(widget.icon!, scale: widget.iconScale),
-              ),
-            )
+          if (iconBox != null)
+            PixelIconFit(widget.icon!, box: iconBox)
           else
             PixelSprite(widget.icon!, scale: widget.iconScale),
-          SizedBox(width: grid.px(2)),
+          SizedBox(width: widget.compact ? 6 : grid.px(2)),
         ],
         // Plan 126e: long labels wrap to a second line instead of scaling the
         // pixel font down to a blurry size.
         Flexible(
           child: ShadowText(
             widget.label,
-            style: PixelType.label(context, color: textColor).copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 2,
-            softWrap: true,
+            style: (widget.compact
+                    ? PixelType.small(context, color: textColor)
+                    : PixelType.label(context, color: textColor))
+                .copyWith(fontWeight: FontWeight.w700),
+            maxLines: widget.compact ? 1 : 2,
+            softWrap: !widget.compact,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
           ),
         ),
       ],
+    );
+    final panel = PixelPanel(
+      style: style,
+      padding: widget.compact ? 1 : 2,
+      pressed: _down,
+      child: Padding(
+        padding: widget.compact
+            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+            : EdgeInsets.zero,
+        child: Center(
+          widthFactor: widget.expand ? null : 1,
+          heightFactor: 1,
+          child: content,
+        ),
+      ),
     );
     return Semantics(
       button: true,
@@ -157,6 +171,7 @@ class _PixelButtonState extends State<PixelButton> {
             ),
           },
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTapDown: enabled ? (_) => setState(() => _down = true) : null,
             onTapCancel: enabled ? () => setState(() => _down = false) : null,
             onTapUp: enabled
@@ -168,22 +183,17 @@ class _PixelButtonState extends State<PixelButton> {
                 : null,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  border: _focused
-                      ? Border.all(color: PixelPalette.ink, width: 2)
-                      : null,
-                ),
-                child: PixelPanel(
-                  style: style,
-                  padding: 2,
-                  pressed: _down,
-                  child: Center(
-                    widthFactor: widget.expand ? null : 1,
-                    heightFactor: 1,
-                    child: content,
+              child: Align(
+                alignment: Alignment.center,
+                widthFactor: widget.expand ? null : 1,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    border: _focused
+                        ? Border.all(color: PixelPalette.ink, width: 2)
+                        : null,
                   ),
+                  child: panel,
                 ),
               ),
             ),
@@ -204,10 +214,14 @@ class PixelIconButton extends StatefulWidget {
     this.iconScale = 3,
     this.iconHeight,
     this.boxed = true,
+    this.compact = false,
+    this.badge,
   });
 
   /// false: the icon alone, no box behind it (still a 48 px target).
   final bool boxed;
+  final bool compact;
+  final String? badge;
   final PixelArt icon;
   final String semanticLabel;
   final VoidCallback? onPressed;
@@ -233,12 +247,70 @@ class _PixelIconButtonState extends State<PixelIconButton> {
             .round()
             .clamp(1, 64)
             .toInt();
+    final iconWidget = widget.compact
+        ? PixelIconFit(widget.icon, box: widget.iconHeight ?? 18)
+        : PixelSprite(widget.icon, scale: scale);
+
+    Widget visual = widget.boxed
+        ? PixelPanel(
+            style: enabled ? widget.style : _disabledStyle,
+            padding: widget.compact ? 1 : 2,
+            pressed: _down,
+            child: SizedBox.square(
+              dimension: widget.compact ? 28 : null,
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: iconWidget,
+              ),
+            ),
+          )
+        : Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Transform.translate(
+              offset: Offset(0, _down ? 1 : 0),
+              child: iconWidget,
+            ),
+          );
+
+    if (widget.badge != null && widget.badge!.isNotEmpty) {
+      visual = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          visual,
+          Positioned(
+            right: -3,
+            top: -3,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+              decoration: BoxDecoration(
+                color: PixelPalette.green,
+                border: Border.all(color: PixelPalette.ink, width: 1.5),
+              ),
+              child: Text(
+                widget.badge!,
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(
+                  fontSize: 9,
+                  height: 1.0,
+                  fontWeight: FontWeight.w800,
+                  color: PixelPalette.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Semantics(
       button: true,
       enabled: enabled,
       label: widget.semanticLabel,
       child: ExcludeSemantics(
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTapDown: enabled ? (_) => setState(() => _down = true) : null,
           onTapCancel: enabled ? () => setState(() => _down = false) : null,
           onTapUp: enabled
@@ -250,25 +322,11 @@ class _PixelIconButtonState extends State<PixelIconButton> {
               : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: widget.boxed
-                ? PixelPanel(
-                    style: enabled ? widget.style : _disabledStyle,
-                    padding: 2,
-                    pressed: _down,
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: PixelSprite(widget.icon, scale: scale),
-                    ),
-                  )
-                : Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Transform.translate(
-                      offset: Offset(0, _down ? 1 : 0),
-                      child: PixelSprite(widget.icon, scale: scale),
-                    ),
-                  ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: visual,
+            ),
           ),
         ),
       ),

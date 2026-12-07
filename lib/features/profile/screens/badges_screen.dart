@@ -9,6 +9,7 @@ import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
+import '../../../core/pixel/pixel_item_slot.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_rpg.dart';
 import '../../../core/pixel/pixel_text.dart';
@@ -34,25 +35,6 @@ const _medalEarned = PixelArt('medalEarned', [
   '...ssuussuuss...',
   '....ssssssss....',
   '.....ssssss.....',
-  '................',
-]);
-
-const _medalLocked = PixelArt('medalLocked', [
-  '....mm....mm....',
-  '....mmm..mmm....',
-  '.....mm..mm.....',
-  '.....mmmmmm.....',
-  '......mmmm......',
-  '....kkkkkkkk....',
-  '...kkppkkppkk...',
-  '..kkppppppppkk..',
-  '..kkppppppppkk..',
-  '..kkppkkkkppkk..',
-  '..kkppkkkkppkk..',
-  '..kkppppppppkk..',
-  '...kkppkkppkk...',
-  '....kkkkkkkk....',
-  '.....kkkkkk.....',
   '................',
 ]);
 
@@ -287,21 +269,13 @@ class BadgesScreen extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PixelPanel(
-            style: isEarned ? PixelBoxStyle.gold : PixelBoxStyle.stone,
-            padding: 1,
-            child: SizedBox(
-              width: grid.px(12),
-              height: grid.px(12),
-              child: Center(
-                child: PixelSprite(
-                  isEarned
-                      ? SukiBadgeArt.byKey[badge.id] ?? _medalEarned
-                      : _medalLocked,
-                  scale: 2,
-                ),
-              ),
-            ),
+          PixelItemSlot(
+            icon: SukiBadgeArt.byKey[badge.id] ?? _medalEarned,
+            size: 48,
+            filled: isEarned,
+            style: isEarned
+                ? PixelItemSlotStyle.wood
+                : PixelItemSlotStyle.stone,
           ),
           SizedBox(width: grid.px(2)),
           Expanded(
