@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -229,20 +230,27 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ],
                   ),
                   Expanded(
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        grid.gutter,
-                        grid.px(3),
-                        grid.gutter,
-                        grid.px(8) + MediaQuery.paddingOf(context).bottom,
-                      ),
-                      children: [
-                        if (_pushOn == false) ...[
-                          _pushCard(context, grid),
-                          SizedBox(height: grid.px(3)),
+                    child: RefreshIndicator(
+                      key: const ValueKey('notifications_refresh'),
+                      color: PixelPalette.green,
+                      backgroundColor: PixelPalette.parchment,
+                      onRefresh: _load,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          grid.gutter,
+                          grid.px(3),
+                          grid.gutter,
+                          grid.px(8) + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        children: [
+                          if (_pushOn == false) ...[
+                            _pushCard(context, grid),
+                            SizedBox(height: grid.px(3)),
+                          ],
+                          _inbox(context, grid),
                         ],
-                        _inbox(context, grid),
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -287,6 +295,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         style: PixelBoxStyle.parchment,
         child: PixelEmptyState(
           key: const ValueKey('notifications_empty'),
+          icon: DesignerArt.notifBell,
           title: 'All caught up',
           message:
               'You’re all caught up. Funding and quest updates will appear here.',
