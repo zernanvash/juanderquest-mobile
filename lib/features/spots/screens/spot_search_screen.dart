@@ -5,9 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
-import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
@@ -20,6 +18,7 @@ import '../../../core/dev/test_content.dart';
 import '../../../core/theme/app_theme.dart';
 import '../models/spot_model.dart';
 import '../providers/spot_discovery_provider.dart';
+import '../widgets/spot_like_heart.dart';
 
 /// Dedicated Search & Discovery Workstation Screen for JuanDerQuest Mobile.
 class SpotSearchScreen extends ConsumerStatefulWidget {
@@ -705,20 +704,19 @@ class _SpotSearchScreenState extends ConsumerState<SpotSearchScreen> {
                         spot.imageUrl!,
                         fit: BoxFit.cover,
                         filterQuality: FilterQuality.medium,
-                        errorBuilder: (_, __, ___) => const DitherBackground(
-                          top: PixelPalette.greenMid,
-                          bottom: PixelPalette.green,
-                        ),
+                        errorBuilder: (_, __, ___) =>
+                            const PixelPhotoPlaceholder(),
                       ),
                     ),
+                    // Plan 131 A.3.2: a quest marker only, never a made-up
+                    // reward amount.
                     if (spot.questId != null && spot.questId!.isNotEmpty)
                       Positioned(
                         top: grid.px(1),
                         right: grid.px(1),
-                        child: const MjdqChip(
-                          250,
-                          sign: true,
-                          suffix: 'Bounty',
+                        child: const PixelChip(
+                          'QUEST',
+                          key: ValueKey('search_quest_marker'),
                         ),
                       ),
                   ],
@@ -736,28 +734,32 @@ class _SpotSearchScreenState extends ConsumerState<SpotSearchScreen> {
                 key: ValueKey('search_like_${spot.id}'),
                 onTap: () =>
                     ref.read(spotDiscoveryProvider.notifier).toggleLiked(spot),
-                child: PixelPanel(
-                  style: isLiked ? PixelBoxStyle.red : PixelBoxStyle.slot,
-                  padding: 1,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PixelSprite(
-                        isLiked
-                            ? DesignerArt.heartLiked
-                            : DesignerArt.heartUnliked,
-                        scale: 2,
+                behavior: HitTestBehavior.opaque,
+                // Plan 131 D.1: 48 dp hit target around the heart pill.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Center(
+                    widthFactor: 1,
+                    child: PixelPanel(
+                      style: isLiked ? PixelBoxStyle.red : PixelBoxStyle.slot,
+                      padding: 1,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SpotLikeHeartIcon(liked: isLiked, box: 20),
+                          SizedBox(width: grid.px(1)),
+                          Text(
+                            '$likeCount',
+                            style: PixelType.small(
+                              context,
+                              color: isLiked
+                                  ? PixelPalette.white
+                                  : PixelPalette.ink,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: grid.px(1)),
-                      Text(
-                        '$likeCount',
-                        style: PixelType.small(
-                          context,
-                          color:
-                              isLiked ? PixelPalette.white : PixelPalette.ink,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
