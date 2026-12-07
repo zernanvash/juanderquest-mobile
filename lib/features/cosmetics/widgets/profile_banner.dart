@@ -68,7 +68,9 @@ class _ProfileBannerState extends State<ProfileBanner>
 
   void _syncTicker() {
     // Procedural banners redraw from the clock; gradient banners drift slowly with it.
-    final shouldAnimate = widget.animate &&
+    // Never run a ticker when asset is null (static default dither background).
+    final shouldAnimate = widget.asset != null &&
+        widget.animate &&
         (widget.forceMotion || !_reduceMotion) &&
         (!_isProcedural || widget.seed != null);
     if (shouldAnimate) {

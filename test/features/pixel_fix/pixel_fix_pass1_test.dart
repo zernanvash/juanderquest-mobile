@@ -261,7 +261,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Profile avatar is square and the banner is dithered',
+  testWidgets('Profile uses circular CosmeticAvatar and full-bleed ProfileBanner',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -286,8 +286,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(CosmeticAvatar), findsNothing);
-    expect(find.byType(ProfileBanner), findsNothing);
+    expect(find.byType(CosmeticAvatar), findsOneWidget);
+    expect(find.byType(ProfileBanner), findsOneWidget);
     expect(find.byType(DitherBackground), findsWidgets);
   });
 }
