@@ -100,6 +100,8 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
     showPixelDialog<void>(
       context: context,
       title: 'Redeem voucher',
+      // Plan 131 A.1: the content has its own Cancel/Confirm; no stray OK.
+      actions: const [],
       content: Consumer(
         builder: (dialogContext, ref, _) {
           final isRedeeming = ref.watch(voucherProvider).isRedeeming;
@@ -363,43 +365,48 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                         ),
                       ],
                     ),
-                  Expanded(
-                    child: ListView(
-                      key: ValueKey('shop_list_${_selectedTab ?? "hub"}'),
-                      padding: EdgeInsets.fromLTRB(
-                        grid.gutter,
-                        grid.px(3),
-                        grid.gutter,
-                        grid.px(8) + MediaQuery.paddingOf(context).bottom,
+                    Expanded(
+                      child: ListView(
+                        key: ValueKey('shop_list_${_selectedTab ?? "hub"}'),
+                        padding: EdgeInsets.fromLTRB(
+                          grid.gutter,
+                          grid.px(3),
+                          grid.gutter,
+                          grid.px(8) + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        children: [
+                          if (user?.hasBoundWallet != true) ...[
+                            _walletPrompt(context, grid),
+                            SizedBox(height: grid.px(3)),
+                          ],
+                          if (_selectedTab == null)
+                            _hub(context, grid, cosmeticsState, voucherState)
+                          else ...[
+                            _categoryHeader(context, grid),
+                            SizedBox(height: grid.px(3)),
+                          ],
+                          if (_selectedTab == null)
+                            const SizedBox.shrink()
+                          else if (_selectedTab == 0)
+                            _cosmetics(context, grid, cosmeticsState, points)
+                          else if (_selectedTab == 1)
+                            _vouchers(context, grid, voucherState, points)
+                          else if (_selectedTab == 2)
+                            _teasers(context, grid, cosmeticsState)
+                          else
+                            _myItems(
+                                context,
+                                grid,
+                                cosmeticsState,
+                                voucherState,
+                                user?.displayName ?? 'Traveler',
+                                user?.avatarUrl),
+                        ],
                       ),
-                      children: [
-                        if (user?.hasBoundWallet != true) ...[
-                          _walletPrompt(context, grid),
-                          SizedBox(height: grid.px(3)),
-                        ],
-                        if (_selectedTab == null)
-                          _hub(context, grid, cosmeticsState, voucherState)
-                        else ...[
-                          _categoryHeader(context, grid),
-                          SizedBox(height: grid.px(3)),
-                        ],
-                        if (_selectedTab == null)
-                          const SizedBox.shrink()
-                        else if (_selectedTab == 0)
-                          _cosmetics(context, grid, cosmeticsState, points)
-                        else if (_selectedTab == 1)
-                          _vouchers(context, grid, voucherState, points)
-                        else if (_selectedTab == 2)
-                          _teasers(context, grid, cosmeticsState)
-                        else
-                          _myItems(context, grid, cosmeticsState, voucherState,
-                              user?.displayName ?? 'Traveler', user?.avatarUrl),
-                      ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },

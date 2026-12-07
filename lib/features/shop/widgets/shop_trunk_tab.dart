@@ -36,6 +36,7 @@ extension _ShopTrunkTab on _ShopScreenState {
         if (!_inventoryVouchers && state.owned.isEmpty)
           const PixelEmptyState(
             key: ValueKey('shop_owned_empty'),
+            icon: DesignerArt.navProfile,
             title: 'No cosmetics owned',
             message: 'Browse the shop to get started.',
           )
@@ -134,6 +135,7 @@ extension _ShopTrunkTab on _ShopScreenState {
         else if (voucherState.redeemedVouchers.isEmpty)
           PixelEmptyState(
             key: const ValueKey('shop_redeemed_empty'),
+            icon: DesignerArt.handshake,
             title: 'No redeemed vouchers yet',
             message:
                 'Complete quests to earn points and explore rewards from participating local merchants.',

@@ -19,6 +19,7 @@ extension _ShopCosmeticsTab on _ShopScreenState {
     if (state.items.isEmpty) {
       return const PixelEmptyState(
         key: ValueKey('shop_cosmetics_empty'),
+        icon: DesignerArt.gem,
         title: 'No cosmetics yet',
         message: 'Check back soon for new looks.',
       );
@@ -62,26 +63,39 @@ extension _ShopCosmeticsTab on _ShopScreenState {
           ],
         ),
         SizedBox(height: grid.px(2)),
-        PixelPanel(
-          style: PixelBoxStyle.parchment,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PixelSectionTitle(
-                _ShopScreenState._filters.firstWhere((f) => f.$1 == _filter).$2,
-                icon: DesignerArt.gem,
-                value: '${visibleItems.length}',
-                valueColor: PixelPalette.greenDark,
-              ),
-              SizedBox(height: grid.px(1)),
-              for (var i = 0; i < visibleItems.length; i++) ...[
-                if (i > 0)
-                  Container(height: grid.unit, color: PixelPalette.paperDim),
-                _cosmeticCard(context, grid, visibleItems[i], points, live),
+        // Plan 131 A.3.3: an empty filter shows an empty state, not a
+        // blank box with "0".
+        if (visibleItems.isEmpty)
+          PixelEmptyState(
+            key: ValueKey('shop_filter_empty_$_filter'),
+            icon: DesignerArt.gem,
+            title:
+                'No ${_ShopScreenState._filters.firstWhere((f) => f.$1 == _filter).$2.toLowerCase()} yet',
+            message: 'Check back soon for new looks.',
+          )
+        else
+          PixelPanel(
+            style: PixelBoxStyle.parchment,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PixelSectionTitle(
+                  _ShopScreenState._filters
+                      .firstWhere((f) => f.$1 == _filter)
+                      .$2,
+                  icon: DesignerArt.gem,
+                  value: '${visibleItems.length}',
+                  valueColor: PixelPalette.greenDark,
+                ),
+                SizedBox(height: grid.px(1)),
+                for (var i = 0; i < visibleItems.length; i++) ...[
+                  if (i > 0)
+                    Container(height: grid.unit, color: PixelPalette.paperDim),
+                  _cosmeticCard(context, grid, visibleItems[i], points, live),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -204,6 +218,7 @@ extension _ShopCosmeticsTab on _ShopScreenState {
     if (state.teasers.isEmpty) {
       return const PixelEmptyState(
         key: ValueKey('shop_teasers_empty'),
+        icon: DesignerArt.navShop,
         title: 'More is coming',
         message: 'More shop features are coming soon.',
       );

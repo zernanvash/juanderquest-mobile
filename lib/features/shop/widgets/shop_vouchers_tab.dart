@@ -19,6 +19,7 @@ extension _ShopVouchersTab on _ShopScreenState {
     if (state.vouchers.isEmpty) {
       return PixelEmptyState(
         key: const ValueKey('shop_vouchers_empty'),
+        icon: DesignerArt.handshake,
         title: 'No active vouchers',
         message: 'Check back soon for new partner merchant offers.',
         action: PixelButton(
@@ -152,16 +153,17 @@ extension _ShopVouchersTab on _ShopScreenState {
                         ? 'Redeem voucher'
                         : 'Need ${voucher.costPoints - userPoints} more mJDQ',
                 expand: true,
-                onPressed: canAfford && voucher.redeemable && !voucher.isOutOfStock
-                    ? () async {
-                        // Owner 2026-11-19: vouchers need no wallet.
-                        _showVoucherConfirmationDialog(
-                          context: context,
-                          voucher: voucher,
-                          userPoints: userPoints,
-                        );
-                      }
-                    : null,
+                onPressed:
+                    canAfford && voucher.redeemable && !voucher.isOutOfStock
+                        ? () async {
+                            // Owner 2026-11-19: vouchers need no wallet.
+                            _showVoucherConfirmationDialog(
+                              context: context,
+                              voucher: voucher,
+                              userPoints: userPoints,
+                            );
+                          }
+                        : null,
               ),
           ],
         ),
