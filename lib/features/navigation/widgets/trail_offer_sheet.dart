@@ -56,10 +56,20 @@ class _TrailOfferSheetState extends ConsumerState<TrailOfferSheet> {
   bool _isConfirmingUnlock = false;
   String? _error;
 
+  /// Plan 132: the budget strip made the body taller, so the unlock
+  /// confirmation is scrolled into view when it appears.
+  final _scroll = ScrollController();
+
   @override
   void initState() {
     super.initState();
     _loadDetail();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDetail() async {
@@ -101,6 +111,11 @@ class _TrailOfferSheetState extends ConsumerState<TrailOfferSheet> {
     final price = detail.unlockRule.pricePoints ?? 0;
     if (!isFree && !detail.isUnlocked && price > 0 && !_isConfirmingUnlock) {
       setState(() => _isConfirmingUnlock = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
       return;
     }
 
@@ -269,6 +284,7 @@ class _TrailOfferSheetState extends ConsumerState<TrailOfferSheet> {
 
         Expanded(
           child: ListView(
+            controller: _scroll,
             padding: EdgeInsets.all(grid.px(3)),
             children: [
               Text(

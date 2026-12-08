@@ -142,6 +142,10 @@ import 'package:juanderquest_app/features/suki/screens/suki_cards_screen.dart';
 import 'package:juanderquest_app/features/suki/widgets/shop_suki_section.dart';
 import 'package:juanderquest_app/features/suki/widgets/spot_suki_row.dart';
 import 'package:juanderquest_app/features/suki/widgets/suki_pass_sheet.dart';
+import 'package:juanderquest_app/core/pixel/pixel_sheet.dart';
+import 'package:juanderquest_app/features/trail_budget/models/trail_budget.dart';
+import 'package:juanderquest_app/features/trail_budget/services/trail_budget_vault.dart';
+import 'package:juanderquest_app/features/trail_budget/widgets/trail_budget_sheet.dart';
 
 // Inert Subclasses to prevent Dio/network calls and pending timers
 class _MockQuestBuilderRepo extends QuestBuilderRepository {
@@ -3154,6 +3158,135 @@ void main() {
           );
         });
 
+        for (final tab in TrailBudgetTab.values) {
+          testWidgets(
+              'Plan 132 TrailBudgetSheet (${tab.name}) does not overflow in $label at 2.0x text',
+              (tester) async {
+            const budgetStops = [
+              TrailStop(
+                position: 1,
+                spotId: 'b1',
+                name: 'Hundred Islands National Park Boat Terminal',
+                municipality: 'Alaminos',
+                category: 'nature_outdoors',
+                lat: 16.2,
+                lng: 119.98,
+                arriveOffsetMin: 10,
+                dwellMin: 60,
+                legMinutes: 30,
+                legKm: 25,
+                checkinRadiusM: 100,
+                narration: '',
+              ),
+              TrailStop(
+                position: 2,
+                spotId: 'b2',
+                name: 'Kubo Seafood Eatery',
+                municipality: 'Bolinao',
+                category: 'eat_drink',
+                lat: 16.3,
+                lng: 119.8,
+                arriveOffsetMin: 90,
+                dwellMin: 45,
+                legMinutes: 40,
+                legKm: 30,
+                checkinRadiusM: 100,
+                narration: '',
+              ),
+            ];
+            final vault = _OverflowBudgetVault()
+              ..store['budget-trail'] = TrailBudgetPlan(
+                trailId: 'budget-trail',
+                trailTitle: 'Coastal Barkada Run',
+                totalBudgetPhp: 2500,
+                travelersCount: 12,
+                allocations: const {
+                  BudgetCategory.transport: 800,
+                  BudgetCategory.food: 1200,
+                },
+                expenses: [
+                  TrailExpense(
+                    id: 'e1',
+                    category: BudgetCategory.entrance,
+                    amountPhp: 2900,
+                    note: 'Island hopping boat and entrance for the group',
+                    stopPosition: 1,
+                    stopName: budgetStops.first.name,
+                    createdAt: DateTime.utc(2026, 12, 8),
+                  ),
+                ],
+                updatedAt: DateTime.utc(2026, 12, 8),
+              );
+            await testScreenOverflow(
+              tester,
+              Scaffold(
+                body: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: PixelSheetFrame(
+                    title: 'Coastal Barkada Run with a forty-char title',
+                    subtitle: 'Trip purse',
+                    size: PixelSheetSize.tall,
+                    child: TrailBudgetSheet(
+                      trailId: 'budget-trail',
+                      trailTitle: 'Coastal Barkada Run',
+                      totalKm: 55,
+                      totalMinutes: 360,
+                      stops: budgetStops,
+                      initialTab: tab,
+                    ),
+                  ),
+                ),
+              ),
+              size,
+              2.0,
+              clampScale: false,
+              extraOverrides: [
+                trailBudgetVaultProvider.overrideWithValue(vault),
+              ],
+            );
+          });
+        }
+
+        testWidgets(
+            'Plan 132 arrive card with + LOG ₱ does not overflow in $label at 2.0x text',
+            (tester) async {
+          const stop = TrailStop(
+            position: 1,
+            spotId: 's1',
+            name: 'Capitol Building',
+            municipality: 'Lingayen',
+            category: 'culture_heritage',
+            lat: 16.0218,
+            lng: 120.2319,
+            arriveOffsetMin: 10,
+            dwellMin: 15,
+            legMinutes: 10,
+            legKm: 4.0,
+            checkinRadiusM: 60,
+            checkedIn: true,
+            narration: 'Stop 1',
+          );
+          await testScreenOverflow(
+            tester,
+            Scaffold(
+              body: AdventureArriveOverlay(
+                checkedInStop: stop,
+                stops: const [stop],
+                totalStops: 2,
+                destinationName: target.name,
+                onRecordStopVlog: () {},
+                onLogExpense: () {},
+                onContinueCheckIn: () {},
+                onDone: () {},
+              ),
+            ),
+            size,
+            2.0,
+            clampScale: false,
+          );
+          expect(find.byKey(const ValueKey('arrive_log_expense')), findsOneWidget);
+        });
+
         testWidgets(
             '87 RoutePreviewSheet closed + open does not overflow in $label at 2.0x text and GO stays visible',
             (tester) async {
@@ -4132,4 +4265,20 @@ class _OverflowMerchantApi extends MerchantApi {
               'Visitor engagement metrics, point staking, and live automated checkout are deferred.',
         },
       });
+}
+
+/// Plan 132: keeps the trip purse in memory for overflow cases.
+class _OverflowBudgetVault extends TrailBudgetVault {
+  final Map<String, TrailBudgetPlan> store = {};
+
+  @override
+  Future<TrailBudgetPlan?> loadBudget(String trailId) async => store[trailId];
+
+  @override
+  Future<void> saveBudget(TrailBudgetPlan plan) async =>
+      store[plan.trailId] = plan;
+
+  @override
+  Future<Map<String, TrailBudgetPlan>> loadAllBudgets() async =>
+      Map.of(store);
 }
