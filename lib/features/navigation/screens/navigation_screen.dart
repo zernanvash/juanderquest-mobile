@@ -18,6 +18,8 @@ import '../../map/engine/maplibre_jdq_map.dart';
 import '../../onboarding/page_tutorials.dart';
 import '../../trail/models/trail_models.dart';
 import '../../trail/services/trails_api.dart';
+import '../../trail_budget/services/trail_budget_vault.dart';
+import '../../trail_budget/widgets/trail_budget_sheet.dart';
 import '../../trail_vlog/models/vlog_manifest.dart';
 import '../../trail_vlog/services/trail_vlog_vault.dart';
 import '../../trail_vlog/widgets/pixel_vlog_recorder_sheet.dart';
@@ -761,9 +763,12 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
                               // Right-edge 48dp square controls
                               Column(
                                 mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   if (navState.selectedTrail != null &&
                                       !navState.isTrailCompleted) ...[
+                                    _budgetPill(navState),
+                                    const SizedBox(height: 8),
                                     _squareMapButton(
                                       key: const ValueKey('nav_road_vlog_clip'),
                                       label: '+CLIP',
@@ -951,6 +956,15 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
                                 navState.selectedTrail != null
                             ? () => unawaited(_openTrailVlogStudio(navState))
                             : null,
+                        onLogExpense: navState.selectedTrail != null &&
+                                navState.lastCheckedInStop != null
+                            ? () => unawaited(_openTrailBudget(
+                                  navState,
+                                  stopPosition:
+                                      navState.lastCheckedInStop!.position,
+                                  openLogForm: true,
+                                ))
+                            : null,
                         onContinueCheckIn: () =>
                             unawaited(notifier.continueAfterCheckIn()),
                         onDone: () {
@@ -1016,6 +1030,87 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen>
             style: PixelType.small(context, color: PixelPalette.slate),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Plan 132: opens the trip purse for the active trail.
+  Future<void> _openTrailBudget(
+    NavigationState navState, {
+    int? stopPosition,
+    bool openLogForm = false,
+  }) async {
+    final trail = navState.selectedTrail;
+    if (trail == null) return;
+    await TrailBudgetSheet.show(
+      context,
+      trailId: trail.id,
+      trailTitle: trail.title,
+      totalKm: trail.totalKm,
+      totalMinutes: trail.totalMinutes,
+      stops: trail.stops,
+      initialStopPosition: stopPosition,
+      initialTab:
+          openLogForm ? TrailBudgetTab.expenses : TrailBudgetTab.allocate,
+      openLogForm: openLogForm,
+    );
+  }
+
+  /// Plan 132: `₱spent/₱budget` pill on the trail HUD; amber near the limit,
+  /// red when over.
+  Widget _budgetPill(NavigationState navState) {
+    final trail = navState.selectedTrail!;
+    final plan = ref.watch(trailBudgetProvider(trail.id)).valueOrNull;
+    final label = trailBudgetShortLabel(plan);
+    final bg = plan == null
+        ? PixelPalette.cream
+        : plan.isOverBudget
+            ? PixelPalette.redLight
+            : plan.isNearLimit
+                ? PixelPalette.sunLight
+                : PixelPalette.cream;
+    return Semantics(
+      button: true,
+      label: 'Trip purse $label',
+      child: InkWell(
+        key: const ValueKey('nav_trail_budget_pill'),
+        onTap: () => unawaited(_openTrailBudget(
+          navState,
+          stopPosition: navState.currentStopNumber,
+        )),
+        child: Container(
+          constraints: const BoxConstraints(
+            minWidth: 48,
+            minHeight: 48,
+            maxWidth: 128,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: bg,
+            border: const Border.fromBorderSide(
+              BorderSide(color: PixelPalette.ink, width: 2),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: PixelPalette.ink,
+                offset: Offset(3, 3),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: PixelType.small(
+                context,
+                color: PixelPalette.ink,
+              ).copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
       ),
     );
   }

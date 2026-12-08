@@ -18,6 +18,9 @@ import '../../core/pixel/pixel_text.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/providers/auth_provider.dart';
 import '../navigation/widgets/nav_pixel_art.dart';
+import '../trail_budget/models/trail_budget.dart';
+import '../trail_budget/services/trail_budget_vault.dart';
+import '../trail_budget/widgets/trail_budget_sheet.dart';
 import '../trail_vlog/models/vlog_manifest.dart';
 import '../trail_vlog/services/trail_vlog_vault.dart';
 import '../trail_vlog/widgets/trail_vlog_studio_sheet.dart';
@@ -121,6 +124,31 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
       _createKey = TrailsApi.newIdempotencyKey();
       _createError = null;
     });
+  }
+
+  /// Plan 132: opens the trip purse; loads the stops when it can so the
+  /// BY STOP ledger works, and falls back to the trail's theme offline.
+  Future<void> _openBudget(NearbyTrail trail) async {
+    List<TrailStop> stops = const [];
+    try {
+      final detail = await ref
+          .read(trailsApiProvider)
+          .fetchTrail(trail.id)
+          .timeout(const Duration(seconds: 8));
+      stops = detail.stops;
+    } catch (_) {
+      // Offline or locked: the purse still works without per-stop rows.
+    }
+    if (!mounted) return;
+    await TrailBudgetSheet.show(
+      context,
+      trailId: trail.id,
+      trailTitle: trail.title,
+      totalKm: trail.totalKm,
+      totalMinutes: trail.totalMinutes,
+      stops: stops,
+      stopCategories: [trail.theme],
+    );
   }
 
   Future<void> _openTrail(NearbyTrail trail) async {
@@ -318,6 +346,9 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
         ),
       ];
     }
+    // Plan 132: saved trip purses, for the budget button on each card.
+    final budgets = ref.watch(allTrailBudgetsProvider).valueOrNull ??
+        const <String, TrailBudgetPlan>{};
     final items = _catalog?.items ?? const <NearbyTrail>[];
     final shown = _tab == 0
         ? items.where((t) => t.tier != TrailTier.personal).toList()
@@ -373,6 +404,10 @@ class _TrailCatalogScreenState extends ConsumerState<TrailCatalogScreen> {
           trail: trail,
           busy: _busyTrailId == trail.id,
           onTap: () => _openTrail(trail),
+          budget: budgets[trail.id],
+          onBudget: trail.isUnlocked || trail.tier == TrailTier.personal
+              ? () => _openBudget(trail)
+              : null,
         ),
         SizedBox(height: grid.px(2)),
       ],
@@ -493,11 +528,17 @@ class _TrailCard extends StatelessWidget {
     required this.trail,
     required this.busy,
     required this.onTap,
+    this.budget,
+    this.onBudget,
   });
 
   final NearbyTrail trail;
   final bool busy;
   final VoidCallback onTap;
+  final TrailBudgetPlan? budget;
+
+  /// Plan 132: null hides the budget button (locked trails).
+  final VoidCallback? onBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -572,6 +613,19 @@ class _TrailCard extends StatelessWidget {
                             : PixelPalette.slate,
                       ),
                     ),
+                    if (onBudget != null) ...[
+                      SizedBox(height: grid.px(1)),
+                      PixelButton(
+                        key: ValueKey('trail_budget_${trail.id}'),
+                        label: budget == null || budget!.totalBudgetPhp <= 0
+                            ? 'BUDGET'
+                            : trailBudgetShortLabel(budget),
+                        icon: trailBudgetCoinArt,
+                        compact: true,
+                        variant: PixelButtonVariant.secondary,
+                        onPressed: busy ? null : onBudget,
+                      ),
+                    ],
                   ],
                 ),
               ),

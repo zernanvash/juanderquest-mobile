@@ -492,7 +492,7 @@ class _TrailBudgetSheetState extends ConsumerState<TrailBudgetSheet> {
             sunken: true,
             padding: 2,
             child: Text(
-              'Per-stop logging opens once this trail is unlocked.',
+              'Stops show here once the trail is unlocked and loaded. Log trip-wide costs below.',
               style: PixelType.body(context, color: PixelPalette.slate),
             ),
           )

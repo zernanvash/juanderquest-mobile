@@ -31,6 +31,9 @@ class AdventureArriveOverlay extends StatefulWidget {
   final VoidCallback? onRecordStopVlog;
   final VoidCallback? onRecordFinalStopVlog;
   final VoidCallback? onOpenTrailVlogStudio;
+
+  /// Plan 132: logs a peso expense at the checked-in stop. Null hides it.
+  final VoidCallback? onLogExpense;
   final VoidCallback onContinueCheckIn;
   final VoidCallback onDone;
 
@@ -54,6 +57,7 @@ class AdventureArriveOverlay extends StatefulWidget {
     this.onRecordStopVlog,
     this.onRecordFinalStopVlog,
     this.onOpenTrailVlogStudio,
+    this.onLogExpense,
     required this.onContinueCheckIn,
     required this.onDone,
   });
@@ -276,6 +280,16 @@ class _AdventureArriveOverlayState extends State<AdventureArriveOverlay> {
                                       ? PixelPalette.paper
                                       : PixelPalette.ink,
                                   onPressed: widget.onRecordStopVlog,
+                                ),
+                              ],
+                              if (widget.onLogExpense != null) ...[
+                                SizedBox(height: grid.px(1)),
+                                PixelButton(
+                                  key: const ValueKey('arrive_log_expense'),
+                                  label: '+ LOG ₱',
+                                  compact: true,
+                                  variant: PixelButtonVariant.secondary,
+                                  onPressed: widget.onLogExpense,
                                 ),
                               ],
                               if (widget.nextStop != null) ...[

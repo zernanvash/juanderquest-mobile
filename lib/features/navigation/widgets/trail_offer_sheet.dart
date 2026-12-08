@@ -11,6 +11,9 @@ import '../../../core/pixel/pixel_text_3d.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../trail/models/trail_models.dart';
 import '../../trail/services/trails_api.dart';
+import '../../trail_budget/models/trail_budget.dart';
+import '../../trail_budget/services/trail_budget_estimator.dart';
+import '../../trail_budget/widgets/trail_budget_sheet.dart';
 import 'nav_pixel_art.dart';
 import 'trail_route_thumbnail.dart';
 
@@ -129,6 +132,61 @@ class _TrailOfferSheetState extends ConsumerState<TrailOfferSheet> {
         });
       }
     }
+  }
+
+  /// Plan 132: stop categories for the budget estimate, best source first.
+  List<String> get _budgetCategories {
+    final detail = _detail;
+    if (detail != null && detail.stops.isNotEmpty) {
+      return [for (final s in detail.stops) s.category];
+    }
+    if (detail != null && detail.preview.isNotEmpty) {
+      return [for (final p in detail.preview) p.category];
+    }
+    return [widget.trail.theme];
+  }
+
+  /// Plan 132: a rough trip cost and a shortcut into the trip purse.
+  Widget _budgetStrip(BuildContext context) {
+    final estimate = TrailBudgetEstimator.total(TrailBudgetEstimator.estimate(
+      totalKm: widget.trail.totalKm,
+      totalMinutes: widget.trail.totalMinutes,
+      stopCategories: _budgetCategories,
+    ));
+    return PixelPanel(
+      style: PixelBoxStyle.slot,
+      sunken: true,
+      padding: 2,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            'Est. ~${formatPhp(estimate)} per person',
+            key: const ValueKey('trail_offer_budget_estimate'),
+            style: PixelType.body(context, color: PixelPalette.woodDeep),
+          ),
+          PixelButton(
+            key: const ValueKey('trail_offer_plan_budget'),
+            label: 'PLAN BUDGET',
+            icon: NavPixelArt.coin,
+            compact: true,
+            variant: PixelButtonVariant.secondary,
+            onPressed: () => TrailBudgetSheet.show(
+              context,
+              trailId: widget.trail.id,
+              trailTitle: widget.trail.title,
+              totalKm: widget.trail.totalKm,
+              totalMinutes: widget.trail.totalMinutes,
+              stops: _detail?.stops ?? const [],
+              stopCategories: _budgetCategories,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -311,6 +369,8 @@ class _TrailOfferSheetState extends ConsumerState<TrailOfferSheet> {
                   ],
                 ),
               ),
+              SizedBox(height: grid.px(2)),
+              _budgetStrip(context),
               SizedBox(height: grid.px(2)),
 
               if (_isLoading)
