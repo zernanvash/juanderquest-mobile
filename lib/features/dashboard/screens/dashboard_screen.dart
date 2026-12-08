@@ -203,6 +203,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           filterQuality: FilterQuality.medium,
                         ),
                         actions: [
+                          // The strip takes most of the bar and shrinks to fit.
+                          // Expanded, not Flexible: a loose Flexible left its
+                          // unused width after the bell, so the bell and the
+                          // currencies sat off the right edge (owner
+                          // 2026-11-17). The strip aligns itself right.
+                          // Owner 2026-12-08: the currencies stay in the top
+                          // bar (Plan 131 had moved them under the hero).
+                          const Expanded(flex: 3, child: HomePurseStrip()),
                           Tooltip(
                             message: 'QR Scanner & My QR',
                             child: PixelIconButton(
@@ -258,15 +266,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           child: ListView(
                             padding: EdgeInsets.fromLTRB(
                               grid.gutter,
-                              4,
+                              grid.px(3),
                               grid.gutter,
                               24 + MediaQuery.paddingOf(context).bottom,
                             ),
                             children: [
-                              // Plan 131 B.3: the purse has its own row (it
-                              // was squeezed into the top bar).
-                              const HomePurseStrip(),
-                              const SizedBox(height: 4),
                               // Plan 100 WP-5: nearby-quiz alerts moved to the
                               // bell (Notifications); the Map keeps its banner.
                               // BAND 1: CONDENSED HERO, PURSE & NUMBERS

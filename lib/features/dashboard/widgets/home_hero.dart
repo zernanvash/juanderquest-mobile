@@ -336,7 +336,7 @@ class HomeHero extends ConsumerWidget {
 /// squeezed into the bar and scaled down below 48 dp); every slot keeps a
 /// 48 dp tap height and only its own content shrinks if space runs out.
 class HomePurseStrip extends ConsumerWidget {
-  const HomePurseStrip({super.key, this.color = PixelPalette.ink});
+  const HomePurseStrip({super.key, this.color = PixelPalette.paper});
 
   final Color color;
 
@@ -348,61 +348,62 @@ class HomePurseStrip extends ConsumerWidget {
     final points = user?.points ?? 0;
     final stampsCount = daily?.stamps;
     final repCount = user?.scoutReputation ?? 0;
-    Widget cell(Widget child) => Expanded(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Center(
-              child: FittedBox(fit: BoxFit.scaleDown, child: child),
-            ),
-          ),
-        );
-    return Row(
-      key: const ValueKey('home_hero_purse_bar'),
-      children: [
-        cell(Semantics(
-          button: true,
-          label: '$points mJDQ',
-          child: ExcludeSemantics(
-            child: GestureDetector(
-              key: const ValueKey('home_purse_mjdq'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => openRoute(context, '/shop'),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                    vertical: grid.px(1), horizontal: grid.px(2)),
-                child: MjdqAmount(
-                  points,
-                  animateOnIncrease: true,
-                  idleSpin: true,
-                  style: PixelType.body(context, color: color)
-                      .copyWith(fontWeight: FontWeight.w700),
+    return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Row(
+          key: const ValueKey('home_hero_purse_bar'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              button: true,
+              label: '$points mJDQ',
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  key: const ValueKey('home_purse_mjdq'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => openRoute(context, '/shop'),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: grid.px(1)),
+                    child: MjdqAmount(
+                      points,
+                      animateOnIncrease: true,
+                      idleSpin: true,
+                      // Owner 2026-11-17: smaller currencies.
+                      style: PixelType.body(context, color: color)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        )),
-        cell(_purseSlot(
-          context,
-          grid,
-          key: const ValueKey('home_purse_stamps'),
-          // Owner 2026-11-18 (v0.3.1): the designer stamp icon.
-          icon: DesignerArt.stampIcon,
-          value: stampsCount == null ? '–' : homeNumber(stampsCount),
-          semantics: stampsCount == null ? 'stamps' : '$stampsCount stamps',
-          onTap: () => context.push('/profile/badges'),
-        )),
-        cell(_purseSlot(
-          context,
-          grid,
-          key: const ValueKey('home_purse_rep'),
-          // Owner 2026-11-18: the smiley is reputation (new 13px art in v0.3.4).
-          icon: DesignerArt.repSmiley,
-          value: homeNumber(repCount),
-          semantics: '$repCount reputation',
-          onTap: () => context.push('/plaza'),
-        )),
-      ],
-    );
+            // Owner 2026-11-17: more room between the currencies.
+            SizedBox(width: grid.px(6)),
+            _purseSlot(
+              context,
+              grid,
+              key: const ValueKey('home_purse_stamps'),
+              // Owner 2026-11-18 (v0.3.1): the designer stamp icon.
+              icon: DesignerArt.stampIcon,
+              value: stampsCount == null ? '–' : homeNumber(stampsCount),
+              semantics:
+                  stampsCount == null ? 'stamps' : '$stampsCount stamps',
+              onTap: () => context.push('/profile/badges'),
+            ),
+            // Owner 2026-11-17: more room between the currencies.
+            SizedBox(width: grid.px(6)),
+            _purseSlot(
+              context,
+              grid,
+              key: const ValueKey('home_purse_rep'),
+              // Owner 2026-11-18: the smiley is reputation (new 13px art in v0.3.4).
+              icon: DesignerArt.repSmiley,
+              value: homeNumber(repCount),
+              semantics: '$repCount reputation',
+              onTap: () => context.push('/plaza'),
+            ),
+          ],
+        ));
   }
 
   Widget _purseSlot(
@@ -423,8 +424,7 @@ class HomePurseStrip extends ConsumerWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(
-                vertical: grid.px(1), horizontal: grid.px(2)),
+            padding: EdgeInsets.symmetric(vertical: grid.px(1)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
