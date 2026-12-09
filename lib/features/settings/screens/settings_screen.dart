@@ -100,12 +100,14 @@ class SettingsScreen extends ConsumerWidget {
                                   key: const ValueKey('settings_wallet'),
                                   pixelIcon: DesignerArt.gem,
                                   title: tr(context,
-                                      en: 'Web3 Wallet', tl: 'Web3 Wallet'),
+                                      en: 'Wallet & Blockchain',
+                                      tl: 'Wallet at Blockchain'),
                                   // Keeps the testnet disclosure in one word.
                                   value: user?.hasBoundWallet == true
                                       ? user!.formattedWalletAddress
                                       : 'Testnet',
-                                  onTap: () => context.push('/wallet/connect'),
+                                  onTap: () =>
+                                      context.push('/transactions?tab=account'),
                                 ),
                                 // Plan 131 B.2: kept here; proof history has
                                 // no other entry point in the app yet.

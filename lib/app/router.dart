@@ -575,8 +575,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => buildDirectionalSlidePage(
           context: context,
           state: state,
-          child: const TransactionsScreen(),
+          child: TransactionsScreen(
+            initialTab: state.uri.queryParameters['tab'] ?? 'transactions',
+          ),
         ),
+      ),
+      GoRoute(
+        path: '/wallet',
+        redirect: (context, state) => '/transactions',
+      ),
+      GoRoute(
+        path: '/blockchain',
+        redirect: (context, state) => '/transactions?tab=blockchain',
       ),
       GoRoute(
         path: '/plaza',
