@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/providers/auth_provider.dart';
@@ -138,6 +140,21 @@ class WalletAccountMeta {
   final bool? emailChangeEligible;
   final String? emailChangeReason;
 
+  /// Plain-language status for the server's reason code (never show the code).
+  String? get emailChangeBadge => switch (emailChangeReason) {
+        'WALLET_REQUIRED_FOR_EMAIL_CHANGE' => 'NEEDS WALLET',
+        'EMAIL_CHANGE_COOLDOWN' => 'PLEASE WAIT',
+        _ => null,
+      };
+
+  String? get emailChangeText => switch (emailChangeReason) {
+        'WALLET_REQUIRED_FOR_EMAIL_CHANGE' =>
+          'Link a wallet first. Changing your login email needs a wallet signature plus an email code.',
+        'EMAIL_CHANGE_COOLDOWN' =>
+          'You changed your email recently. Please wait before changing it again.',
+        _ => null,
+      };
+
   static const WalletAccountMeta empty = WalletAccountMeta();
 }
 
@@ -157,6 +174,10 @@ final chainInfoProvider =
   } catch (_) {}
   return ChainInfoModel.amoyFallback;
 });
+
+/// How often the badge list re-checks while a badge is queued or minting.
+final onChainBadgesPollIntervalProvider =
+    Provider<Duration>((ref) => const Duration(seconds: 20));
 
 final onChainBadgesProvider =
     FutureProvider.autoDispose<OnChainBadgesBundle>((ref) async {
@@ -185,6 +206,15 @@ final onChainBadgesProvider =
             tokenUrl: raw['tokenUrl']?.toString(),
           ),
         );
+      }
+      // Check again every 20 s while a badge is still being minted. The
+      // provider is autoDispose, so this stops when the tab closes.
+      if (badges.any((b) => b.state == 'queued' || b.state == 'minting')) {
+        final timer = Timer(
+          ref.read(onChainBadgesPollIntervalProvider),
+          ref.invalidateSelf,
+        );
+        ref.onDispose(timer.cancel);
       }
       return OnChainBadgesBundle(
         walletAddress: data['walletAddress']?.toString(),

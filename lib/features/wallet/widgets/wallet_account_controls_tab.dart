@@ -214,7 +214,8 @@ class _WalletAccountControlsTabState
                   PixelChip(
                     meta.emailChangeEligible == true
                         ? 'ELIGIBLE'
-                        : (hasWallet ? 'CHECK STATUS' : 'NEEDS WALLET'),
+                        : meta.emailChangeBadge ??
+                            (hasWallet ? 'UNAVAILABLE' : 'NEEDS WALLET'),
                     style: meta.emailChangeEligible == true
                         ? PixelBoxStyle.green
                         : PixelBoxStyle.slot,
@@ -226,7 +227,7 @@ class _WalletAccountControlsTabState
               ),
               SizedBox(height: grid.px(1)),
               Text(
-                meta.emailChangeReason ??
+                meta.emailChangeText ??
                     'Rebinding your login email requires a linked wallet signature plus email OTP verification.',
                 style: PixelType.small(context, color: PixelPalette.slate),
               ),

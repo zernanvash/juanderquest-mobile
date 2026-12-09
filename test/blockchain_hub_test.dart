@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +59,8 @@ Widget _wrapHub(Widget child) {
       walletProvider
           .overrideWith((ref) => _FakeWalletNotifier(ref, _testWallet)),
       transactionsProvider.overrideWith((ref) async => const []),
-      chainInfoProvider.overrideWith((ref) async => ChainInfoModel.amoyFallback),
+      chainInfoProvider
+          .overrideWith((ref) async => ChainInfoModel.amoyFallback),
       onChainBadgesProvider.overrideWith(
         (ref) async => const OnChainBadgesBundle(
           walletAddress: '0x1234567890abcdef1234567890abcdef12345678',
@@ -108,7 +110,8 @@ void main() {
     });
     expect(parsed.chainId, 80002);
     expect(parsed.mintingEnabled, isTrue);
-    expect(parsed.addressUrl('0xabc'), 'https://amoy.polygonscan.com/address/0xabc');
+    expect(parsed.addressUrl('0xabc'),
+        'https://amoy.polygonscan.com/address/0xabc');
 
     final fallback = ChainInfoModel.fromJson(const {});
     expect(fallback.chainId, 80002);
@@ -149,7 +152,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(accountTabFinder, findsOneWidget);
 
-        final unlinkFinder = find.byKey(const ValueKey('account_unlink_wallet'));
+        final unlinkFinder =
+            find.byKey(const ValueKey('account_unlink_wallet'));
         await tester.scrollUntilVisible(
           unlinkFinder,
           120,
@@ -160,7 +164,8 @@ void main() {
         expect(tester.takeException(), isNull);
 
         // Switch to Blockchain tab
-        final blockchainTab = find.byKey(const ValueKey('tx_hub_tab_blockchain'));
+        final blockchainTab =
+            find.byKey(const ValueKey('tx_hub_tab_blockchain'));
         await tester.scrollUntilVisible(
           blockchainTab,
           -120,
@@ -182,5 +187,59 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  test('email-change reason codes become plain words', () {
+    const cooldown = WalletAccountMeta(
+      emailChangeEligible: false,
+      emailChangeReason: 'EMAIL_CHANGE_COOLDOWN',
+    );
+    expect(cooldown.emailChangeBadge, 'PLEASE WAIT');
+    expect(cooldown.emailChangeText, contains('Please wait'));
+    const noWallet = WalletAccountMeta(
+      emailChangeEligible: false,
+      emailChangeReason: 'WALLET_REQUIRED_FOR_EMAIL_CHANGE',
+    );
+    expect(noWallet.emailChangeBadge, 'NEEDS WALLET');
+    expect(noWallet.emailChangeText, contains('Link a wallet first'));
+    expect(WalletAccountMeta.empty.emailChangeText, isNull);
+  });
+
+  test('badge list re-checks while minting and stops once on-chain', () async {
+    var calls = 0;
+    var state = 'minting';
+    final api = ApiClient(enableRetries: false);
+    api.dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
+      if (o.path == '/me/chain/badges') calls++;
+      h.resolve(Response(requestOptions: o, statusCode: 200, data: {
+        'success': true,
+        'data': {
+          'walletAddress': null,
+          'mintingEnabled': true,
+          'badges': [
+            {'awardId': 'a1', 'title': 'Scout', 'state': state},
+          ],
+        },
+      }));
+    }));
+    final container = ProviderContainer(overrides: [
+      apiClientProvider.overrideWithValue(api),
+      authProvider.overrideWith((ref) => _FakeAuthNotifier(_testUser)),
+      onChainBadgesPollIntervalProvider
+          .overrideWithValue(const Duration(milliseconds: 30)),
+    ]);
+    addTearDown(container.dispose);
+    final sub = container.listen(onChainBadgesProvider, (_, __) {});
+    addTearDown(sub.close);
+
+    await container.read(onChainBadgesProvider.future);
+    expect(calls, 1);
+    state = 'on_chain';
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    final bundle = await container.read(onChainBadgesProvider.future);
+    expect(calls, 2);
+    expect(bundle.badges.single.state, 'on_chain');
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(calls, 2);
   });
 }
