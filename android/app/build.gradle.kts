@@ -18,11 +18,23 @@ val hasReleaseSigning = listOf(
 
 // Debug builds use Android's normal debug certificate. Never silently publish an
 // unsigned APK or reuse the old, publicly exposed alpha signing identity.
+// Plan 133 WP-3: a Play release (bundle or APK) fails closed without the release
+// key. -PjdqLocalPlayCheck=true allows a debug-signed Play build for local manifest
+// checks only; Play Console rejects it.
 gradle.taskGraph.whenReady {
-    if (allTasks.any { it.path == ":app:assembleRelease" || it.path == ":app:bundleRelease" }) {
-        if (!hasReleaseSigning) {
-            project.logger.warn("Release signing is not configured. Falling back to debug signing for local server artifact.")
+    val releaseTasks = allTasks.filter { task ->
+        task.project.name == "app" &&
+            (task.name.startsWith("assemble") || task.name.startsWith("bundle")) &&
+            task.name.endsWith("Release")
+    }
+    if (releaseTasks.isNotEmpty() && !hasReleaseSigning) {
+        val playRelease = releaseTasks.any { it.name.contains("PlayRelease") }
+        if (playRelease && project.findProperty("jdqLocalPlayCheck") != "true") {
+            throw GradleException(
+                "Missing JDQ_RELEASE_* signing credentials: a Play release must be signed with the release key.",
+            )
         }
+        project.logger.warn("Release signing is not configured. Falling back to debug signing for local server artifact.")
     }
 }
 
@@ -39,6 +51,25 @@ android {
     // Debug app names (jdq-dev / JDQ AR Lab) come from resValue in buildTypes.debug.
     buildFeatures {
         resValues = true
+        // Plan 133 WP-3: BuildConfig.ALLOW_SIDELOAD_UPDATER gates the APK installer.
+        buildConfig = true
+    }
+
+    // Plan 133 WP-3: two distributions with the same applicationId and signing.
+    //  - sideload (default): the GitHub/juanderquest.app APK with its own updater and
+    //    REQUEST_INSTALL_PACKAGES (src/sideload). Debug, CI and .artest builds use it.
+    //  - play: the Google Play bundle, no self-updater, no install permission.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("sideload") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("boolean", "ALLOW_SIDELOAD_UPDATER", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ALLOW_SIDELOAD_UPDATER", "false")
+        }
     }
 
     defaultConfig {
@@ -84,6 +115,9 @@ android {
         }
         release {
             signingConfig = if (hasReleaseSigning) signingConfigs.getByName("protectedRelease") else signingConfigs.getByName("debug")
+            // Plan 133 WP-3: explicit R8 + resource shrinking (mapping.txt goes to Play Console).
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Plan 130 WP-1: Media3 keep rules (the Flutter plugin keeps minify on for release).
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // A minified test build (-PjdqArTest=true) installs as JDQ AR Test beside the released app.

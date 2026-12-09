@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Plan 133 WP-3: share only the app's own shared/ cache folder. The sideload
+     flavor adds the updates/ folder for the APK self-updater. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="external_files" path="."/>
-    <external-cache-path name="external_cache_files" path="."/>
-    <cache-path name="cache_files" path="."/>
-    <files-path name="files" path="."/>
+    <cache-path name="shared_cache" path="shared/"/>
 </paths>

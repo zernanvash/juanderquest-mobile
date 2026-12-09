@@ -52,6 +52,9 @@ dev_dependencies:
   flame_test: ^2.3.1
 
 flutter:
+  # Plan 133 WP-3: plain `flutter build apk` / `flutter run` build the sideload
+  # flavor; Play builds pass --flavor play --dart-define=DISTRIBUTION=play.
+  default-flavor: sideload
   uses-material-design: true
   assets:
     - assets/images/

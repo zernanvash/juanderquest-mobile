@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../spots/utils/spot_location_handoff.dart';
 import '../models/cultural_quiz_model.dart';
+import '../../../core/utils/mock_location.dart';
 
 final culturalQuizApiClientProvider = Provider<ApiClient>((ref) {
   return ref.watch(apiClientProvider);
@@ -300,7 +301,8 @@ Future<({double lat, double lng})?> defaultLastKnownPositionReader() async {
       return null;
     }
     final pos = await Geolocator.getLastKnownPosition();
-    if (pos == null) return null;
+    // Plan 133 WP-3: a fake GPS position doesn't unlock nearby quizzes.
+    if (pos == null || isMockedFix(pos)) return null;
     return (lat: pos.latitude, lng: pos.longitude);
   } catch (_) {
     return null;

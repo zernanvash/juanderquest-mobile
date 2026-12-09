@@ -15,7 +15,8 @@ class MapConfig {
   static const String satelliteAttribution =
       'Powered by Esri | Esri, Maxar, Earthstar Geographics, and the GIS User Community';
 
-  static bool satelliteAvailable([String key = satelliteKey]) => key.trim().isNotEmpty;
+  static bool satelliteAvailable([String key = satelliteKey]) =>
+      key.trim().isNotEmpty;
 
   static String satelliteTileUrl([String key = satelliteKey]) =>
       'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'

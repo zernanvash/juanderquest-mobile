@@ -15,6 +15,7 @@ import '../domain/update_classification.dart';
 import '../providers/app_update_provider.dart';
 import '../providers/startup_update_controller.dart';
 import 'app_announcement_banner.dart';
+import '../../../core/config/distribution.dart';
 
 class StartupUpdateGate extends ConsumerWidget {
   final Widget child;
@@ -198,8 +199,11 @@ class _BaseRequiredView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final downloadUrl = state.latestVersion?.downloadUrl ??
-        'https://github.com/zernanvash/juanderquest-mobile/releases/latest/download/juanderquest-latest.apk';
+    // Plan 133 WP-3: Play builds update from the Play Store, never an APK link.
+    final downloadUrl = kPlayDistribution
+        ? kPlayStoreUrl
+        : state.latestVersion?.downloadUrl ??
+            'https://github.com/zernanvash/juanderquest-mobile/releases/latest/download/juanderquest-latest.apk';
     final minBuild = state.latestVersion?.effectiveMinSupportedBuild ?? 1;
 
     return Scaffold(

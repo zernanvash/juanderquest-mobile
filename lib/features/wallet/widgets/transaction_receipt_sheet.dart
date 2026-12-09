@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_box.dart';
@@ -10,6 +9,7 @@ import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../providers/transactions_provider.dart';
+import '../../../core/utils/safe_url_launcher.dart';
 
 /// Opens a shareable digital invoice / receipt sheet for any transaction, with
 /// 1-tap Copy Receipt, Share Proof, and (when on-chain) Copy Tx Hash / Copy
@@ -35,10 +35,8 @@ class TransactionReceiptSheet extends StatelessWidget {
       : hash;
 
   Future<void> _openUrl(BuildContext context, String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri != null && await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (context.mounted) {
+    final opened = await launchSafeHttpsUrl(url);
+    if (!opened && context.mounted) {
       showPixelToast(context, 'Could not open browser link.');
     }
   }

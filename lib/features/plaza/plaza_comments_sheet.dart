@@ -14,6 +14,8 @@ import '../../core/pixel/pixel_grid.dart';
 import '../../core/pixel/pixel_input.dart';
 import '../../core/pixel/pixel_text.dart';
 import '../cosmetics/widgets/cosmetic_avatar.dart';
+import '../profile/widgets/avatar_report.dart';
+import '../safety/user_blocks.dart';
 
 class PlazaComment {
   const PlazaComment({
@@ -201,10 +203,59 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     }
   }
 
+  void _moreMenu(PlazaComment c) {
+    final me = ref.read(authProvider).user?.id;
+    final canBlock = me != null && c.authorId.isNotEmpty && c.authorId != me;
+    void close() => Navigator.of(context, rootNavigator: true).pop();
+    showPixelDialog<void>(
+      context: context,
+      title: tr(context, en: 'Comment', tl: 'Komento'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PixelButton(
+            key: const ValueKey('plaza_comment_report'),
+            label: tr(context, en: 'Report comment', tl: 'I-report'),
+            variant: PixelButtonVariant.secondary,
+            expand: true,
+            onPressed: () {
+              close();
+              _report(c);
+            },
+          ),
+          if (canBlock) ...[
+            const SizedBox(height: 8),
+            PixelButton(
+              key: const ValueKey('plaza_comment_block'),
+              label: tr(context,
+                  en: 'Block ${c.authorName}', tl: 'I-block si ${c.authorName}'),
+              variant: PixelButtonVariant.danger,
+              expand: true,
+              onPressed: () {
+                close();
+                confirmBlockUser(context, ref,
+                    userId: c.authorId,
+                    displayName: c.authorName,
+                    handle: c.authorHandle);
+              },
+            ),
+          ],
+        ],
+      ),
+      actions: const [],
+      showClose: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
-    final comments = _comments;
+    // Plan 133 WP-2: comments by explorers you blocked stay hidden.
+    final blocked = ref.watch(blockedUserIdsProvider);
+    final comments = _comments
+        ?.where((c) => !blocked.contains(c.authorId))
+        .toList();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,11 +345,13 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
               onTap: () => _delete(c),
             )
           else if (c.canReport)
-            PixelChip(
-              tr(context, en: 'Report', tl: 'I-report'),
-              style: PixelBoxStyle.parchment,
-              textColor: PixelPalette.slate,
-              onTap: () => _report(c),
+            // Plan 133 WP-2: Report or Block, behind one small button.
+            PixelIconButton(
+              key: ValueKey('plaza_comment_more_${c.id}'),
+              icon: profileMoreIcon,
+              semanticLabel: 'More',
+              iconHeight: 12,
+              onPressed: () => _moreMenu(c),
             ),
         ],
       ),

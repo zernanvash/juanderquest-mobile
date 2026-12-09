@@ -2,6 +2,8 @@ class ActivityItemModel {
   final String id;
   final String verb;
   final String actorName;
+  /// Plan 133: the actor's account id (for Block user).
+  final String? actorId;
   final String? actorHandle;
   final String? actorAvatar;
   final Map<String, dynamic>? actorCosmetics;
@@ -23,6 +25,7 @@ class ActivityItemModel {
     required this.id,
     required this.verb,
     required this.actorName,
+    this.actorId,
     this.actorHandle,
     this.actorAvatar,
     this.actorCosmetics,
@@ -74,6 +77,7 @@ class ActivityItemModel {
       id: json['id'] as String? ?? '',
       verb: json['verb'] as String? ?? 'quest_completed',
       actorName: actor['display_name'] as String? ?? 'An explorer',
+      actorId: actor['user_id'] as String?,
       actorHandle: actor['handle'] as String?,
       actorAvatar: actor['avatar_url'] as String?,
       actorCosmetics: actor['cosmetics'] is Map<String, dynamic> ? Map<String, dynamic>.from(actor['cosmetics']) : null,
@@ -103,6 +107,7 @@ class ActivityItemModel {
       id: id,
       verb: verb,
       actorName: actorName,
+      actorId: actorId,
       actorHandle: actorHandle,
       actorAvatar: actorAvatar,
       actorCosmetics: actorCosmetics,

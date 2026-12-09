@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../../core/dev/test_content.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
@@ -36,6 +35,7 @@ import '../widgets/spot_add_photo_sheet.dart';
 import '../widgets/spot_cover_picker_sheet.dart';
 import '../widgets/spot_community_section.dart';
 import '../widgets/spot_like_heart.dart';
+import '../../../core/utils/safe_url_launcher.dart';
 
 class SpotDetailScreen extends ConsumerStatefulWidget {
   final SpotModel spot;
@@ -658,7 +658,7 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
             GestureDetector(
               key: const Key('theater_end_source_link'),
               onTap: hasSourceLink
-                  ? () => launchUrlString(spot.sourceUrl!.trim())
+                  ? () => launchSafeHttpsUrl(spot.sourceUrl, allowHttp: true)
                   : null,
               child: Text(
                 'Photography & curation: $sourceName',

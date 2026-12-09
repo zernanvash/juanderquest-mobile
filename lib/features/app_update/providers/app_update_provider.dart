@@ -15,6 +15,8 @@ import '../data/update_repository_impl.dart';
 import '../domain/update_repository.dart';
 import '../models/app_version_info.dart';
 import 'startup_update_controller.dart';
+import '../../../core/config/distribution.dart';
+import '../../../core/utils/safe_url_launcher.dart';
 
 enum UpdateStatus {
   idle,
@@ -167,7 +169,10 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
     } else {
       tempDir = await getTemporaryDirectory();
     }
-    return '${tempDir.path}/juanderquest-v$versionCode.apk';
+    // Plan 133 WP-3: the FileProvider only shares this updates/ folder.
+    final updatesDir = Directory('${tempDir.path}/updates');
+    if (!await updatesDir.exists()) await updatesDir.create(recursive: true);
+    return '${updatesDir.path}/juanderquest-v$versionCode.apk';
   }
 
   Future<bool> _isVerifiedApk(File file, AppVersionInfo release) async {
@@ -266,6 +271,11 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
 
   /// Downloads APK into atomic temp file or uses cached package, then launches installer
   Future<void> startDownloadAndInstall({bool forceRedownload = false}) async {
+    // Plan 133 WP-3: Play builds never download or install APKs; Play updates them.
+    if (kPlayDistribution) {
+      await launchSafeHttpsUrl(kPlayStoreUrl);
+      return;
+    }
     final latest = state.latestVersion;
     if (latest == null || latest.downloadUrl.isEmpty) {
       state = state.copyWith(

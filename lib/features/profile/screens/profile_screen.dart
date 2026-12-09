@@ -31,6 +31,7 @@ import '../showcase.dart';
 import '../widgets/avatar_picker.dart';
 import '../widgets/avatar_report.dart';
 import '../widgets/profile_hub_tabs.dart';
+import '../../safety/user_blocks.dart';
 
 const _profileEditIcon = PixelArt('profileEditQuill', [
   '........00..',
@@ -195,6 +196,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         other.id.isNotEmpty &&
         other.id != currentUser?.id &&
         resolveAvatarUrl(other.avatarUrl) != null;
+    // Plan 133 WP-2: a signed-in explorer can block another one.
+    final canBlock = currentUser != null &&
+        other != null &&
+        other.id.isNotEmpty &&
+        other.id != currentUser.id;
     final titleAsset = _cosmeticAsset(cosmetics, 'title');
     final nameColorAsset = _cosmeticAsset(cosmetics, 'nameColor');
 
@@ -247,13 +253,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       actions: [
                         if (isMine)
                           const TutorialHelpButton(page: TutorialPage.profile),
-                        if (canReportPicture)
+                        if (canReportPicture || canBlock)
                           PixelIconButton(
                             key: const ValueKey('profile_more'),
                             icon: profileMoreIcon,
                             semanticLabel: 'More',
                             iconHeight: 12,
-                            onPressed: () => _moreMenu(context, other.id),
+                            onPressed: () => _moreMenu(context, other.id,
+                                canReportPicture: canReportPicture,
+                                canBlock: canBlock,
+                                displayName: displayName),
                           ),
                         if (isMine)
                           PixelIconButton(
@@ -641,20 +650,46 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   /// v0.3.10 (owner): another explorer's "more" menu.
-  void _moreMenu(BuildContext context, String userId) {
+  void _moreMenu(BuildContext context, String userId,
+      {required bool canReportPicture,
+      required bool canBlock,
+      required String displayName}) {
     void close() => Navigator.of(context, rootNavigator: true).pop();
     showPixelDialog<void>(
       context: context,
       title: tr(context, en: 'More', tl: 'Iba pa'),
-      content: PixelButton(
-        key: const ValueKey('profile_report_picture'),
-        label: tr(context, en: 'Report picture', tl: 'I-report ang larawan'),
-        variant: PixelButtonVariant.secondary,
-        expand: true,
-        onPressed: () {
-          close();
-          showReportAvatar(context, ref, userId);
-        },
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (canReportPicture)
+            PixelButton(
+              key: const ValueKey('profile_report_picture'),
+              label:
+                  tr(context, en: 'Report picture', tl: 'I-report ang larawan'),
+              variant: PixelButtonVariant.secondary,
+              expand: true,
+              onPressed: () {
+                close();
+                showReportAvatar(context, ref, userId);
+              },
+            ),
+          // Plan 133 WP-2.
+          if (canBlock) ...[
+            if (canReportPicture) const SizedBox(height: 8),
+            PixelButton(
+              key: const ValueKey('profile_block_user'),
+              label: tr(context, en: 'Block explorer', tl: 'I-block'),
+              variant: PixelButtonVariant.danger,
+              expand: true,
+              onPressed: () {
+                close();
+                confirmBlockUser(context, ref,
+                    userId: userId, displayName: displayName);
+              },
+            ),
+          ],
+        ],
       ),
       actions: [
         PixelButton(

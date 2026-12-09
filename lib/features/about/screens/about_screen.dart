@@ -7,6 +7,7 @@ import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/pixel/pixel_text_3d.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/widgets/policy_links_row.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -151,6 +152,9 @@ class AboutScreen extends StatelessWidget {
                               ],
                             ),
                           ),
+                          // Plan 133 WP-2: policy links.
+                          SizedBox(height: grid.px(3)),
+                          const PolicyLinksRow(),
                         ],
                       ),
                     ),

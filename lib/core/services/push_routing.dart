@@ -75,6 +75,14 @@ String appRouteForPushHref(String? href) {
     'leaderboard',
   };
   if (!appSections.contains(segments.first)) return fallback;
+  // Plan 133: a notification may open Settings or its user pages, never the
+  // developer tools or labs.
+  const settingsPages = {'notifications', 'updates', 'appearance', 'blocked'};
+  if (segments.first == 'settings' &&
+      segments.length > 1 &&
+      !settingsPages.contains(segments[1])) {
+    return fallback;
+  }
   return uri.replace(query: uri.query.isEmpty ? null : uri.query).toString();
 }
 

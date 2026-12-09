@@ -26,6 +26,8 @@ import 'plaza_art.dart';
 import 'plaza_models.dart';
 import 'plaza_comments_sheet.dart';
 import 'plaza_provider.dart';
+import '../profile/widgets/avatar_report.dart';
+import '../safety/user_blocks.dart';
 
 class PlazaScreen extends ConsumerStatefulWidget {
   final String? initialActivityId;
@@ -102,6 +104,8 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
     final standingsAsync = ref.watch(plazaStandingsProvider(standingsKey));
     final feedAsync = ref.watch(plazaFeedProvider);
     final user = ref.watch(authProvider).user;
+    // Plan 133 WP-2: hide explorers you blocked.
+    final blocked = ref.watch(blockedUserIdsProvider);
     return Theme(
       data: AppTheme.pixel,
       child: Builder(
@@ -205,7 +209,13 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                                 _reloadFeed,
                                 retryKey: const ValueKey('plaza_feed_retry'),
                               ),
-                              data: (activities) {
+                              data: (allActivities) {
+                                final activities = [
+                                  for (final a in allActivities)
+                                    if (a.actorId == null ||
+                                        !blocked.contains(a.actorId))
+                                      a,
+                                ];
                                 if (activities.isEmpty) {
                                   return PixelPanel(
                                     style: PixelBoxStyle.parchment,
@@ -721,6 +731,12 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
     );
   }
 
+  bool _canBlock(ActivityItemModel activity) {
+    final me = ref.read(authProvider).user?.id;
+    final actorId = activity.actorId;
+    return me != null && actorId != null && actorId.isNotEmpty && actorId != me;
+  }
+
   Widget _activity(
       BuildContext context, PixelGrid grid, ActivityItemModel activity) {
     final formatted = formatActivityText(activity);
@@ -792,6 +808,21 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                     ],
                   ),
                 ),
+                // Plan 133 WP-2: block another explorer from their post.
+                if (_canBlock(activity))
+                  PixelIconButton(
+                    key: ValueKey('plaza_block_${activity.id}'),
+                    icon: profileMoreIcon,
+                    semanticLabel: 'Block ${activity.actorName}',
+                    iconHeight: 12,
+                    onPressed: () => confirmBlockUser(
+                      context,
+                      ref,
+                      userId: activity.actorId!,
+                      displayName: activity.actorName,
+                      handle: activity.actorHandle,
+                    ),
+                  ),
               ],
             ),
             SizedBox(height: grid.px(2)),

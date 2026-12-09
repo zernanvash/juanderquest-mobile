@@ -490,6 +490,30 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Plan 133 WP-2: permanently deletes the account (`DELETE /me`), then
+  /// signs out. Returns null on success, else a message for the traveler.
+  Future<String?> deleteAccount() async {
+    if (state.token == null) return 'Sign in to delete your account.';
+    try {
+      final response =
+          await _apiClient.dio.delete('/me', data: {'confirm': 'DELETE'});
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        logout();
+        return null;
+      }
+      final err = response.data is Map ? response.data['error'] : null;
+      return (err is Map ? err['message'] as String? : null) ??
+          'Could not delete your account. Please try again.';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final err = data is Map ? data['error'] : null;
+      return (err is Map ? err['message'] as String? : null) ??
+          'Could not delete your account. Please try again.';
+    } catch (_) {
+      return 'Could not delete your account. Please try again.';
+    }
+  }
+
   Future<void> refreshProfile() async {
     if (state.token == null) return;
     final gen = _sessionGeneration;

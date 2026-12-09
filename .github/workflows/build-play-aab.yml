@@ -1,0 +1,137 @@
+name: Build Google Play App Bundle
+
+# Plan 133 WP-3: the signed Play Store bundle (.aab) and its R8 mapping.txt.
+# Manual only (or a play-v* tag); it never publishes a GitHub release or
+# touches version.json. Upload the artifact to Play Console by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Play versionCode (must be higher than every earlier Play upload)
+        required: true
+  push:
+    tags: ['play-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-aab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-play-aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Same pin as build-and-deploy-apk.yml.
+          flutter-version: 3.44.4
+          cache: true
+      - name: Resolve version
+        id: release
+        shell: bash
+        env:
+          INPUT_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          full_version="$(sed -n 's/^version: //p' pubspec.yaml | head -n 1)"
+          version_name="${full_version%%+*}"
+          # Tag builds reuse the sideload numbering (run number + 100) unless a code is given.
+          version_code="${INPUT_CODE:-$((GITHUB_RUN_NUMBER + 100))}"
+          [[ "$version_code" =~ ^[0-9]+$ ]] || { echo "version_code must be a number" >&2; exit 1; }
+          echo "version_name=${version_name}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${version_code}" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Require wallet connection configuration
+        env:
+          REOWN_PROJECT_ID: ${{ vars.REOWN_PROJECT_ID }}
+        run: |
+          if [[ -z "$REOWN_PROJECT_ID" ]]; then
+            echo 'Set the REOWN_PROJECT_ID repository variable before building the Play bundle.' >&2
+            exit 1
+          fi
+      - name: Prepare protected release signing
+        shell: bash
+        env:
+          JDQ_RELEASE_KEYSTORE_BASE64: ${{ secrets.JDQ_RELEASE_KEYSTORE_BASE64 }}
+          JDQ_RELEASE_STORE_PASSWORD: ${{ secrets.JDQ_RELEASE_STORE_PASSWORD }}
+          JDQ_RELEASE_KEY_ALIAS: ${{ secrets.JDQ_RELEASE_KEY_ALIAS }}
+          JDQ_RELEASE_KEY_PASSWORD: ${{ secrets.JDQ_RELEASE_KEY_PASSWORD }}
+          JDQ_RELEASE_CERT_SHA256: ${{ vars.JDQ_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for name in JDQ_RELEASE_KEYSTORE_BASE64 JDQ_RELEASE_STORE_PASSWORD JDQ_RELEASE_KEY_ALIAS JDQ_RELEASE_KEY_PASSWORD JDQ_RELEASE_CERT_SHA256; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing protected release signing setting: $name" >&2
+              exit 1
+            fi
+          done
+          signing_path="$RUNNER_TEMP/jdq-release.jks"
+          umask 077
+          printf '%s' "$JDQ_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$signing_path"
+          actual_cert="$(keytool -list -v -keystore "$signing_path" -alias "$JDQ_RELEASE_KEY_ALIAS" -storepass:env JDQ_RELEASE_STORE_PASSWORD | sed -n 's/.*SHA256: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | awk 'NR == 1 { print }')"
+          expected_cert="$(printf '%s' "$JDQ_RELEASE_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [[ ! "$actual_cert" =~ ^[a-f0-9]{64}$ || "$actual_cert" != "$expected_cert" ]]; then
+            echo 'Release signing certificate does not match JDQ_RELEASE_CERT_SHA256.' >&2
+            exit 1
+          fi
+          echo "JDQ_RELEASE_KEYSTORE_PATH=$signing_path" >> "$GITHUB_ENV"
+          echo "Upload key certificate SHA-256: $actual_cert" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build signed Play bundle
+        env:
+          JDQ_RELEASE_STORE_PASSWORD: ${{ secrets.JDQ_RELEASE_STORE_PASSWORD }}
+          JDQ_RELEASE_KEY_ALIAS: ${{ secrets.JDQ_RELEASE_KEY_ALIAS }}
+          JDQ_RELEASE_KEY_PASSWORD: ${{ secrets.JDQ_RELEASE_KEY_PASSWORD }}
+          REOWN_PROJECT_ID: ${{ vars.REOWN_PROJECT_ID }}
+          ARCGIS_KEY: ${{ secrets.ARCGIS_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        # No UPDATE_MANIFEST_URL: Play builds update from the Play Store.
+        run: >-
+          flutter build appbundle --release
+          --flavor play
+          --dart-define=DISTRIBUTION=play
+          --build-name="${{ steps.release.outputs.version_name }}"
+          --build-number="${{ steps.release.outputs.version_code }}"
+          --dart-define=API_BASE_URL=${{ vars.API_BASE_URL || 'https://api.juanderquest.app/api/v1' }}
+          --dart-define=REOWN_PROJECT_ID=$REOWN_PROJECT_ID
+          --dart-define=ARCGIS_KEY=$ARCGIS_KEY
+          --dart-define=SENTRY_DSN=$SENTRY_DSN
+      - name: Check the bundle has no install permission or cleartext
+        shell: bash
+        run: |
+          set -euo pipefail
+          aab=build/app/outputs/bundle/playRelease/app-play-release.aab
+          unzip -p "$aab" base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/manifest.pb"
+          if grep -a -q 'REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/manifest.pb"; then
+            echo 'Play bundle must not request REQUEST_INSTALL_PACKAGES.' >&2
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$aab" "dist/juanderquest-play-${{ steps.release.outputs.version_name }}+${{ steps.release.outputs.version_code }}.aab"
+          cp build/app/outputs/mapping/playRelease/mapping.txt dist/mapping.txt
+          (cd dist && sha256sum ./* > SHA256SUMS)
+      - name: Upload bundle and mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: juanderquest-play-${{ steps.release.outputs.version_code }}
+          path: dist/
+          retention-days: 30
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: |
+          signing_path="$RUNNER_TEMP/jdq-release.jks"
+          if [[ -f "$signing_path" ]]; then
+            rm -- "$signing_path"
+          fi

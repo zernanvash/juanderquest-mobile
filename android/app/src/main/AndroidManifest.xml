@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- Plan 115a Trail Vlog: optional clip sound. Denying it records silent clips with the chiptune track. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Plan 124d: live trail GPS keeps running in geolocator's foreground service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -16,7 +15,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
         <activity
             android:name="dev.zernanvash.juanderquest.MainActivity"
 
@@ -46,7 +45,7 @@
                 <data android:scheme="juanderquest" android:host="wallet"/>
             </intent-filter>
         </activity>
-        <!-- FileProvider for secure APK package installation -->
+        <!-- FileProvider: sideload APK updates (updates/) and shared files (shared/). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

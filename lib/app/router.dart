@@ -80,6 +80,8 @@ import '../features/cultural_quizzes/screens/cultural_quiz_result_screen.dart';
 import '../features/ar_experience/games/laro_board.dart';
 import 'main_shell.dart';
 import 'auth_redirect.dart';
+import '../core/config/distribution.dart';
+import '../features/safety/blocked_users_screen.dart';
 
 CustomTransitionPage buildDirectionalSlidePage<T>({
   required BuildContext context,
@@ -503,18 +505,25 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SettingsUpdatesScreen(),
           ),
           GoRoute(
-            path: 'developer',
-            builder: (context, state) => const SettingsDeveloperScreen(),
+            path: 'blocked',
+            builder: (context, state) => const BlockedUsersScreen(),
           ),
-          GoRoute(
-            path: 'pixel-lab',
-            builder: (context, state) => const PixelLabScreen(),
-          ),
-          // Plan 101: v0.3 UI preview.
-          GoRoute(
-            path: 'pixel-lab-v03',
-            builder: (context, state) => const PixelLabV03Screen(),
-          ),
+          // Plan 133 WP-3: developer tools and labs are not in the Play build.
+          if (kDevToolsEnabled) ...[
+            GoRoute(
+              path: 'developer',
+              builder: (context, state) => const SettingsDeveloperScreen(),
+            ),
+            GoRoute(
+              path: 'pixel-lab',
+              builder: (context, state) => const PixelLabScreen(),
+            ),
+            // Plan 101: v0.3 UI preview.
+            GoRoute(
+              path: 'pixel-lab-v03',
+              builder: (context, state) => const PixelLabV03Screen(),
+            ),
+          ],
         ],
       ),
       GoRoute(
@@ -672,14 +681,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const InterestsScreen(),
       ),
-      GoRoute(
-        path: '/ar-diagnostics',
-        pageBuilder: (context, state) => buildDirectionalSlidePage(
-          context: context,
-          state: state,
-          child: const ArDiagnosticsScreen(),
+      if (kDevToolsEnabled)
+        GoRoute(
+          path: '/ar-diagnostics',
+          pageBuilder: (context, state) => buildDirectionalSlidePage(
+            context: context,
+            state: state,
+            child: const ArDiagnosticsScreen(),
+          ),
         ),
-      ),
       GoRoute(
         path: '/cultural-quizzes',
         pageBuilder: (context, state) => buildDirectionalSlidePage(

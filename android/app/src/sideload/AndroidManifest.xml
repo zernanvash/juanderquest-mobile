@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Plan 133 WP-3: only the GitHub/sideload build installs its own APK updates.
+         The Play build never has this permission. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Cleartext only to 127.0.0.1/localhost (local previews and the .artest phone build). -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
+</manifest>

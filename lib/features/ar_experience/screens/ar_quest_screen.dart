@@ -35,6 +35,7 @@ import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../map/pixel/map_marker_art.dart';
+import '../../../core/utils/mock_location.dart';
 
 /// Which AR tier is running (Plan 47 §2).
 enum ArTier {
@@ -390,7 +391,17 @@ class _ArQuestScreenState extends ConsumerState<ArQuestScreen> {
     setState(() {}); // refresh the status hint (the overlay is separate)
   }
 
+  bool _mockWarned = false;
+
   void _onPosition(Position p) {
+    // Plan 133 WP-3: fake GPS can't place or claim AR finds (release only).
+    if (isMockedFix(p)) {
+      if (!_mockWarned && mounted) {
+        _mockWarned = true;
+        showPixelToast(context, kMockLocationMessage);
+      }
+      return;
+    }
     _hunt?.onFix(
       ArFix(
         lat: p.latitude,

@@ -16,6 +16,7 @@ import '../providers/auth_provider.dart';
 import '../services/wallet_signature_service.dart';
 import '../utils/password_strength.dart';
 import '../widgets/password_strength_meter.dart';
+import '../widgets/policy_links_row.dart';
 
 enum _AuthStep { signIn, signUp, verifyEmail, completeWallet }
 
@@ -455,6 +456,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ? (_) {}
                                 : (v) => setState(() => _termsAccepted = v),
                           ),
+                          const PolicyLinksRow(),
                           const SizedBox(height: 16),
                           PixelButton(
                             key: const ValueKey('auth_complete_wallet'),
@@ -604,6 +606,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ? (_) {}
                                   : (v) => setState(() => _termsAccepted = v),
                             ),
+                            const PolicyLinksRow(),
                           ],
                           const SizedBox(height: 16),
                           PixelButton(

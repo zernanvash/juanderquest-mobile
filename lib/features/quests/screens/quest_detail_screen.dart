@@ -41,6 +41,7 @@ import '../../ar_experience/games/ar_game_factory.dart';
 import '../../ar_experience/games/laro_board.dart';
 import 'qr_scan_screen.dart';
 import 'quest_pass_host.dart';
+import '../../../core/utils/mock_location.dart';
 
 part '../widgets/quest_hero_header.dart';
 part '../widgets/quest_step_ledger.dart';
@@ -378,14 +379,20 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
           return null;
         }
       }
-      return await Geolocator.getCurrentPosition(
+      final pos = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.best,
         timeLimit: const Duration(seconds: 12),
       );
+      // Plan 133 WP-3: refuse fake GPS in release builds.
+      _lastFixMocked = isMockedFix(pos);
+      return _lastFixMocked ? null : pos;
     } catch (_) {
+      _lastFixMocked = false;
       return null;
     }
   }
+
+  bool _lastFixMocked = false;
 
   Future<void> _verifyLocation(QuestStepModel step) async {
     setState(() => _stepSubmitting = true);
@@ -831,8 +838,9 @@ class _DetailContentState extends ConsumerState<_DetailContent> {
         (widget.quest.authorId != null && widget.quest.authorId == user.id);
   }
 
-  static const _noGpsMessage =
-      'We need a fresh GPS reading. Turn on location, step outside if you can, and try again.';
+  String get _noGpsMessage => _lastFixMocked
+      ? kMockLocationMessage
+      : 'We need a fresh GPS reading. Turn on location, step outside if you can, and try again.';
 
   Future<void> _launchAR(QuestStepModel step) async {
     final completed = await context.push<bool>(

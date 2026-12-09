@@ -24,6 +24,11 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "installApk") {
+                // Plan 133 WP-3: the Play build never installs APKs itself.
+                if (!BuildConfig.ALLOW_SIDELOAD_UPDATER) {
+                    result.error("UNSUPPORTED_DISTRIBUTION", "Updates come from Google Play.", null)
+                    return@setMethodCallHandler
+                }
                 val filePath = call.argument<String>("filePath")
                 if (filePath != null) {
                     try {

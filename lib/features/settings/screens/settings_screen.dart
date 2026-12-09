@@ -24,6 +24,10 @@ import '../../dashboard/home_tips.dart';
 import '../../dashboard/pixel/home_pixel_art.dart';
 import '../../onboarding/page_tutorials.dart';
 import '../../vote/pixel/wave3_art.dart';
+import '../../../core/config/distribution.dart';
+import '../../../core/config/policy_links.dart';
+import '../../../core/utils/safe_url_launcher.dart';
+import '../widgets/delete_account_dialog.dart';
 
 /// Settings home: short categories that open their own pages, so a new
 /// setting adds a row here instead of growing one long screen.
@@ -113,6 +117,17 @@ class SettingsScreen extends ConsumerWidget {
                                       tl: 'Mga Isinumite'),
                                   onTap: () => context.push('/history'),
                                 ),
+                                // Plan 133 WP-2: explorers you blocked.
+                                if (user != null)
+                                  _SettingsTile(
+                                    key: const ValueKey('settings_blocked'),
+                                    pixelIcon: DesignerArt.navProfile,
+                                    title: tr(context,
+                                        en: 'Blocked explorers',
+                                        tl: 'Mga Na-block'),
+                                    onTap: () =>
+                                        context.push('/settings/blocked'),
+                                  ),
                               ]),
                           _SettingsGroup(
                               title: tr(context,
@@ -219,15 +234,34 @@ class SettingsScreen extends ConsumerWidget {
                                       tl: 'Tungkol sa JuanDerQuest'),
                                   onTap: () => context.push('/about'),
                                 ),
+                                // Plan 133 WP-2: policy links open the website.
                                 _SettingsTile(
-                                  key: const ValueKey('settings_developer'),
-                                  pixelIcon: DesignerArt.navSettings,
+                                  key: const ValueKey('settings_privacy'),
+                                  pixelIcon: DesignerArt.questionMark,
                                   title: tr(context,
-                                      en: 'Developer tools',
-                                      tl: 'Developer Tools'),
-                                  onTap: () =>
-                                      context.push('/settings/developer'),
+                                      en: 'Privacy notice',
+                                      tl: 'Abiso sa Privacy'),
+                                  onTap: () => launchSafeHttpsUrl(kPrivacyUrl),
                                 ),
+                                _SettingsTile(
+                                  key: const ValueKey('settings_terms'),
+                                  pixelIcon: DesignerArt.questionMark,
+                                  title: tr(context,
+                                      en: 'Terms of Service',
+                                      tl: 'Mga Tuntunin'),
+                                  onTap: () => launchSafeHttpsUrl(kTermsUrl),
+                                ),
+                                // Plan 133 WP-3: not in the Play build.
+                                if (kDevToolsEnabled)
+                                  _SettingsTile(
+                                    key: const ValueKey('settings_developer'),
+                                    pixelIcon: DesignerArt.navSettings,
+                                    title: tr(context,
+                                        en: 'Developer tools',
+                                        tl: 'Developer Tools'),
+                                    onTap: () =>
+                                        context.push('/settings/developer'),
+                                  ),
                               ]),
                           SizedBox(height: grid.px(4)),
                           PixelButton(
@@ -246,6 +280,20 @@ class SettingsScreen extends ConsumerWidget {
                               if (context.mounted) context.go('/');
                             },
                           ),
+                          // Plan 133 WP-2: Play Store account deletion.
+                          if (user != null) ...[
+                            SizedBox(height: grid.px(3)),
+                            PixelButton(
+                              key: const ValueKey('settings_delete_account'),
+                              label: tr(context,
+                                  en: 'Delete account', tl: 'Burahin ang account'),
+                              variant: PixelButtonVariant.ghost,
+                              textColor: PixelPalette.red,
+                              expand: true,
+                              onPressed: () =>
+                                  showDeleteAccountDialog(context, ref),
+                            ),
+                          ],
                         ],
                       ),
                     ),

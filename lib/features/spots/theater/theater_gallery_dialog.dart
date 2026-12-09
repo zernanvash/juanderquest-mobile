@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../../core/pixel/generated/pixel_palette.g.dart';
 import '../../../core/pixel/pixel_ink.dart';
@@ -9,6 +8,7 @@ import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../models/spot_model.dart';
+import '../../../core/utils/safe_url_launcher.dart';
 
 class TheaterGalleryDialog extends StatefulWidget {
   const TheaterGalleryDialog({
@@ -147,7 +147,7 @@ class _TheaterGalleryDialogState extends State<TheaterGalleryDialog> {
                       child: GestureDetector(
                         onTap: current.sourceUrl != null &&
                                 current.sourceUrl!.trim().isNotEmpty
-                            ? () => launchUrlString(current.sourceUrl!)
+                            ? () => launchSafeHttpsUrl(current.sourceUrl, allowHttp: true)
                             : null,
                         child: PixelPanel(
                           style: PixelBoxStyle.inkDialogue.copyWith(
@@ -352,10 +352,7 @@ class _GallerySlide extends StatelessWidget {
                 label: '▶ PLAY VIDEO',
                 style: PixelBoxStyle.gold,
                 textColor: PixelPalette.ink,
-                onPressed: () => launchUrlString(
-                  photo.url,
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPressed: () => launchSafeHttpsUrl(photo.url, allowHttp: true),
               ),
             ),
           ),

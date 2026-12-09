@@ -111,6 +111,8 @@ jobs:
           fi
           echo "JDQ_RELEASE_KEYSTORE_PATH=$signing_path" >> "$GITHUB_ENV"
           echo "Release signing certificate SHA-256: $actual_cert" >> "$GITHUB_STEP_SUMMARY"
+      # Plan 133 WP-3: the GitHub APK is the sideload flavor (self-updater +
+      # REQUEST_INSTALL_PACKAGES). The Play bundle is build-play-aab.yml.
       - name: Build signed release APK
         env:
           JDQ_RELEASE_STORE_PASSWORD: ${{ secrets.JDQ_RELEASE_STORE_PASSWORD }}
@@ -123,6 +125,8 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: >-
           flutter build apk --release
+          --flavor sideload
+          --dart-define=DISTRIBUTION=sideload
           --build-name="${{ steps.release.outputs.version_name }}"
           --build-number="${{ steps.release.outputs.version_code }}"
           --dart-define=UPDATE_MANIFEST_URL=https://api.juanderquest.app/api/v1/app/version
@@ -139,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          apk_source="build/app/outputs/flutter-apk/app-release.apk"
+          apk_source="build/app/outputs/flutter-apk/app-sideload-release.apk"
           apk_name="juanderquest-${{ steps.release.outputs.tag }}.apk"
           cp "$apk_source" "dist/$apk_name"
           cp "$apk_source" dist/juanderquest-latest.apk
