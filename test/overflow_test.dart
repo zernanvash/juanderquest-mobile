@@ -146,6 +146,10 @@ import 'package:juanderquest_app/core/pixel/pixel_sheet.dart';
 import 'package:juanderquest_app/features/trail_budget/models/trail_budget.dart';
 import 'package:juanderquest_app/features/trail_budget/services/trail_budget_vault.dart';
 import 'package:juanderquest_app/features/trail_budget/widgets/trail_budget_sheet.dart';
+import 'package:juanderquest_app/features/safety/blocked_users_screen.dart';
+import 'package:juanderquest_app/features/safety/user_blocks.dart';
+import 'package:juanderquest_app/features/settings/widgets/delete_account_dialog.dart';
+import 'package:juanderquest_app/features/auth/widgets/policy_links_row.dart';
 
 // Inert Subclasses to prevent Dio/network calls and pending timers
 class _MockQuestBuilderRepo extends QuestBuilderRepository {
@@ -3287,6 +3291,61 @@ void main() {
           expect(find.byKey(const ValueKey('arrive_log_expense')), findsOneWidget);
         });
 
+        // Plan 133 WP-2: delete account, blocked explorers, policy links.
+        testWidgets(
+            'Plan 133 delete-account dialog body does not overflow in $label at 2.0x text',
+            (tester) async {
+          await testScreenOverflow(
+            tester,
+            const Scaffold(
+              body: Center(
+                child: SingleChildScrollView(child: DeleteAccountBody()),
+              ),
+            ),
+            size,
+            2.0,
+            clampScale: false,
+          );
+        });
+
+        for (final empty in [true, false]) {
+          testWidgets(
+              'Plan 133 BlockedUsersScreen (${empty ? 'empty' : 'list'}) does not overflow in $label at 2.0x text',
+              (tester) async {
+            await testScreenOverflow(
+              tester,
+              const BlockedUsersScreen(),
+              size,
+              2.0,
+              clampScale: false,
+              extraOverrides: [
+                userBlocksProvider.overrideWith((ref) => _OverflowBlocks(empty
+                    ? const []
+                    : const [
+                        BlockedUser(
+                            id: 'u1',
+                            displayName:
+                                'Very Long Forty Character Explorer Name 1',
+                            handle: 'a_very_long_handle_for_tests'),
+                        BlockedUser(id: 'u2', displayName: 'Ana'),
+                      ])),
+              ],
+            );
+          });
+        }
+
+        testWidgets(
+            'Plan 133 PolicyLinksRow does not overflow in $label at 2.0x text',
+            (tester) async {
+          await testScreenOverflow(
+            tester,
+            const Scaffold(body: Center(child: PolicyLinksRow())),
+            size,
+            2.0,
+            clampScale: false,
+          );
+        });
+
         testWidgets(
             '87 RoutePreviewSheet closed + open does not overflow in $label at 2.0x text and GO stays visible',
             (tester) async {
@@ -4281,4 +4340,12 @@ class _OverflowBudgetVault extends TrailBudgetVault {
   @override
   Future<Map<String, TrailBudgetPlan>> loadAllBudgets() async =>
       Map.of(store);
+}
+
+/// Plan 133: a fixed block list for overflow cases.
+class _OverflowBlocks extends UserBlocksNotifier {
+  _OverflowBlocks(List<BlockedUser> list)
+      : super(ApiClient(), signedIn: false) {
+    state = AsyncValue.data(list);
+  }
 }

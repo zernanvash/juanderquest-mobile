@@ -17,20 +17,21 @@ Future<void> showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
   return showPixelDialog<void>(
     context: context,
     title: tr(context, en: 'Delete account?', tl: 'Burahin ang account?'),
-    content: const _DeleteAccountBody(),
+    content: const DeleteAccountBody(),
     actions: const [],
     showClose: true,
   );
 }
 
-class _DeleteAccountBody extends ConsumerStatefulWidget {
-  const _DeleteAccountBody();
+/// The dialog body (public for tests).
+class DeleteAccountBody extends ConsumerStatefulWidget {
+  const DeleteAccountBody({super.key});
 
   @override
-  ConsumerState<_DeleteAccountBody> createState() => _DeleteAccountBodyState();
+  ConsumerState<DeleteAccountBody> createState() => _DeleteAccountBodyState();
 }
 
-class _DeleteAccountBodyState extends ConsumerState<_DeleteAccountBody> {
+class _DeleteAccountBodyState extends ConsumerState<DeleteAccountBody> {
   final _input = TextEditingController();
   bool _busy = false;
   String? _error;
