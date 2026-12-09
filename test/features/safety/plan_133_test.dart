@@ -62,18 +62,19 @@ void main() {
   });
 
   group('BlockedUser.fromJson', () {
-    test('reads flat and nested shapes', () {
-      final flat = BlockedUser.fromJson(
-          {'blocked_id': 'u1', 'display_name': 'Ana', 'handle': 'ana'});
-      expect(flat?.id, 'u1');
-      expect(flat?.displayName, 'Ana');
-      expect(flat?.handle, 'ana');
-      final nested = BlockedUser.fromJson({
-        'blocked_id': 'u2',
-        'user': {'display_name': 'Ben', 'username': 'ben'},
+    test('reads the GET /me/blocks item shape', () {
+      final b = BlockedUser.fromJson({
+        'user_id': 'u1',
+        'display_name': 'Ana',
+        'handle': 'ana',
+        'avatar_url': null,
+        'blocked_at': '2026-12-09T00:00:00.000Z',
       });
-      expect(nested?.id, 'u2');
-      expect(nested?.handle, 'ben');
+      expect(b?.id, 'u1');
+      expect(b?.displayName, 'Ana');
+      expect(b?.handle, 'ana');
+      expect(BlockedUser.fromJson({'user_id': 'u2', 'handle': null})?.handle,
+          isNull);
       expect(BlockedUser.fromJson({'display_name': 'x'}), isNull);
     });
   });
@@ -92,7 +93,7 @@ void main() {
             'data': o.method == 'GET'
                 ? {
                     'items': [
-                      {'blocked_id': 'u1', 'display_name': 'Ana'},
+                      {'user_id': 'u1', 'display_name': 'Ana', 'handle': null},
                     ],
                   }
                 : {},

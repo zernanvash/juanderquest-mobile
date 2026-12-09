@@ -49,29 +49,37 @@ class BlockedUsersScreen extends ConsumerWidget {
                     child: blocks.when(
                       loading: () =>
                           const Center(child: PixelLoader(label: 'Loading')),
-                      error: (_, __) => PixelEmptyState(
-                        title: tr(context,
-                            en: 'Could not load your block list',
-                            tl: 'Hindi ma-load ang listahan'),
-                        action: PixelButton(
-                          key: const ValueKey('blocked_users_retry'),
-                          label: tr(context, en: 'Try again', tl: 'Subukan'),
-                          onPressed: () =>
-                              ref.read(userBlocksProvider.notifier).load(),
-                        ),
+                      error: (_, __) => ListView(
+                        padding: padding,
+                        children: [
+                          PixelEmptyState(
+                            title: tr(context,
+                                en: 'Could not load your block list',
+                                tl: 'Hindi ma-load ang listahan'),
+                            action: PixelButton(
+                              key: const ValueKey('blocked_users_retry'),
+                              label:
+                                  tr(context, en: 'Try again', tl: 'Subukan'),
+                              onPressed: () =>
+                                  ref.read(userBlocksProvider.notifier).load(),
+                            ),
+                          ),
+                        ],
                       ),
                       data: (list) => list.isEmpty
-                          ? PixelEmptyState(
-                              key: const ValueKey('blocked_users_empty'),
-                              title: tr(context,
-                                  en: 'No blocked explorers',
-                                  tl: 'Walang na-block'),
-                              message: tr(context,
-                                  en: 'Block someone from their profile or '
-                                      'a Plaza post to hide what they share.',
-                                  tl: 'I-block mula sa kanilang profile o '
-                                      'post sa Plaza.'),
-                            )
+                          ? ListView(padding: padding, children: [
+                              PixelEmptyState(
+                                key: const ValueKey('blocked_users_empty'),
+                                title: tr(context,
+                                    en: 'No blocked explorers',
+                                    tl: 'Walang na-block'),
+                                message: tr(context,
+                                    en: 'Block someone from their profile or '
+                                        'a Plaza post to hide what they share.',
+                                    tl: 'I-block mula sa kanilang profile o '
+                                        'post sa Plaza.'),
+                              ),
+                            ])
                           : ListView(
                               padding: padding,
                               children: [

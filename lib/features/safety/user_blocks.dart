@@ -16,13 +16,13 @@ class BlockedUser {
   final String displayName;
   final String? handle;
 
+  /// One `GET /me/blocks` item: `{user_id, display_name, handle, avatar_url,
+  /// blocked_at}` (backend `src/social/blocks.ts` listBlocks).
   static BlockedUser? fromJson(Map<String, dynamic> json) {
-    final nested = json['user'];
-    final user = nested is Map ? Map<String, dynamic>.from(nested) : json;
-    final id = '${json['blocked_id'] ?? user['user_id'] ?? user['id'] ?? ''}';
+    final id = '${json['user_id'] ?? ''}';
     if (id.isEmpty) return null;
-    final name = '${user['display_name'] ?? user['displayName'] ?? ''}'.trim();
-    final handle = user['handle'] ?? user['username'];
+    final name = '${json['display_name'] ?? ''}'.trim();
+    final handle = json['handle'];
     return BlockedUser(
       id: id,
       displayName: name.isEmpty ? 'An explorer' : name,
@@ -46,9 +46,7 @@ class UserBlocksNotifier extends StateNotifier<AsyncValue<List<BlockedUser>>> {
     try {
       final res = await _api.dio.get('/me/blocks');
       final data = res.data is Map ? res.data['data'] : null;
-      final raw = data is List
-          ? data
-          : (data is Map ? (data['items'] ?? data['blocks']) : null);
+      final raw = data is Map ? data['items'] : null;
       final list = <BlockedUser?>[
         for (final e in (raw is List ? raw : const []))
           if (e is Map) BlockedUser.fromJson(Map<String, dynamic>.from(e)),
