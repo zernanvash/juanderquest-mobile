@@ -441,12 +441,18 @@ void main() {
       expect(find.byKey(const ValueKey('profile_more')), findsNothing);
     });
 
-    testWidgets('menu hidden for a default identicon', (tester) async {
+    // Plan 133 WP-2: the menu now also holds Block explorer, so it shows for
+    // any other explorer; Report picture stays hidden for an identicon.
+    testWidgets('no Report picture for a default identicon', (tester) async {
       await tester.pumpWidget(_app(
           withMaria('https://api.dicebear.com/7.x/identicon/svg?seed=m'),
           initial: '/u/maria'));
       await _settle(tester);
-      expect(find.byKey(const ValueKey('profile_more')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('profile_more')));
+      await _settle(tester);
+      expect(
+          find.byKey(const ValueKey('profile_report_picture')), findsNothing);
+      expect(find.byKey(const ValueKey('profile_block_user')), findsOneWidget);
     });
 
     testWidgets('uploaded picture: shown, reported with a reason',
