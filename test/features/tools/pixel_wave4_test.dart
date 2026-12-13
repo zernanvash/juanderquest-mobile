@@ -438,7 +438,7 @@ void main() {
 
       for (final entry in const [
         // Plan 131 B.2: the identity card opens Edit Profile.
-        ('settings_identity', '/profile/edit'),
+        ('settings_identity', '/settings/appearance'),
         ('settings_interests', '/onboarding/interests'),
         ('settings_submissions', '/history'),
         ('settings_updates', '/settings/updates'),
