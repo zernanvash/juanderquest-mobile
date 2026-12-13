@@ -227,6 +227,22 @@ Future<bool> setProfileProgressPublic(
   return _dataMap(res.data)?['progress_public'] == true;
 }
 
+/// Beta #38: whether the profile is public (`users.is_public`). Plaza
+/// comments and the Everyone feed need it; new accounts start private.
+final myProfilePublicProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final res = await ref.read(apiClientProvider).dio.get('/users/me/profile');
+  return _dataMap(res.data)?['is_public'] == true;
+});
+
+Future<bool> setMyProfilePublic(WidgetRef ref, bool isPublic) async {
+  final res = await ref.read(apiClientProvider).dio.patch(
+    '/users/me/profile',
+    data: {'is_public': isPublic},
+  );
+  ref.invalidate(myProfilePublicProvider);
+  return _dataMap(res.data)?['is_public'] == true;
+}
+
 class ProfileTimelineNotifier extends StateNotifier<ProfileTimelineState> {
   ProfileTimelineNotifier(this._ref, this._handle)
       : super(const ProfileTimelineState(loading: true)) {

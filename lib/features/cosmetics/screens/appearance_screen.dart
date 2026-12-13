@@ -278,6 +278,25 @@ class _InfoTab extends ConsumerStatefulWidget {
 class _InfoTabState extends ConsumerState<_InfoTab> {
   bool? _optimisticPublic;
   bool _savingPrivacy = false;
+  bool? _optimisticProfilePublic;
+  bool _savingProfilePublic = false;
+
+  Future<void> _setProfilePublic(bool value) async {
+    setState(() {
+      _optimisticProfilePublic = value;
+      _savingProfilePublic = true;
+    });
+    try {
+      final saved = await setMyProfilePublic(ref, value);
+      if (mounted) setState(() => _optimisticProfilePublic = saved);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _optimisticProfilePublic = !value);
+      showPixelToast(context, 'Could not save. Try again.');
+    } finally {
+      if (mounted) setState(() => _savingProfilePublic = false);
+    }
+  }
 
   Future<void> _setPublic(bool value) async {
     setState(() {
@@ -304,6 +323,9 @@ class _InfoTabState extends ConsumerState<_InfoTab> {
     final homeTown = ref.watch(homeTownProvider).valueOrNull;
     final progress = ref.watch(profileProgressProvider('')).valueOrNull;
     final isPublic = _optimisticPublic ?? progress?.progressPublic ?? false;
+    final profilePublic = _optimisticProfilePublic ??
+        ref.watch(myProfilePublicProvider).valueOrNull ??
+        false;
     final hasPhoto = resolveAvatarUrl(user?.avatarUrl) != null;
     final notSet = tr(context, en: 'Not set', tl: 'Hindi nakatakda');
 
@@ -369,6 +391,24 @@ class _InfoTabState extends ConsumerState<_InfoTab> {
               variant: PixelButtonVariant.secondary,
               compact: true,
               onPressed: () => showFavoritePicker(context, ref),
+            ),
+          ),
+          const DressingDivider(),
+          DressingInfoRow(
+            label:
+                tr(context, en: 'Public profile', tl: 'Pampublikong profile'),
+            value: profilePublic
+                ? tr(context,
+                    en: 'You appear in the Plaza and can comment',
+                    tl: 'Makikita ka sa Plaza at puwedeng mag-comment')
+                : tr(context,
+                    en: 'Private: turn on to comment in the Plaza',
+                    tl: 'Pribado: i-on para mag-comment sa Plaza'),
+            action: PixelSwitch(
+              key: const ValueKey('appearance_profile_public'),
+              value: profilePublic,
+              semanticLabel: 'Public profile',
+              onChanged: _savingProfilePublic ? (_) {} : _setProfilePublic,
             ),
           ),
           const DressingDivider(),

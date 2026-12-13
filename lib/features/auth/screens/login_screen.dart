@@ -154,6 +154,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
+  Future<void> _resendCode() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final message = await ref
+        .read(authProvider.notifier)
+        .resendSignupCode(_email.text.trim());
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _notice = message;
+    });
+  }
+
   /// Plan 67: a wallet without an email + password account finishes it here,
   /// on sign-up and sign-in alike, before any session exists.
   void _askForAccountDetails(WalletLoginNeedsAccount pending) {
@@ -679,6 +694,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             label: 'Verify and continue',
                             loading: _busy,
                             onPressed: _busy ? null : _verifyEmail,
+                          ),
+                          const SizedBox(height: 8),
+                          PixelButton(
+                            key: const ValueKey('auth_resend_code'),
+                            expand: true,
+                            variant: PixelButtonVariant.secondary,
+                            onPressed: _busy ? null : _resendCode,
+                            label: 'Send a new code',
                           ),
                           const SizedBox(height: 8),
                           PixelButton(

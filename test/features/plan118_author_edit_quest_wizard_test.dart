@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
 import 'package:juanderquest_app/core/theme/app_theme.dart';
 import 'package:juanderquest_app/features/auth/models/user_model.dart';
@@ -23,6 +24,39 @@ class _InertAuthNotifier extends AuthNotifier {
 
   @override
   Future<void> refreshProfile() async {}
+}
+
+/// Beta #18: the server refuses to publish a quest that still needs funding.
+class _FundingRequiredRepo extends _FakeWizardRepo {
+  _FundingRequiredRepo(super.client);
+
+  final patchedStatuses = <Object?>[];
+
+  @override
+  Future<int?> patchQuest({
+    required String questId,
+    required Map<String, dynamic> payload,
+  }) async {
+    patchedStatuses.add(payload['status']);
+    if (payload['status'] == 'published') {
+      final options = RequestOptions(path: '/quests/$questId');
+      throw DioException(
+        requestOptions: options,
+        response: Response(
+          requestOptions: options,
+          statusCode: 409,
+          data: {
+            'success': false,
+            'error': {
+              'code': 'FUNDING_PLAN_REQUIRED',
+              'message': 'Fund this Eco-Quest before publishing it.',
+            },
+          },
+        ),
+      );
+    }
+    return 3;
+  }
 }
 
 class _FakeWizardRepo extends QuestBuilderRepository {
@@ -506,6 +540,67 @@ void main() {
       await tester.tap(find.byKey(const Key('wizard_check_name')));
       await tester.pumpAndSettle();
       expect(find.text('1 / 7'), findsOneWidget);
+    });
+
+    testWidgets(
+        'publish of a quest that needs funding saves a draft and opens funding (beta #18)',
+        (tester) async {
+      final repo = _FundingRequiredRepo(inertClient())
+        ..mockEditData = {
+          'id': 'quest-fund-118',
+          'title': 'Bolinao Lighthouse Walk',
+          'description': 'Walk up the scenic lighthouse trail and snap a view.',
+          'category': 'eco',
+          'reward_points': 50,
+          'step_order_mode': 'sequential',
+          'status': 'draft',
+          'version': 2,
+          'tasks': [
+            {
+              'key': 'task_1',
+              'step_order': 1,
+              'title': 'Arrive at Lighthouse',
+              'description': 'Check in near the gate.',
+              'checkpoint_type': 'location',
+              'required': true,
+              'verification': {
+                'type': 'location',
+                'fence': {'lat': 16.32, 'lng': 119.785, 'radius_meters': 100},
+              },
+            },
+          ],
+        };
+      final router = GoRouter(
+        initialLocation: '/build',
+        routes: [
+          GoRoute(
+            path: '/build',
+            builder: (context, state) =>
+                const QuestBuilderScreen(questId: 'quest-fund-118'),
+          ),
+          GoRoute(
+            path: '/quests/:id/funding',
+            builder: (context, state) =>
+                Text('FUNDING ${state.pathParameters['id']}'),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [questBuilderRepositoryProvider.overrideWithValue(repo)],
+          child:
+              MaterialApp.router(theme: AppTheme.pixel, routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('7 / 7'), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('wizard_publish_btn')));
+      await tester.tap(find.byKey(const Key('wizard_publish_btn')));
+      await tester.pumpAndSettle();
+
+      expect(repo.patchedStatuses, ['published', 'draft']);
+      expect(find.text('FUNDING quest-fund-118'), findsOneWidget);
     });
   });
 }

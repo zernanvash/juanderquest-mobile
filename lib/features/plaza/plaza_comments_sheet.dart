@@ -14,6 +14,7 @@ import '../../core/pixel/pixel_grid.dart';
 import '../../core/pixel/pixel_input.dart';
 import '../../core/pixel/pixel_text.dart';
 import '../cosmetics/widgets/cosmetic_avatar.dart';
+import '../profile/providers/profile_hub_provider.dart';
 import '../profile/widgets/avatar_report.dart';
 import '../safety/user_blocks.dart';
 
@@ -90,6 +91,10 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   final _input = TextEditingController();
   List<PlazaComment>? _comments;
   String? _error;
+  // Beta #38: SnackBars draw behind this modal sheet, so send/report results
+  // are shown inside it.
+  String? _notice;
+  bool _needsPublicProfile = false;
   bool _sending = false;
 
   Dio get _dio => ref.read(apiClientProvider).dio;
@@ -126,7 +131,11 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   Future<void> _send() async {
     final body = _input.text.trim();
     if (body.isEmpty || _sending) return;
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _notice = null;
+      _needsPublicProfile = false;
+    });
     try {
       final res = await _dio.post(
         '/plaza/activities/${widget.activityId}/comments',
@@ -141,14 +150,28 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       }
     } on DioException catch (e) {
       if (mounted) {
-        final message = e.response?.data is Map
-            ? (e.response!.data['error']?['message'] as String?)
-            : null;
-        showPixelToast(context, message ?? 'Could not post your comment.');
+        final error =
+            e.response?.data is Map ? e.response!.data['error'] : null;
+        final message = error is Map ? error['message'] as String? : null;
+        setState(() {
+          _notice = message ?? 'Could not post your comment.';
+          _needsPublicProfile =
+              error is Map && error['code'] == 'PUBLIC_PROFILE_REQUIRED';
+        });
       }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  Future<void> _makePublicAndSend() async {
+    try {
+      await setMyProfilePublic(ref, true);
+    } catch (_) {
+      if (mounted) setState(() => _notice = 'Could not save. Try again.');
+      return;
+    }
+    if (mounted) await _send();
   }
 
   Future<void> _delete(PlazaComment comment) async {
@@ -183,7 +206,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
           _comments = _comments?.where((c) => c.id != comment.id).toList());
       widget.onCountChanged(_comments?.length ?? 0);
     } catch (_) {
-      if (mounted) showPixelToast(context, 'Could not delete the comment.');
+      if (mounted) setState(() => _notice = 'Could not delete the comment.');
     }
   }
 
@@ -199,7 +222,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                 tl: 'Salamat. Susuriin ito ng moderator.'));
       }
     } catch (_) {
-      if (mounted) showPixelToast(context, 'Could not send the report.');
+      if (mounted) setState(() => _notice = 'Could not send the report.');
     }
   }
 
@@ -283,6 +306,25 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                         ),
         ),
         SizedBox(height: grid.px(2)),
+        if (_notice != null) ...[
+          Text(_notice!,
+              key: const ValueKey('plaza_comment_notice'),
+              style: PixelType.body(context, color: PixelPalette.red)),
+          if (_needsPublicProfile)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PixelButton(
+                key: const ValueKey('plaza_comment_make_public'),
+                label: tr(context,
+                    en: 'Make my profile public',
+                    tl: 'Gawing publiko ang profile'),
+                variant: PixelButtonVariant.secondary,
+                compact: true,
+                onPressed: _makePublicAndSend,
+              ),
+            ),
+          SizedBox(height: grid.px(1)),
+        ],
         Row(
           children: [
             Expanded(

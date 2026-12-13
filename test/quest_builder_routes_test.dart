@@ -20,4 +20,18 @@ void main() {
       expect(match.uri.path, path);
     }
   });
+
+  // Beta #11: Settings > Edit profile pushed /profile/edit (a profile-shell
+  // route) from the root-level Settings route and drew a blank page. It now
+  // pushes this root-level path, which opens the Dressing Room on INFO.
+  testWidgets('Settings edit-profile path is a root-level settings route',
+      (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final router = container.read(routerProvider);
+    final match = router.configuration
+        .findMatch(Uri.parse('/settings/appearance?tab=info'));
+    expect(match.isError, isFalse);
+    expect(match.matches.last.matchedLocation, '/settings/appearance');
+  });
 }

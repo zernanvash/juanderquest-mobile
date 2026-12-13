@@ -490,7 +490,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: 'appearance',
-            builder: (context, state) => const AppearanceScreen(),
+            // `?tab=info` opens INFO (Settings > Edit profile; beta #11).
+            builder: (context, state) => AppearanceScreen(
+              initialTab: state.uri.queryParameters['tab'] == 'info' ? 0 : 1,
+            ),
           ),
           GoRoute(
             path: 'change-email',

@@ -225,6 +225,40 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Beta #1: sends a new sign-up code. Returns the message to show.
+  /// Leaves [state] alone so it works while signed in, too.
+  Future<String> resendSignupCode(String email) async {
+    try {
+      final response = await _apiClient.dio.post(
+        '/auth/email/resend',
+        data: {'email': email.trim().toLowerCase()},
+      );
+      return (response.data['data']?['message'] as String?) ??
+          'A new code has been sent.';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      return (data is Map ? (data['error']?['message'] as String?) : null) ??
+          'Could not send a new code. Try again in a minute.';
+    }
+  }
+
+  /// Beta #2: verifies the email of the signed-in account without replacing
+  /// the session (the server only marks the email verified for it).
+  Future<String?> verifySignedInEmail(String email, String code) async {
+    try {
+      await _apiClient.dio.post(
+        '/auth/email/verify',
+        data: {'email': email.trim().toLowerCase(), 'code': code.trim()},
+      );
+      await refreshProfile();
+      return null;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      return (data is Map ? (data['error']?['message'] as String?) : null) ??
+          'That code is invalid or expired.';
+    }
+  }
+
   Future<bool> verifyEmailOtp(
       {required String email, required String code}) async {
     state = AuthState(isLoading: true);

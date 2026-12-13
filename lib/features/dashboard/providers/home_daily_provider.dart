@@ -199,10 +199,14 @@ final homeDailyProvider = FutureProvider<HomeDailyState>((ref) async {
 });
 
 class HomeDailyClaimState {
-  const HomeDailyClaimState({this.claiming = false, this.error, this.latest});
+  const HomeDailyClaimState(
+      {this.claiming = false, this.error, this.errorCode, this.latest});
 
   final bool claiming;
   final String? error;
+
+  /// The server's error code, e.g. ACCOUNT_NOT_VERIFIED (beta #2).
+  final String? errorCode;
 
   /// The server state after a successful claim, so the card can show the new
   /// balance and the claimed day without a second request.
@@ -235,9 +239,13 @@ class HomeDailyClaimNotifier extends StateNotifier<HomeDailyClaimState> {
           : null;
       state = HomeDailyClaimState(latest: latest);
       _ref.invalidate(homeDailyProvider);
-    } catch (_) {
-      state = const HomeDailyClaimState(
-        error: 'Could not claim today\'s stamps. Try again.',
+    } catch (e) {
+      final data = e is DioException ? e.response?.data : null;
+      final error = data is Map ? data['error'] : null;
+      state = HomeDailyClaimState(
+        error: (error is Map ? error['message'] as String? : null) ??
+            'Could not claim today\'s stamps. Try again.',
+        errorCode: error is Map ? error['code'] as String? : null,
       );
     } finally {
       _busy = false;

@@ -318,7 +318,9 @@ class SettingsScreen extends ConsumerWidget {
       child: GestureDetector(
         key: const ValueKey('settings_identity'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => context.push('/profile/edit'),
+        // Not '/profile/edit': pushing a profile-shell route from Settings
+        // (a root route) rendered a blank screen (beta #11).
+        onTap: () => context.push('/settings/appearance?tab=info'),
         child: PixelPanel(
           style: PixelBoxStyle.parchment,
           child: Row(

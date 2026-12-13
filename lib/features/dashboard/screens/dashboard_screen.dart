@@ -11,12 +11,14 @@ import '../../../core/pixel/pixel_background.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_poppers.dart';
 import '../../../core/pixel/pixel_controls.dart';
+import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
 import '../../../core/pixel/pixel_nav.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/designer_guide.dart';
 import '../../auth/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/widgets/verify_email_dialog.dart';
 import '../../celebrations/celebration.dart';
 import '../../app_update/providers/app_update_provider.dart';
 import '../../cultural_quizzes/providers/cultural_quiz_provider.dart';
@@ -147,7 +149,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     // Party poppers (owner 2026-11-16): the stamp was just claimed, a daily
     // task was just finished, or the last one was.
-    ref.listen(homeDailyClaimProvider, (prev, next) {
+    ref.listen(homeDailyClaimProvider, (prev, next) async {
+      // Beta #2: a refused claim used to change nothing on screen.
+      if (next.error != null && prev?.claiming == true) {
+        final email = ref.read(authProvider).user?.email ?? '';
+        if (next.errorCode == 'ACCOUNT_NOT_VERIFIED' && email.isNotEmpty) {
+          final verified = await showVerifyEmailDialog(context, email);
+          if (verified && context.mounted) {
+            showPixelToast(context, 'Email verified. Tap Claim again.');
+          }
+        } else {
+          showPixelToast(context, next.error!);
+        }
+        return;
+      }
       if (next.latest?.claimToday == true && prev?.latest?.claimToday != true) {
         PixelPoppers.fire(context);
         if (GameAudio.instance.buttonSounds.value) {

@@ -428,6 +428,33 @@ class _QuestBuilderScreenState extends ConsumerState<QuestBuilderScreen> {
     });
   }
 
+  Future<void> _saveDraftAndOpenFunding(String questId) async {
+    try {
+      final newVersion =
+          await ref.read(questBuilderRepositoryProvider).patchQuest(
+                questId: questId,
+                payload: _state.toPatchPayload(
+                  targetStatus: 'draft',
+                  expectedVersion: _state.version,
+                ),
+              );
+      if (!mounted) return;
+      setState(
+          () => _state = _state.copyWith(status: 'draft', version: newVersion));
+      showPixelToast(
+        context,
+        tr(context,
+            en: 'Saved. Fund this quest and it goes live when funding starts.',
+            tl: 'Na-save. Pondohan ang quest para maging live.'),
+      );
+      context.go('/quests/${Uri.encodeComponent(questId)}/funding');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _serverError =
+          ApiFailure.from(e, fallback: 'Could not save the quest.').message);
+    }
+  }
+
   Future<void> _handleSaveOrPublish(String targetStatus) async {
     final testState = _state.copyWith(status: targetStatus);
     final errors = validateQuestBuilder(testState);
@@ -500,6 +527,15 @@ class _QuestBuilderScreenState extends ConsumerState<QuestBuilderScreen> {
           tl: 'Hindi na-save ang quest. Subukan muli.',
         ),
       );
+      // Beta #18: with quest funding on, a quest goes live from its funding
+      // round. Keep the edits as a draft and open funding instead.
+      final questId = _effectiveQuestId;
+      if (failure.code == 'FUNDING_PLAN_REQUIRED' &&
+          questId != null &&
+          questId.isNotEmpty) {
+        await _saveDraftAndOpenFunding(questId);
+        return;
+      }
       setState(() {
         _serverError = switch (failure.code) {
           'DESTINATION_OWNER_ONLY' =>
