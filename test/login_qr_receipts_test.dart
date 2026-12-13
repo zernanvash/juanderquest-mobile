@@ -103,8 +103,7 @@ void main() {
       );
       expect(
         parseQuickQrPayload('https://juanderquest.app/profile/juan'),
-        isA<ProfileLinkQr>()
-            .having((e) => e.handle, 'handle', equals('juan')),
+        isA<ProfileLinkQr>().having((e) => e.handle, 'handle', equals('juan')),
       );
       expect(
         parseQuickQrPayload(
@@ -193,6 +192,23 @@ void main() {
       expect(list[3].amountLabel, '-100 pts');
       expect(list[3].status, 'Active');
     });
+
+    test('ledger amounts are stored per 1000 and shown as points', () {
+      final list = parseTransactionsBundle(
+        ledgerData: {
+          'governance_ledger': [
+            {
+              'id': 'g-1',
+              'reason': 'quest_reward_credit',
+              'amount_mjdq': 50000
+            },
+            {'id': 'g-2', 'reason': 'proposal_vote', 'amount_mjdq': -500},
+          ],
+        },
+      );
+      final labels = list.map((r) => r.amountLabel).toList();
+      expect(labels, containsAll(<String>['+50 mJDQ', '-0.5 mJDQ']));
+    });
   });
 
   group('LoginScreen polish', () {
@@ -202,7 +218,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Inline SHOW/HIDE toggle exists; no bulky SHOW PASSWORD button.
-      expect(find.byKey(const ValueKey('auth_toggle_password')), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('auth_toggle_password')), findsOneWidget);
       expect(find.text('SHOW'), findsOneWidget);
       expect(find.text('SHOW PASSWORD'), findsNothing);
 
@@ -210,7 +227,8 @@ void main() {
       await tester.pump();
       expect(find.text('HIDE'), findsOneWidget);
 
-      expect(find.byKey(const ValueKey('auth_forgot_password')), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('auth_forgot_password')), findsOneWidget);
       expect(find.byKey(const ValueKey('auth_wallet_sign_in')), findsOneWidget);
     });
   });
@@ -281,8 +299,8 @@ void main() {
         expect(find.byType(TransactionReceiptSheet), findsOneWidget);
         expect(find.byKey(const ValueKey('receipt_blockchain_panel')),
             findsOneWidget);
-        expect(find.byKey(const ValueKey('receipt_copy_tx_hash')),
-            findsOneWidget);
+        expect(
+            find.byKey(const ValueKey('receipt_copy_tx_hash')), findsOneWidget);
         expect(find.byKey(const ValueKey('receipt_copy_scan_url')),
             findsOneWidget);
         expect(find.byKey(const ValueKey('receipt_copy_all')), findsOneWidget);

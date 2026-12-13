@@ -136,17 +136,23 @@ List<TransactionRecord> parseTransactionsBundle({
         if (raw is! Map) continue;
         final id = '${raw['id'] ?? raw['entry_id'] ?? ''}';
         final reason = '${raw['reason'] ?? raw['type'] ?? 'ledger_entry'}';
-        final amountMjdq = (raw['amount_mjdq'] as num?)?.toInt() ?? 0;
-        final isCredit = amountMjdq >= 0;
+        // The ledger stores 1000 units per point; show points like the rest of the app.
+        final amountPoints = ((raw['amount_mjdq'] as num?) ?? 0) / 1000;
+        final pointsText = amountPoints == amountPoints.truncateToDouble()
+            ? '${amountPoints.toInt()}'
+            : '${double.parse(amountPoints.toStringAsFixed(3))}';
+        final isCredit = amountPoints >= 0;
         final sign = isCredit ? '+' : '';
         final refId = '${raw['reference_id'] ?? raw['proposal_id'] ?? ''}';
         items.add(
           TransactionRecord(
-            receiptId: id.isNotEmpty ? 'JDQ-GOV-$id' : 'JDQ-GOV-${items.length + 1}',
+            receiptId:
+                id.isNotEmpty ? 'JDQ-GOV-$id' : 'JDQ-GOV-${items.length + 1}',
             title: _humanizeReason(reason),
-            subtitle: refId.isNotEmpty ? 'Ref: $refId' : 'Governance & points ledger',
+            subtitle:
+                refId.isNotEmpty ? 'Ref: $refId' : 'Governance & points ledger',
             category: _categoryForLedgerReason(reason),
-            amountLabel: '$sign$amountMjdq mJDQ',
+            amountLabel: '$sign$pointsText mJDQ',
             isCredit: isCredit,
             timestamp: _parseDate(raw['created_at']),
             status: 'Confirmed',
@@ -163,12 +169,14 @@ List<TransactionRecord> parseTransactionsBundle({
         if (raw is! Map) continue;
         final id = '${raw['id'] ?? ''}';
         final reason = '${raw['reason'] ?? raw['type'] ?? 'reward'}';
-        final points = (raw['amount'] ?? raw['points'] ?? raw['delta'] ?? 0) as num;
+        final points =
+            (raw['amount'] ?? raw['points'] ?? raw['delta'] ?? 0) as num;
         final isCredit = points >= 0;
         final sign = isCredit ? '+' : '';
         items.add(
           TransactionRecord(
-            receiptId: id.isNotEmpty ? 'JDQ-SYS-$id' : 'JDQ-SYS-${items.length + 1}',
+            receiptId:
+                id.isNotEmpty ? 'JDQ-SYS-$id' : 'JDQ-SYS-${items.length + 1}',
             title: _humanizeReason(reason),
             subtitle: '${raw['description'] ?? 'Traveler ledger entry'}',
             category: _categoryForLedgerReason(reason),
@@ -213,7 +221,9 @@ List<TransactionRecord> parseTransactionsBundle({
         };
         items.add(
           TransactionRecord(
-            receiptId: awardId.isNotEmpty ? 'JDQ-NFT-$awardId' : 'JDQ-NFT-${items.length + 1}',
+            receiptId: awardId.isNotEmpty
+                ? 'JDQ-NFT-$awardId'
+                : 'JDQ-NFT-${items.length + 1}',
             title: '${raw['title'] ?? 'Soulbound Badge'}',
             subtitle: '${raw['description'] ?? 'ERC-5192 Achievement Badge'}',
             category: TransactionCategory.onChain,
@@ -248,7 +258,8 @@ List<TransactionRecord> parseTransactionsBundle({
           '${merchantObj['name'] ?? raw['merchantName'] ?? raw['merchant_name'] ?? raw['partner_label'] ?? 'Partner Shop'}';
       final title =
           '${voucher['title'] ?? raw['offerTitle'] ?? raw['offer_title'] ?? raw['title'] ?? 'Partner Voucher'}';
-      final cost = ((raw['cost_points'] ?? raw['costPoints'] ?? 0) as num).toInt();
+      final cost =
+          ((raw['cost_points'] ?? raw['costPoints'] ?? 0) as num).toInt();
       final usedAt = raw['used_at'] ?? raw['usedAt'];
       items.add(
         TransactionRecord(
@@ -297,7 +308,9 @@ final transactionsProvider =
   Future<List<dynamic>?> fetchList(String path) async {
     try {
       final res = await dio.get(path);
-      if (res.statusCode == 200 && res.data is Map && res.data['success'] == true) {
+      if (res.statusCode == 200 &&
+          res.data is Map &&
+          res.data['success'] == true) {
         final data = res.data['data'];
         if (data is List) return data;
         if (data is Map && data['items'] is List) {
