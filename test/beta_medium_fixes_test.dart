@@ -383,7 +383,7 @@ void main() {
       'GET /spots/spot-own/comments': {'success': true, 'data': <dynamic>[]},
       'GET /spots/spot-own/alternatives': {'success': true, 'data': <dynamic>[]},
     });
-    final spot = SpotModel(
+    const spot = SpotModel(
       id: 'spot-own',
       slug: 'spot-own',
       name: 'My Own Spot',
