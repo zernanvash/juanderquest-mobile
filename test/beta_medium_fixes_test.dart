@@ -397,8 +397,8 @@ void main() {
       imageUrl: '',
       sourceName: 'Maria Santos',
       trustLevel: 'community',
-      tags: const [],
-      reasons: const [],
+      tags: [],
+      reasons: [],
       status: 'published',
       createdBy: 'u-author',
     );
@@ -407,7 +407,7 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, __) => SpotDetailScreen(spot: spot),
+          builder: (_, __) => const SpotDetailScreen(spot: spot),
         ),
         GoRoute(
           path: '/explore/:slug/quests/new',
