@@ -174,7 +174,7 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('spot_create_quest_btn')), findsNothing);
+      expect(find.byKey(const Key('spot_create_quest_btn')), findsOneWidget);
     });
 
     testWidgets('Spot author sees "Create a quest here" on spot detail',
@@ -211,7 +211,7 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('spot_create_quest_btn')), findsNothing);
+      expect(find.byKey(const Key('spot_create_quest_btn')), findsOneWidget);
     });
 
     testWidgets('Quest author sees "Edit quest" and "QR sheet" on quest detail',

@@ -230,9 +230,11 @@ void main() {
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -120));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('spot_add_photo')), findsOneWidget);
-      // No quests loaded in _InertAuthNotifier scope -> PLAY QUEST stays hidden.
+      // No quests loaded in _InertAuthNotifier scope -> PLAY QUEST stays hidden,
+      // but the spot's author still sees CREATE QUEST (Handout 135 #19).
       expect(find.byKey(const ValueKey('spot_play_quest_btn')), findsNothing);
-      expect(find.byKey(const ValueKey('spot_create_quest_btn')), findsNothing);
+      expect(
+          find.byKey(const ValueKey('spot_create_quest_btn')), findsOneWidget);
     });
 
     testWidgets('no sticky chapter bar; double-tap pops a heart',
