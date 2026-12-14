@@ -266,7 +266,9 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
           // 2. Apply combined category and municipality filtering
           final visibleSpots = _filterState.apply(spots);
 
-          // 3. Featured Destination: first ordinary spot with a photo
+          // 3. Fallback Featured Destination: first ordinary spot with a photo
+          final gems = ref.watch(hiddenGemProvider).valueOrNull ?? const [];
+          final topGem = gems.firstOrNull;
           SpotModel? topHeroSpot;
           for (final s in visibleSpots) {
             if (s.imageUrl != null && s.imageUrl!.trim().isNotEmpty) {
@@ -274,6 +276,7 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
               break;
             }
           }
+          final unifiedSpotlightId = topGem?.id ?? topHeroSpot?.id;
 
           // 4. JuanChoice In-Feed Placement Planning
           final spotlightPlacement = planJuanChoicePlacement<SpotModel>(
@@ -282,16 +285,16 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
             spotlight: spotlight,
           );
 
-          // Plan 75m: the featured spot is not repeated right under itself.
+          // Plan 136: the unified spotlight spot is not repeated right under itself.
           final ordinarySpots = spotlightPlacement.ordinary
-              .where((s) => s.id != topHeroSpot?.id)
+              .where((s) => s.id != unifiedSpotlightId)
               .toList();
           _totalOrdinaryCount = ordinarySpots.length;
           final pagedSpots = ordinarySpots.take(_visibleCount).toList();
           _activeCardIds
             ..clear()
             ..addAll([
-              if (topHeroSpot != null) topHeroSpot.id,
+              if (unifiedSpotlightId != null) unifiedSpotlightId,
               for (final s in pagedSpots) s.id,
             ]);
           WidgetsBinding.instance
@@ -309,9 +312,7 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
           // Badge signals: today's hidden gems and towns with a festival
           // this month.
           final gemIds = <String>{
-            for (final g
-                in ref.watch(hiddenGemProvider).valueOrNull ?? const [])
-              g.id,
+            for (final g in gems) g.id,
           };
           final today = DateTime.now();
           // Festivals only (dated ones from staff, plus the verified
@@ -433,11 +434,10 @@ class _SpotExploreScreenState extends ConsumerState<SpotExploreScreen>
                           // Owner 2026-11-18: new quests at the very top.
                           const NewQuestsStrip(),
 
-                          // Hidden gem + featured destination, one row, two columns
-                          // (owner 2026-11-16).
-                          if (topHeroSpot != null)
+                          // Plan 136: unified Featured Hidden Gem spotlight card.
+                          if (unifiedSpotlightId != null)
                             KeyedSubtree(
-                              key: _keyForSpot(topHeroSpot.id),
+                              key: _keyForSpot(unifiedSpotlightId),
                               child: ExploreSpotlightRow(featured: topHeroSpot),
                             )
                           else

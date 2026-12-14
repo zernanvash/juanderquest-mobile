@@ -251,8 +251,8 @@ void main() {
       await tester.pumpWidget(_buildHarness(discoveryNotifier: notifier));
       await tester.pumpAndSettle();
 
-      // Owner 2026-11-16: featured is a tile in the spotlight row.
-      expect(find.byKey(const ValueKey('explore_spotlight_featured')),
+      // Plan 136: unified spotlight card falls back to FEATURED when highlights are empty.
+      expect(find.byKey(const ValueKey('explore_spotlight_unified')),
           findsOneWidget);
       expect(find.text('FEATURED'), findsOneWidget);
       expect(find.text('Lingayen Beach'), findsWidgets);
