@@ -473,4 +473,20 @@ void main() {
       });
     }
   });
+
+  test('HiddenGemModel.fromJson resolves relative /api/v1/uploads image_url',
+      () {
+    final gem = HiddenGemModel.fromJson({
+      'id': 'spot-binmaley-church',
+      'name': 'Binmaley Church',
+      'municipality': 'Binmaley',
+      'image_url': '/api/v1/uploads/spot-photos/catalog-binmaley-church.jpg',
+    });
+    expect(gem.imageUrl, isNotNull);
+    expect(gem.imageUrl, startsWith('http'));
+    expect(
+      gem.imageUrl,
+      endsWith('/api/v1/uploads/spot-photos/catalog-binmaley-church.jpg'),
+    );
+  });
 }

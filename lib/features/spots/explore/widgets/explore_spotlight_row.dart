@@ -101,8 +101,9 @@ class _UnifiedSpotlightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
-    final url = imageUrl;
-    final hasImage = url != null && url.trim().isNotEmpty;
+    final rawUrl = imageUrl?.trim();
+    final hasImage = rawUrl != null && rawUrl.isNotEmpty;
+    final url = hasImage ? SpotModel.resolveImageUrl(rawUrl) : null;
     final trimmedReason = reason?.trim() ?? '';
     final locationParts = <String>[
       if (town.trim().isNotEmpty) town.trim(),
@@ -154,7 +155,7 @@ class _UnifiedSpotlightCard extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: grid.px(2)),
-                if (hasImage) ...[
+                if (hasImage && url != null) ...[
                   Container(
                     decoration: BoxDecoration(
                       border: Border.all(

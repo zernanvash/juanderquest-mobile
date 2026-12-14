@@ -1,3 +1,5 @@
+import 'spot_model.dart';
+
 /// A personalized lower-activity destination from `GET /spots/highlights`.
 ///
 /// Mirrors the bounded public payload of `backend/src/spots/highlights.ts`;
@@ -49,7 +51,9 @@ class HiddenGemModel {
       slug: slug,
       name: json['name'] as String? ?? '',
       municipality: json['municipality'] as String? ?? '',
-      imageUrl: image != null && image.isNotEmpty ? image : null,
+      imageUrl: image != null && image.trim().isNotEmpty
+          ? SpotModel.resolveImageUrl(image.trim())
+          : null,
       crowdStatus: json['crowd_status'] as String? ?? 'unknown',
       isHiddenGem: isHiddenGem,
       badgeLabel: badgeLabel,
