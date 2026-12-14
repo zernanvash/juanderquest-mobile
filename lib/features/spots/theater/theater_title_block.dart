@@ -33,8 +33,10 @@ class TheaterFirstViewport extends StatelessWidget {
     required this.onDirections,
     required this.onPlayQuest,
     this.onAddPhoto,
+    this.onCreateQuest,
     this.onOpenSponsoredQuest,
     this.hasQuests = false,
+    this.canCreateQuest = false,
     this.hasPhoto = true,
   });
 
@@ -43,8 +45,10 @@ class TheaterFirstViewport extends StatelessWidget {
   final VoidCallback onDirections;
   final VoidCallback onPlayQuest;
   final VoidCallback? onAddPhoto;
+  final VoidCallback? onCreateQuest;
   final ValueChanged<String>? onOpenSponsoredQuest;
   final bool hasQuests;
+  final bool canCreateQuest;
 
   /// Plan 98 Option A: with no working photo there is nothing to look at, so
   /// the header shrinks to the badge and the title and Overview shows sooner.
@@ -76,8 +80,10 @@ class TheaterFirstViewport extends StatelessWidget {
               onDirections: onDirections,
               onPlayQuest: onPlayQuest,
               onAddPhoto: onAddPhoto,
+              onCreateQuest: onCreateQuest,
               onOpenSponsoredQuest: onOpenSponsoredQuest,
               hasQuests: hasQuests,
+              canCreateQuest: canCreateQuest,
               // Owner 2026-11-20: no photo → ADD PHOTO right away, no scroll hint.
               hasCover: false,
             ),
@@ -112,8 +118,10 @@ class TheaterFirstViewport extends StatelessWidget {
               onDirections: onDirections,
               onPlayQuest: onPlayQuest,
               onAddPhoto: onAddPhoto,
+              onCreateQuest: onCreateQuest,
               onOpenSponsoredQuest: onOpenSponsoredQuest,
               hasQuests: hasQuests,
+              canCreateQuest: canCreateQuest,
             ),
           ),
         ],
@@ -129,8 +137,10 @@ class _HeroTitleBlock extends StatelessWidget {
     required this.onDirections,
     required this.onPlayQuest,
     this.onAddPhoto,
+    this.onCreateQuest,
     this.onOpenSponsoredQuest,
     this.hasQuests = false,
+    this.canCreateQuest = false,
     this.hasCover = true,
   });
 
@@ -139,8 +149,10 @@ class _HeroTitleBlock extends StatelessWidget {
   final VoidCallback onDirections;
   final VoidCallback onPlayQuest;
   final VoidCallback? onAddPhoto;
+  final VoidCallback? onCreateQuest;
   final ValueChanged<String>? onOpenSponsoredQuest;
   final bool hasQuests;
+  final bool canCreateQuest;
 
   /// A cover photo fills the first screen: the secondary actions wait for a scroll and the
   /// SCROLL hint shows. Without one, the actions show at once and there is no hint.
@@ -250,9 +262,9 @@ class _HeroTitleBlock extends StatelessWidget {
           ],
         ),
 
-        // Scrolled-only secondary actions: ADD PHOTO + PLAY QUEST
-        if ((scrollOffset > 0 || !hasCover) &&
-            (onAddPhoto != null || hasQuests)) ...[
+        // Secondary actions: ADD PHOTO + PLAY QUEST (or CREATE QUEST for the spot's author)
+        if ((scrollOffset > 0 || !hasCover || (canCreateQuest && !hasQuests)) &&
+            (onAddPhoto != null || hasQuests || canCreateQuest)) ...[
           SizedBox(height: grid.px(1.5)),
           Row(
             children: [
@@ -266,7 +278,8 @@ class _HeroTitleBlock extends StatelessWidget {
                     onPressed: onAddPhoto,
                   ),
                 ),
-              if (onAddPhoto != null && hasQuests) SizedBox(width: grid.px(2)),
+              if (onAddPhoto != null && (hasQuests || canCreateQuest))
+                SizedBox(width: grid.px(2)),
               if (hasQuests)
                 Expanded(
                   child: PixelButton(
@@ -275,6 +288,16 @@ class _HeroTitleBlock extends StatelessWidget {
                     variant: PixelButtonVariant.primary,
                     expand: true,
                     onPressed: onPlayQuest,
+                  ),
+                )
+              else if (canCreateQuest && onCreateQuest != null)
+                Expanded(
+                  child: PixelButton(
+                    key: const ValueKey('spot_create_quest_btn'),
+                    label: 'CREATE QUEST',
+                    variant: PixelButtonVariant.primary,
+                    expand: true,
+                    onPressed: onCreateQuest,
                   ),
                 ),
             ],

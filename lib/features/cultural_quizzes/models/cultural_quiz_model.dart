@@ -14,6 +14,8 @@ class CulturalQuizModel {
   final int cooldownHours;
   final String status;
   final int version;
+  final int questionCount;
+  final int passThreshold;
   final bool isCompleted;
   final String? activeAttemptId;
   final String? cooldownUntil;
@@ -34,12 +36,17 @@ class CulturalQuizModel {
     required this.cooldownHours,
     required this.status,
     required this.version,
+    this.questionCount = 5,
+    this.passThreshold = 4,
     required this.isCompleted,
     this.activeAttemptId,
     this.cooldownUntil,
   });
 
   factory CulturalQuizModel.fromJson(Map<String, dynamic> json) {
+    final qCount = (json['question_count'] as num?)?.toInt() ?? 5;
+    final pThresh = (json['pass_threshold'] as num?)?.toInt() ??
+        (qCount > 0 ? (qCount * 0.8).round().clamp(1, qCount) : 0);
     return CulturalQuizModel(
       id: json['id'] as String? ?? '',
       destinationId: json['destination_id'] as String? ?? '',
@@ -56,6 +63,8 @@ class CulturalQuizModel {
       cooldownHours: (json['cooldown_hours'] as num?)?.toInt() ?? 24,
       status: json['status'] as String? ?? 'published',
       version: (json['version'] as num?)?.toInt() ?? 1,
+      questionCount: qCount,
+      passThreshold: pThresh,
       isCompleted: json['is_completed'] as bool? ?? false,
       activeAttemptId: json['active_attempt_id'] as String?,
       cooldownUntil: json['cooldown_until'] as String?,

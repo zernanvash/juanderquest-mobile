@@ -778,73 +778,120 @@ class _CatalogTabState extends ConsumerState<_CatalogTab> {
       text: item?.price == null ? '' : item!.price!.toStringAsFixed(2),
     );
     final description = TextEditingController(text: item?.description ?? '');
+    String? dialogError;
+    bool saving = false;
     final saved = await showPixelDialog<bool>(
       context: context,
       title: item == null ? 'Add product' : 'Edit product',
       // Plan 131 A.1: the body has its own submit button; no stray OK.
       actions: const [],
       showClose: true,
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PixelTextField(
-              key: const ValueKey('merchant_product_name'),
-              controller: name,
-              label: 'Product / specialty name *',
-            ),
-            const SizedBox(height: 8),
-            PixelTextField(
-              key: const ValueKey('merchant_product_price'),
-              controller: price,
-              label: 'Price in PHP (optional)',
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+      content: StatefulBuilder(
+        builder: (dialogContext, setDialogState) => SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PixelTextField(
+                key: const ValueKey('merchant_product_name'),
+                controller: name,
+                label: 'Product / specialty name *',
               ),
-            ),
-            const SizedBox(height: 8),
-            PixelTextField(
-              controller: description,
-              label: 'Description (optional)',
-              maxLines: 3,
-            ),
-            const SizedBox(height: 8),
-            Builder(
-              builder: (dialogContext) => PixelButton(
+              const SizedBox(height: 8),
+              PixelTextField(
+                key: const ValueKey('merchant_product_price'),
+                controller: price,
+                label: 'Price in PHP (optional)',
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              PixelTextField(
+                controller: description,
+                label: 'Description (optional)',
+                maxLines: 3,
+              ),
+              if (dialogError != null) ...[
+                const SizedBox(height: 8),
+                PixelPanel(
+                  key: const ValueKey('merchant_product_error'),
+                  style: PixelBoxStyle.red,
+                  child: Text(
+                    dialogError!,
+                    style: PixelType.body(
+                      dialogContext,
+                      color: PixelPalette.white,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              PixelButton(
                 key: const ValueKey('merchant_product_save'),
-                label: 'Save item',
+                label: saving ? 'Saving...' : 'Save item',
                 expand: true,
-                onPressed: () => Navigator.of(dialogContext).pop(true),
+                loading: saving,
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final nameText = name.text.trim();
+                        if (nameText.length < 2) {
+                          setDialogState(() => dialogError =
+                              'Enter a product name (2+ characters).');
+                          return;
+                        }
+                        final priceText = price.text.trim();
+                        double? parsedPrice;
+                        if (priceText.isNotEmpty) {
+                          parsedPrice = double.tryParse(priceText);
+                          if (parsedPrice == null || parsedPrice < 0) {
+                            setDialogState(() => dialogError =
+                                'Price must be 0 or greater.');
+                            return;
+                          }
+                        }
+                        final fields = {
+                          'name': nameText,
+                          'price': parsedPrice,
+                          'description': description.text.trim(),
+                          'currency': 'PHP',
+                        };
+                        setDialogState(() {
+                          saving = true;
+                          dialogError = null;
+                        });
+                        try {
+                          await ref
+                              .read(merchantApiProvider)
+                              .saveProduct(item?.id, fields);
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop(true);
+                          }
+                        } catch (error) {
+                          if (dialogContext.mounted) {
+                            setDialogState(() {
+                              saving = false;
+                              dialogError = _errorText(
+                                error,
+                                'Could not save the item.',
+                              );
+                            });
+                          }
+                        }
+                      },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
-    final fields = {
-      'name': name.text.trim(),
-      'price': double.tryParse(price.text.trim()),
-      'description': description.text.trim(),
-      'currency': 'PHP',
-    };
     name.dispose();
     price.dispose();
     description.dispose();
     if (saved != true || !mounted) return;
-    if ((fields['name'] as String).length < 2) {
-      showPixelToast(context, 'Enter a product name (2+ characters).');
-      return;
-    }
-    try {
-      await ref.read(merchantApiProvider).saveProduct(item?.id, fields);
-      await _load();
-      widget.onChanged();
-    } catch (error) {
-      if (mounted) {
-        showPixelToast(context, _errorText(error, 'Could not save the item.'));
-      }
-    }
+    await _load();
+    widget.onChanged();
   }
 
   /// v0.3.10: pin a published product as the shop's specialty (max 3).

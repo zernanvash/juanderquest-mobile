@@ -344,6 +344,12 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
     final me = ref.watch(authProvider).user;
     final isAuthor =
         me != null && spot.createdBy != null && spot.createdBy == me.id;
+    final isAdmin =
+        me != null && (me.role == 'admin' || me.role == 'area_admin');
+    final isPosterless = spot.createdBy == null || spot.createdBy!.isEmpty;
+    final canCreateQuest = spot.slug.isNotEmpty &&
+        spot.status == 'published' &&
+        (isAuthor || (isAdmin && isPosterless));
     final merchantStatus =
         isAuthor ? ref.watch(merchantHubStatusProvider).valueOrNull : null;
     final canLinkAsMerchant = isAuthor &&
@@ -409,7 +415,18 @@ class _SpotDetailScreenState extends ConsumerState<SpotDetailScreen> {
                           onDirections: _openDirections,
                           onPlayQuest: () => _openQuestPicker(questMatches),
                           onAddPhoto: _addPhoto,
+                          onCreateQuest: canCreateQuest
+                              ? () {
+                                  try {
+                                    context.push(
+                                      '/explore/${spot.slug}/quests/new',
+                                      extra: spot,
+                                    );
+                                  } catch (_) {}
+                                }
+                              : null,
                           hasQuests: questMatches.isNotEmpty,
+                          canCreateQuest: canCreateQuest,
                           hasPhoto: photoUrl != null,
                         ),
                       ),

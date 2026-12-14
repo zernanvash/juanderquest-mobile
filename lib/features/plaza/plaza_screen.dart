@@ -439,6 +439,10 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
 
   Widget _standings(
       BuildContext context, PixelGrid grid, Map<String, dynamic> data) {
+    final podiumRaw = data['podium'] as List<dynamic>? ?? [];
+    final podiumFromApi = podiumRaw
+        .map((e) => StandingEntryModel.fromJson(e as Map<String, dynamic>))
+        .toList();
     final entriesRaw = data['entries'] as List<dynamic>? ?? [];
     final entries = entriesRaw
         .map((e) => StandingEntryModel.fromJson(e as Map<String, dynamic>))
@@ -480,8 +484,15 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
       );
     }
 
-    // Plan 131 A.3.4: no blank box when nobody is ranked yet.
-    if (entries.isEmpty && me == null) {
+    final podium = (podiumFromApi.isNotEmpty
+            ? podiumFromApi
+            : entries.where((e) => e.rank >= 1 && e.rank <= 3).toList())
+      ..sort((a, b) => a.rank.compareTo(b.rank));
+    final podiumRanks = podium.map((e) => e.rank).toSet();
+    final rest = entries.where((e) => !podiumRanks.contains(e.rank)).toList();
+
+    // Plan 131 A.3.4 + Handout 135 #39: only empty when both podium and entries are empty.
+    if (podium.isEmpty && rest.isEmpty && me == null) {
       return PixelPanel(
         style: PixelBoxStyle.parchment,
         child: Column(
@@ -505,9 +516,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
       );
     }
 
-    final podium = entries.where((e) => e.rank >= 1 && e.rank <= 3).toList()
-      ..sort((a, b) => a.rank.compareTo(b.rank));
-    final rest = entries.where((e) => !podium.contains(e)).toList();
+    final totalCount = podium.length + rest.length;
 
     return PixelPanel(
       style: PixelBoxStyle.parchment,
@@ -517,7 +526,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
           PixelSectionTitle(
             'Standings',
             icon: DesignerArt.plazaTrophy,
-            value: '${entries.length}',
+            value: '$totalCount',
             valueColor: PixelPalette.greenDark,
           ),
           SizedBox(height: grid.px(1)),
@@ -562,7 +571,7 @@ class _PlazaScreenState extends ConsumerState<PlazaScreen>
                 ],
               ),
             ),
-            if (entries.isNotEmpty)
+            if (podium.isNotEmpty || rest.isNotEmpty)
               Container(height: grid.unit, color: PixelPalette.paperDim),
           ],
           if (podium.isNotEmpty) ...[

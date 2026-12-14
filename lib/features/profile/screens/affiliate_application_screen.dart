@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -290,12 +291,44 @@ class _AffiliateApplicationScreenState
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _error =
-            'Could not submit the application. Check your connection and try again.');
+        setState(() => _error = _submitErrorText(error));
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  String _submitErrorText(Object error) {
+    if (error is DioException && error.response != null) {
+      final data = error.response?.data;
+      if (data is Map) {
+        final err = data['error'];
+        if (err is Map) {
+          final details = err['details'];
+          if (details is List && details.isNotEmpty) {
+            final issues = details
+                .whereType<Map>()
+                .map((d) => d['issue']?.toString().trim() ?? '')
+                .where((s) => s.isNotEmpty)
+                .take(2)
+                .toList();
+            if (issues.isNotEmpty) {
+              return issues.join(' ');
+            }
+          }
+          final msg = err['message']?.toString().trim();
+          if (msg != null && msg.isNotEmpty) {
+            return msg;
+          }
+        }
+        final topMsg = data['message']?.toString().trim();
+        if (topMsg != null && topMsg.isNotEmpty) {
+          return topMsg;
+        }
+      }
+      return 'Could not submit the application. Please check your details and try again.';
+    }
+    return 'Could not submit the application. Check your connection and try again.';
   }
 
   Future<void> _searchPlaces() async {

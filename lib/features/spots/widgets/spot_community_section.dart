@@ -219,6 +219,8 @@ class _SpotCommunitySectionState extends ConsumerState<SpotCommunitySection> {
   }
 
   Future<void> _markHelpful(SpotComment c) async {
+    final me = ref.read(authProvider).user?.id;
+    if (me != null && c.userId == me) return;
     if (_helpfulVoted.contains(c.id)) return;
     setState(() => _helpfulVoted.add(c.id));
     try {
@@ -590,44 +592,69 @@ class _SpotCommunitySectionState extends ConsumerState<SpotCommunitySection> {
             style: PixelType.body(context, color: PixelPalette.paperDim),
           ),
           SizedBox(height: grid.px(1)),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Semantics(
-              button: true,
-              label: 'Mark note helpful (${c.helpfulCount})',
-              child: InkWell(
-                onTap: voted ? null : () => _markHelpful(c),
-                child: Container(
-                  constraints:
-                      const BoxConstraints(minWidth: 48, minHeight: 48),
-                  alignment: Alignment.center,
-                  child: PixelPanel(
-                    style: voted
-                        ? PixelBoxStyle.gold.copyWith(corner: 2, shadowPx: 0)
-                        : PixelBoxStyle.inkDialogue.copyWith(
-                            fill: PixelPalette.slate,
-                            outline: PixelPalette.mist,
-                            corner: 2,
-                            shadowPx: 0,
+          Builder(
+            builder: (context) {
+              final me = ref.watch(authProvider).user?.id;
+              final isMine = me != null && c.userId == me;
+              if (isMine) {
+                if (c.helpfulCount <= 0) return const SizedBox.shrink();
+                return Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: grid.px(1),
+                      vertical: grid.px(0.5),
+                    ),
+                    child: Text(
+                      'HELPFUL (${c.helpfulCount})',
+                      style: PixelType.small(context, color: PixelPalette.mist),
+                    ),
+                  ),
+                );
+              }
+              return Align(
+                alignment: Alignment.centerRight,
+                child: Semantics(
+                  button: true,
+                  label: 'Mark note helpful (${c.helpfulCount})',
+                  child: InkWell(
+                    key: ValueKey('note_helpful_${c.id}'),
+                    onTap: voted ? null : () => _markHelpful(c),
+                    child: Container(
+                      constraints:
+                          const BoxConstraints(minWidth: 48, minHeight: 48),
+                      alignment: Alignment.center,
+                      child: PixelPanel(
+                        style: voted
+                            ? PixelBoxStyle.gold
+                                .copyWith(corner: 2, shadowPx: 0)
+                            : PixelBoxStyle.inkDialogue.copyWith(
+                                fill: PixelPalette.slate,
+                                outline: PixelPalette.mist,
+                                corner: 2,
+                                shadowPx: 0,
+                              ),
+                        padding: 1,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: grid.px(2),
+                            vertical: grid.px(1),
                           ),
-                    padding: 1,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: grid.px(2),
-                        vertical: grid.px(1),
-                      ),
-                      child: Text(
-                        'HELPFUL (${c.helpfulCount})',
-                        style: PixelType.small(
-                          context,
-                          color: voted ? PixelPalette.ink : PixelPalette.paper,
+                          child: Text(
+                            'HELPFUL (${c.helpfulCount})',
+                            style: PixelType.small(
+                              context,
+                              color:
+                                  voted ? PixelPalette.ink : PixelPalette.paper,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ],
       ),
