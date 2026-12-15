@@ -347,6 +347,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  /// Plan 137 WP3: flat tab strip with a single dark-green selected underline
+  /// instead of a second dark-wood box with four framed cells.
   Widget _tabBar(BuildContext context, PixelGrid grid) {
     final tabs = [
       ('overview', tr(context, en: 'Overview', tl: 'Buod')),
@@ -354,14 +356,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ('progress', tr(context, en: 'Progress', tl: 'Progreso')),
       ('timeline', tr(context, en: 'Timeline', tl: 'Tala')),
     ];
-    return PixelPanel(
+    return DecoratedBox(
       key: const ValueKey('profile_hub_tabs'),
-      style: PixelBoxStyle.wood,
-      padding: 1,
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: PixelPalette.stone, width: 1.5),
+        ),
+      ),
       child: Row(
         children: [
-          for (final (i, (key, label)) in tabs.indexed) ...[
-            if (i > 0) SizedBox(width: grid.px(1)),
+          for (final (key, label) in tabs)
             Expanded(
               child: Semantics(
                 button: true,
@@ -376,34 +380,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       _selectTab(key);
                     },
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
+                      constraints: const BoxConstraints(minHeight: 48),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: _tab == key
-                              ? PixelPalette.sun
-                              : PixelPalette.woodDeep,
-                          border: Border.all(
-                            color: _tab == key
-                                ? PixelPalette.ink
-                                : PixelPalette.woodMid,
-                            width: 1.5,
-                          ),
+                          border: _tab == key
+                              ? const Border(
+                                  bottom: BorderSide(
+                                    color: PixelPalette.greenDark,
+                                    width: 3,
+                                  ),
+                                )
+                              : null,
                         ),
                         child: Center(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 6),
+                                horizontal: 4, vertical: 8),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                label.toUpperCase(),
+                                label,
                                 maxLines: 1,
                                 style: PixelType.small(
                                   context,
                                   color: _tab == key
-                                      ? PixelPalette.ink
-                                      : PixelPalette.cream,
-                                ).copyWith(fontWeight: FontWeight.w700),
+                                      ? PixelPalette.greenDark
+                                      : PixelPalette.slate,
+                                ).copyWith(
+                                  fontWeight: _tab == key
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
                               ),
                             ),
                           ),
@@ -414,7 +421,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -553,10 +559,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
 
     final actionRibbon = Container(
-      decoration: const BoxDecoration(
-        color: PixelPalette.woodDeep,
+      decoration: BoxDecoration(
+        color: PixelPalette.ink.withValues(alpha: 0.72),
         border: Border(
-          top: BorderSide(color: PixelPalette.ink, width: 2),
+          top: BorderSide(
+            color: PixelPalette.paper.withValues(alpha: 0.18),
+            width: 1,
+          ),
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -573,6 +582,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: _profileEditIcon,
                   compact: true,
                   variant: PixelButtonVariant.secondary,
+                  style: PixelBoxStyle.quietPaper,
+                  textColor: PixelPalette.greenDark,
                   onPressed: () => context.push('/settings/appearance'),
                 ),
                 // Plan 62: the season/year story.
@@ -582,25 +593,38 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: DesignerArt.plazaTrophy,
                   compact: true,
                   variant: PixelButtonVariant.secondary,
+                  style: PixelBoxStyle.quietPaper,
+                  textColor: PixelPalette.greenDark,
                   onPressed: () => context.push('/recap'),
                 ),
-                PixelIconButton(
-                  key: const ValueKey('profile_transactions'),
-                  icon: _profileReceiptIcon,
-                  semanticLabel: tr(context,
+                Tooltip(
+                  message: tr(context,
                       en: 'Transactions & Receipts',
                       tl: 'Mga Transaksyon at Resibo'),
-                  compact: true,
-                  onPressed: () => context.push('/transactions'),
+                  child: PixelIconButton(
+                    key: const ValueKey('profile_transactions'),
+                    icon: _profileReceiptIcon,
+                    semanticLabel: tr(context,
+                        en: 'Transactions & Receipts',
+                        tl: 'Mga Transaksyon at Resibo'),
+                    style: PixelBoxStyle.quietPaper,
+                    compact: true,
+                    onPressed: () => context.push('/transactions'),
+                  ),
                 ),
-                PixelIconButton(
-                  key: const ValueKey('profile_saved'),
-                  icon: _profileBookmarkIcon,
-                  semanticLabel: tr(context,
+                Tooltip(
+                  message: tr(context,
                       en: 'Saved places', tl: 'Naka-save na lugar'),
-                  compact: true,
-                  badge: savedSpots > 0 ? '$savedSpots' : null,
-                  onPressed: () => context.push('/saved'),
+                  child: PixelIconButton(
+                    key: const ValueKey('profile_saved'),
+                    icon: _profileBookmarkIcon,
+                    semanticLabel: tr(context,
+                        en: 'Saved places', tl: 'Naka-save na lugar'),
+                    style: PixelBoxStyle.quietPaper,
+                    compact: true,
+                    badge: savedSpots > 0 ? '$savedSpots' : null,
+                    onPressed: () => context.push('/saved'),
+                  ),
                 ),
               ],
             )

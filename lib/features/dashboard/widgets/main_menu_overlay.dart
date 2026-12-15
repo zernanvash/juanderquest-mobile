@@ -154,17 +154,21 @@ class _MainMenuOverlayState extends State<MainMenuOverlay>
           Positioned(
             left: 12,
             right: 12,
+            top: 8,
             bottom: 12,
             child: SafeArea(
-              top: false,
-              child: IgnorePointer(
-                ignoring: !widget.open,
-                child: PixelDisintegrateMask(
-                  progress: t,
-                  style: _style,
-                  child: KeyedSubtree(
-                    key: _panelKey,
-                    child: MainMenuPanel(onClose: widget.onClose),
+              bottom: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: IgnorePointer(
+                  ignoring: !widget.open,
+                  child: PixelDisintegrateMask(
+                    progress: t,
+                    style: _style,
+                    child: KeyedSubtree(
+                      key: _panelKey,
+                      child: MainMenuPanel(onClose: widget.onClose),
+                    ),
                   ),
                 ),
               ),

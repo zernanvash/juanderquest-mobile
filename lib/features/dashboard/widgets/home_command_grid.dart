@@ -172,7 +172,7 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
                 rows.add(
                   Padding(
                     padding: EdgeInsets.only(
-                      bottom: i + cols < tiles.length ? 6 : 0,
+                      bottom: i + cols < tiles.length ? 8 : 0,
                     ),
                     child: IntrinsicHeight(
                       child: Row(
@@ -193,7 +193,7 @@ class _HomeCommandGridState extends State<HomeCommandGrid> {
                   ),
                 );
               }
-              rows.add(const SizedBox(height: 6));
+              rows.add(const SizedBox(height: 8));
               rows.add(_MenuIconTile(
                 spec: _arcade,
                 wide: true,
@@ -231,103 +231,99 @@ class _MenuIconTile extends StatefulWidget {
 class _MenuIconTileState extends State<_MenuIconTile> {
   bool _down = false;
 
-  static const _tileStyle = PixelBoxStyle(
-    fill: PixelPalette.cream,
-    highlight: PixelPalette.white,
-    shade: PixelPalette.woodLight,
-    outline: PixelPalette.ink,
-    corner: 2,
-    shadowPx: 0,
-  );
-
-  static const _tilePressedStyle = PixelBoxStyle(
-    fill: PixelPalette.cream,
-    highlight: PixelPalette.woodLight,
-    shade: PixelPalette.white,
-    outline: PixelPalette.ink,
-    corner: 2,
-    shadowPx: 0,
-  );
-
   @override
   Widget build(BuildContext context) {
     final spec = widget.spec;
-    return GestureDetector(
-      key: spec.key,
-      onTap: widget.onPressed,
-      onTapDown: (_) => setState(() => _down = true),
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      behavior: HitTestBehavior.opaque,
-      child: Transform.translate(
-        offset: Offset(0, _down ? 1 : 0),
-        child: PixelPanel(
-          style: _down ? _tilePressedStyle : _tileStyle,
-          padding: 0,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 45),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Center(
-                    child: Flex(
-                      direction: widget.wide ? Axis.horizontal : Axis.vertical,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Owner 2026-11-16 picked "menu A": icons fill the
-                        // box at a whole-pixel scale (sharp, same size).
-                        PixelIconFit(spec.icon, box: 36),
-                        const SizedBox(height: 4, width: 8),
-                        Flexible(
-                          fit: FlexFit.loose,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              spec.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: PixelType.small(context,
-                                      color: PixelPalette.ink)
-                                  .copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (spec.badge != null)
-                    Positioned(
-                      top: -3,
-                      right: -1,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 3,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: spec.badgeLive
-                              ? PixelPalette.red
-                              : PixelPalette.sun,
-                          border: Border.all(color: PixelPalette.ink, width: 1),
-                        ),
-                        child: Text(
-                          spec.badge!,
-                          style: PixelType.small(
-                            context,
-                            color: spec.badgeLive
-                                ? PixelPalette.white
-                                : PixelPalette.ink,
-                          ).copyWith(fontWeight: FontWeight.w700),
-                        ),
+    final tileBody = Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Center(
+              child: Padding(
+                padding: EdgeInsets.only(top: spec.badge != null ? 10 : 0),
+                child: Flex(
+                  direction: widget.wide ? Axis.horizontal : Axis.vertical,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Owner 2026-11-16 picked "menu A": icons fill the
+                    // box at a whole-pixel scale (sharp, same size).
+                    PixelIconFit(spec.icon, box: 36),
+                    const SizedBox(height: 4, width: 8),
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: Text(
+                        spec.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: PixelType.small(context, color: PixelPalette.ink)
+                            .copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
+            if (spec.badge != null)
+              Positioned(
+                top: 0,
+                right: 2,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
+                  color: spec.badgeLive ? PixelPalette.red : PixelPalette.sun,
+                  child: Text(
+                    spec.badge!,
+                    style: PixelType.small(
+                      context,
+                      color: spec.badgeLive
+                          ? PixelPalette.white
+                          : PixelPalette.ink,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    // Plan 137 WP3 (owner trial): the 9 command tiles are un-boxed flat
+    // surfaces inside the single-border menu sheet, tinting on press. The wide
+    // Practice Games row keeps a quiet single-outline paper frame.
+    final surface = widget.wide
+        ? PixelPanel(
+            style: _down
+                ? PixelBoxStyle.quietPaper.copyWith(fill: PixelPalette.paperDim)
+                : PixelBoxStyle.quietPaper,
+            padding: 0,
+            textured: false,
+            child: tileBody,
+          )
+        : ColoredBox(
+            color: _down
+                ? PixelPalette.paperDim
+                : PixelPalette.parchment.withValues(alpha: 0),
+            child: tileBody,
+          );
+
+    return Semantics(
+      button: true,
+      label: spec.badge == null ? spec.label : '${spec.label}, ${spec.badge}',
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          key: spec.key,
+          onTap: widget.onPressed,
+          onTapDown: (_) => setState(() => _down = true),
+          onTapUp: (_) => setState(() => _down = false),
+          onTapCancel: () => setState(() => _down = false),
+          behavior: HitTestBehavior.opaque,
+          child: surface,
         ),
       ),
     );

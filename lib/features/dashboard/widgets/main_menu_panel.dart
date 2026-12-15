@@ -58,7 +58,8 @@ class MainMenuPanel extends ConsumerWidget {
 
     return PixelPanel(
       key: const ValueKey('main_menu_panel'),
-      style: PixelBoxStyle.parchment,
+      style: PixelBoxStyle.quiet,
+      textured: false,
       padding: 3,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -70,12 +71,18 @@ class MainMenuPanel extends ConsumerWidget {
                 size: 12, depth: 1, textAlign: TextAlign.left),
           ),
           SizedBox(height: grid.px(2)),
-          HomeCommandGrid(
-            nearbyQuizCount:
-                radar.isNotEmpty ? radar.length : (nearby?.items.length ?? 0),
-            voteLive: voteLive,
-            onOpenQuizzes: () => go('/cultural-quizzes'),
-            onNavigate: go,
+          Flexible(
+            child: SingleChildScrollView(
+              key: const ValueKey('main_menu_scroll'),
+              child: HomeCommandGrid(
+                nearbyQuizCount: radar.isNotEmpty
+                    ? radar.length
+                    : (nearby?.items.length ?? 0),
+                voteLive: voteLive,
+                onOpenQuizzes: () => go('/cultural-quizzes'),
+                onNavigate: go,
+              ),
+            ),
           ),
         ],
       ),

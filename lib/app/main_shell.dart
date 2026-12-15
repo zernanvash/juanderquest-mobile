@@ -55,13 +55,25 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell> {
   DateTime? _lastBackPress;
   bool _menuOpen = false;
+  final FocusNode _menuFocusNode = FocusNode(debugLabel: 'hotbar_menu_button');
 
   /// Bottom-bar tabs and the shell branch each opens. The Map (branch 2) left
   /// the bar (owner 2026-11-16); it opens from the map button by Search.
   static const _tabBranches = [0, 1, 3, 4];
 
-  void _setMenu(bool open) {
-    if (_menuOpen != open) setState(() => _menuOpen = open);
+  void _setMenu(bool open, {bool restoreFocus = false}) {
+    if (_menuOpen != open) {
+      setState(() => _menuOpen = open);
+      if (!open && restoreFocus) {
+        _menuFocusNode.requestFocus();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _menuFocusNode.dispose();
+    super.dispose();
   }
 
   @override
@@ -101,7 +113,7 @@ class _MainShellState extends ConsumerState<MainShell> {
         }
 
         if (_menuOpen) {
-          _setMenu(false);
+          _setMenu(false, restoreFocus: true);
           return;
         }
 
@@ -158,7 +170,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                   Positioned.fill(
                     child: MainMenuOverlay(
                       open: _menuOpen,
-                      onClose: () => _setMenu(false),
+                      onClose: () => _setMenu(false, restoreFocus: true),
                     ),
                   ),
               ],
@@ -186,10 +198,12 @@ class _MainShellState extends ConsumerState<MainShell> {
                     center: KeyedSubtree(
                       key: tipsKeys.nextStop,
                       child: PixelMenuButton(
+                        focusNode: _menuFocusNode,
                         open: _menuOpen,
                         label: tr(context, en: 'Menu', tl: 'Menu'),
                         closeLabel: tr(context, en: 'Close', tl: 'Isara'),
-                        onPressed: () => _setMenu(!_menuOpen),
+                        onPressed: () =>
+                            _setMenu(!_menuOpen, restoreFocus: _menuOpen),
                       ),
                     ),
                     items: [
