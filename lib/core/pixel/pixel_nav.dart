@@ -245,32 +245,28 @@ class _PixelMenuButtonState extends State<PixelMenuButton> {
             pixelTick(context, sfx: widget.open ? 'back' : 'sheet_open');
             widget.onPressed();
           },
-          child: Transform.translate(
-            // Sits a little above the bar, like a raised slot.
-            offset: Offset(0, -grid.px(3)),
-            child: SizedBox.square(
-              dimension: 60,
-              child: PixelPanel(
-                style: _style,
-                pressed: _down,
-                padding: 1,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    PixelIconFit(widget.open ? _closeIcon : _menuIcon, box: 22),
-                    SizedBox(height: grid.unit),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        text,
-                        maxLines: 1,
-                        style: PixelType.labelSmall(context,
-                                color: PixelPalette.ink)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
+          child: SizedBox.square(
+            dimension: 60,
+            child: PixelPanel(
+              style: _style,
+              pressed: _down,
+              padding: 1,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  PixelIconFit(widget.open ? _closeIcon : _menuIcon, box: 22),
+                  SizedBox(height: grid.unit),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      style:
+                          PixelType.labelSmall(context, color: PixelPalette.ink)
+                              .copyWith(fontWeight: FontWeight.w700),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -350,7 +346,7 @@ class PixelAppBar extends StatelessWidget {
   /// Height for screens that put the bar in a `PreferredSize`: the bar's
   /// 56 px plus the art border.
   static double heightOf(BuildContext context) =>
-      56 + PixelGrid.of(context).px(PixelFrameSkin.bamboo.edge);
+      56 + PixelFrameStrip.heightOf(context);
 
   final String title;
 
@@ -489,7 +485,6 @@ class PixelAppBar extends StatelessWidget {
     );
     const border = PixelFrameStrip(
       key: ValueKey('pixel_app_bar_border'),
-      piece: 'edge-bottom',
     );
     return LayoutBuilder(
       builder: (context, constraints) => Column(
