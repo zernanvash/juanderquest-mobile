@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -76,6 +77,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!ok) {
         _error = ref.read(authProvider).error ??
             'Sign in failed. Check your email and password.';
+      }
+    });
+  }
+
+  /// Dev builds on a local preview API get a one-tap sign-in, so testers
+  /// don't need an account. Release builds and production never show it.
+  bool get _devSignInAvailable =>
+      !kReleaseMode &&
+      !Uri.parse(ref.read(apiClientProvider).dio.options.baseUrl)
+          .host
+          .endsWith('juanderquest.app');
+
+  Future<void> _devSignIn() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+    final ok = await ref.read(authProvider.notifier).loginAsDemo();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (!ok) {
+        _error = ref.read(authProvider).error ?? 'Dev sign-in failed.';
       }
     });
   }
@@ -639,6 +664,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     ? _signIn
                                     : _register),
                           ),
+                          if (_step == _AuthStep.signIn &&
+                              _devSignInAvailable) ...[
+                            const SizedBox(height: 8),
+                            PixelButton(
+                              key: const ValueKey('auth_dev_sign_in'),
+                              expand: true,
+                              variant: PixelButtonVariant.secondary,
+                              label: 'Dev sign-in (test traveler)',
+                              onPressed: _busy ? null : _devSignIn,
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           Row(
                             children: [

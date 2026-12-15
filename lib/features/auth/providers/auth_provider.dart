@@ -184,6 +184,36 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Dev-only one-tap sign-in as a seeded traveler (`user-1`, Juan Dela Cruz).
+  /// The login screen offers it only in non-release builds on a non-production
+  /// API; the backend also refuses it unless the preview runs with
+  /// `ALLOW_DEMO_LOGIN=true`, and never creates accounts in production.
+  Future<bool> loginAsDemo({String seedId = 'user-1'}) async {
+    state = AuthState(isLoading: true);
+    try {
+      final response = await _apiClient.dio.post(
+        '/auth/demo-login',
+        data: {'seed_id': seedId},
+      );
+      if (response.statusCode == 200 && response.data['success'] == true) {
+        final token = response.data['data']['token'] as String;
+        final user = UserModel.fromJson(response.data['data']['user']);
+        return await _completeLogin(token, user);
+      }
+      state = AuthState(
+          error: response.data['error']?['message'] ?? 'Dev sign-in failed.');
+      return false;
+    } on DioException catch (e) {
+      state = AuthState(
+          error: e.response?.data['error']?['message'] ??
+              'Dev sign-in failed (${e.message}).');
+      return false;
+    } catch (_) {
+      state = AuthState(error: 'An unexpected error occurred.');
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> registerWithEmail({
     required String email,
     required String password,
