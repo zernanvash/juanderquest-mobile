@@ -130,6 +130,30 @@ class PixelBoxStyle {
     corner: 2,
     shadowPx: 0,
   );
+
+  /// Plan 137: quiet static information surface — single snapped outline,
+  /// zero bevel, zero drop shadow. Opt-in so untouched screens stay unchanged.
+  static const quiet = PixelBoxStyle(
+    fill: PixelPalette.parchment,
+    highlight: PixelPalette.parchment,
+    shade: PixelPalette.paperDim,
+    outline: PixelPalette.ink,
+    corner: 2,
+    shadowPx: 0,
+    bevel: false,
+  );
+
+  /// Plan 137: flat paper surface for quiet containers and outlined secondary
+  /// actions — single snapped outline, zero bevel, zero drop shadow.
+  static const quietPaper = PixelBoxStyle(
+    fill: PixelPalette.paper,
+    highlight: PixelPalette.paper,
+    shade: PixelPalette.paperDim,
+    outline: PixelPalette.ink,
+    corner: 2,
+    shadowPx: 0,
+    bevel: false,
+  );
 }
 
 List<Rect> steppedRects(int x, int y, int w, int h, int steps) {
@@ -216,7 +240,9 @@ class PixelBoxPainter extends CustomPainter {
     if (!pressed && sh > 0 && style.shadow != null) {
       fill(sh, sh, cols, rows, corner, style.shadow!.withValues(alpha: 0.45));
     }
-    fill(o, o, cols, rows, corner, style.outline);
+    if (style.outline.a > 0) {
+      fill(o, o, cols, rows, corner, style.outline);
+    }
 
     final inverted = pressed || sunken;
     final hi = inverted ? style.shade : style.highlight;
@@ -233,7 +259,7 @@ class PixelBoxPainter extends CustomPainter {
         innerCorner > 0 ? innerCorner - 1 : 0,
         style.fill,
       );
-    } else {
+    } else if (style.fill.a > 0) {
       fill(o + 1, o + 1, cols - 2, rows - 2, innerCorner, style.fill);
     }
     if (textured) _speckle(canvas, o, cols, rows, innerCorner);
@@ -335,6 +361,7 @@ class PixelPanel extends StatelessWidget {
     this.padding = sectionPadding,
     this.pressed = false,
     this.sunken = false,
+    this.textured,
   });
 
   /// Inside padding (art px) of a section panel, the default (owner
@@ -347,6 +374,12 @@ class PixelPanel extends StatelessWidget {
   final bool pressed;
   final bool sunken;
 
+  /// Plan 137: explicit texture override decoupled from [padding]. When null,
+  /// beveled section panels (padding >= sectionPadding) inherit
+  /// [PixelPanelTexture]; flat quiet panels (bevel == false && shadowPx == 0)
+  /// stay untextured unless explicitly opted in.
+  final bool? textured;
+
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
@@ -354,6 +387,11 @@ class PixelPanel extends StatelessWidget {
     final sh = style.shadowPx;
     final shift = pressed ? sh : 0;
     final texture = PixelPanelTexture.of(context);
+    final isQuietFlat = !style.bevel && style.shadowPx == 0;
+    final showTexture =
+        (textured ?? (padding >= sectionPadding && !isQuietFlat)) &&
+            texture > 0;
+    final isOpaque = style.fill.a > 0;
     return PixelSnap(
       child: CustomPaint(
         painter: PixelBoxPainter(
@@ -361,8 +399,7 @@ class PixelPanel extends StatelessWidget {
           grid: grid,
           pressed: pressed,
           sunken: sunken,
-          // Only section panels; buttons, chips and small boxes stay plain.
-          textured: padding >= sectionPadding && texture > 0,
+          textured: showTexture,
           textureStrength: texture,
         ),
         child: Padding(
@@ -372,11 +409,13 @@ class PixelPanel extends StatelessWidget {
             grid.px(frame + sh - shift),
             grid.px(frame + sh - shift),
           ),
-          // A panel is its own surface: dark-mode page colours stop here.
-          child: PixelSurface(
-            dark: style.fill.computeLuminance() < 0.2,
-            child: child,
-          ),
+          // An opaque panel is its own surface; transparent surfaces inherit.
+          child: isOpaque
+              ? PixelSurface(
+                  dark: style.fill.computeLuminance() < 0.2,
+                  child: child,
+                )
+              : child,
         ),
       ),
     );

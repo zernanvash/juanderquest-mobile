@@ -283,7 +283,8 @@ class _StyleFixtureWidgetState extends State<_StyleFixtureWidget> {
               onTap: widget.onCardTap,
               child: PixelPanel(
                 key: const ValueKey('fixture_static_panel'),
-                style: PixelBoxStyle.parchment,
+                style: PixelBoxStyle.quiet,
+                textured: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -299,11 +300,13 @@ class _StyleFixtureWidgetState extends State<_StyleFixtureWidget> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         const PixelChip(
-                          'PASSIVE STATUS TAG',
+                          'Passive status tag',
                           key: ValueKey('fixture_passive_chip'),
-                          style: PixelBoxStyle.gold,
+                          boxed: false,
+                          textColor: PixelPalette.slate,
                         ),
                         PixelChip(
                           'Tappable Filter',
@@ -320,6 +323,8 @@ class _StyleFixtureWidgetState extends State<_StyleFixtureWidget> {
                         key: const ValueKey('fixture_nested_secondary'),
                         label: 'Secondary action on card',
                         variant: PixelButtonVariant.secondary,
+                        style: PixelBoxStyle.quietPaper,
+                        textColor: PixelPalette.greenDark,
                         onPressed: widget.onSecondaryTap,
                       ),
                     ),
@@ -369,6 +374,7 @@ class _StyleFixtureWidgetState extends State<_StyleFixtureWidget> {
             SizedBox(height: grid.px(3)),
             PixelSegmented(
               key: const ValueKey('fixture_segmented'),
+              flat: true,
               items: const ['My Look', 'My Vouchers'],
               selectedIndex: _tab,
               onChanged: (i) => setState(() => _tab = i),

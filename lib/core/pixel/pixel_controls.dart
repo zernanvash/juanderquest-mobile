@@ -10,6 +10,7 @@ import 'pixel_art.dart';
 import 'pixel_box.dart';
 import 'pixel_grid.dart';
 import 'pixel_rpg.dart';
+import 'pixel_surface.dart';
 import 'pixel_text.dart';
 import 'pixel_text_3d.dart';
 
@@ -24,11 +25,13 @@ void pixelTick(BuildContext context, {String sfx = 'tap'}) {
 
 enum PixelButtonVariant { primary, secondary, danger, ghost }
 
+/// Plan 137: ghost buttons are un-boxed at rest (owner trial) and tint flatly
+/// on press without casting a drop shadow or shifting layout.
 const _ghostStyle = PixelBoxStyle(
-  fill: PixelPalette.paper,
-  highlight: PixelPalette.paper,
+  fill: Colors.transparent,
+  highlight: Colors.transparent,
   shade: PixelPalette.paperDim,
-  outline: PixelPalette.ink,
+  outline: Colors.transparent,
   corner: 2,
   shadowPx: 0,
   bevel: false,
@@ -98,12 +101,22 @@ class _PixelButtonState extends State<PixelButton> {
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
     final enabled = widget.onPressed != null && !widget.loading;
-    final style = enabled
-        ? (widget.style ?? _buttonStyle(widget.variant)).copyWith(shadowPx: 1)
-        : _disabledStyle;
-    final textColor = enabled
-        ? (widget.textColor ?? _buttonText(widget.variant))
-        : PixelPalette.slate;
+    final baseStyle =
+        enabled ? (widget.style ?? _buttonStyle(widget.variant)) : _disabledStyle;
+    final isFlat = baseStyle.shadowPx == 0 && !baseStyle.bevel;
+    final style = enabled && isFlat && _down
+        ? baseStyle.copyWith(fill: baseStyle.shade)
+        : baseStyle;
+    final Color defaultTextColor;
+    if (widget.variant == PixelButtonVariant.ghost && widget.style == null) {
+      defaultTextColor = PixelSurface.isDark(context)
+          ? PixelPalette.cream
+          : PixelPalette.ink;
+    } else {
+      defaultTextColor = _buttonText(widget.variant);
+    }
+    final textColor =
+        enabled ? (widget.textColor ?? defaultTextColor) : PixelPalette.slate;
     final iconBox = widget.iconSize ?? (widget.compact ? 16.0 : null);
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
@@ -139,7 +152,8 @@ class _PixelButtonState extends State<PixelButton> {
     final panel = PixelPanel(
       style: style,
       padding: widget.compact ? 1 : 2,
-      pressed: _down,
+      pressed: _down && !isFlat,
+      textured: false,
       child: Padding(
         padding: widget.compact
             ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
@@ -182,7 +196,7 @@ class _PixelButtonState extends State<PixelButton> {
                   }
                 : null,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               child: Align(
                 alignment: Alignment.center,
                 widthFactor: widget.expand ? null : 1,
@@ -343,6 +357,7 @@ class PixelChip extends StatelessWidget {
     this.textColor = PixelPalette.ink,
     this.onTap,
     this.iconScale = 3,
+    this.boxed = true,
   });
 
   final String label;
@@ -351,6 +366,10 @@ class PixelChip extends StatelessWidget {
   final Color textColor;
   final VoidCallback? onTap;
   final int iconScale;
+
+  /// Plan 137: when false and [onTap] is null, renders as an un-boxed inline
+  /// passive label so non-interactive metadata does not compete with buttons.
+  final bool boxed;
 
   @override
   Widget build(BuildContext context) {
@@ -363,20 +382,34 @@ class PixelChip extends StatelessWidget {
           SizedBox(width: grid.px(1)),
         ],
         Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              style: PixelType.labelSmall(context, color: textColor),
-            ),
-          ),
+          child: onTap == null && !boxed
+              ? Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: PixelType.small(context, color: textColor)
+                      .copyWith(fontWeight: FontWeight.w700),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: PixelType.labelSmall(context, color: textColor),
+                  ),
+                ),
         ),
       ],
     );
     if (onTap == null) {
+      if (!boxed) {
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: grid.px(0.5)),
+          child: content,
+        );
+      }
       return PixelPanel(
         style: style.copyWith(corner: 2, shadowPx: 0),
         padding: 2,
@@ -606,15 +639,107 @@ class PixelSegmented extends StatelessWidget {
     required this.items,
     required this.selectedIndex,
     required this.onChanged,
+    this.flat = false,
+    this.itemKeys,
   });
 
   final List<String> items;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
 
+  /// Plan 137: opt-in flat segmented bar with a single outer outline, sun fill
+  /// + dark-green bottom marker on the active segment, and selected semantics.
+  final bool flat;
+
+  /// Optional per-segment keys (e.g. `shop_inv_look`, `shop_inv_vouchers`).
+  final List<Key?>? itemKeys;
+
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
+    if (flat) {
+      return PixelPanel(
+        style: PixelBoxStyle.quietPaper,
+        padding: 0,
+        textured: false,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0)
+                  Container(
+                    width: grid.unit,
+                    color: PixelPalette.ink,
+                  ),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: i == selectedIndex,
+                    label: items[i],
+                    child: ExcludeSemantics(
+                      child: GestureDetector(
+                        key: itemKeys != null && i < itemKeys!.length
+                            ? itemKeys![i]
+                            : null,
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          pixelTick(context);
+                          onChanged(i);
+                        },
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: i == selectedIndex
+                                  ? PixelPalette.sun
+                                  : PixelPalette.paper,
+                              border: i == selectedIndex
+                                  ? Border(
+                                      bottom: BorderSide(
+                                        color: PixelPalette.greenDark,
+                                        width: grid.px(1.5),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: grid.px(2),
+                                vertical: grid.px(1.5),
+                              ),
+                              child: Center(
+                                widthFactor: 1,
+                                child: Text(
+                                  items[i],
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: PixelType.small(
+                                    context,
+                                    color: i == selectedIndex
+                                        ? PixelPalette.ink
+                                        : PixelPalette.slate,
+                                  ).copyWith(
+                                    fontWeight: i == selectedIndex
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     final children = <Widget>[];
     for (var i = 0; i < items.length; i++) {
       if (i > 0) children.add(SizedBox(width: grid.px(1)));
@@ -627,6 +752,9 @@ class PixelSegmented extends StatelessWidget {
             label: items[i],
             child: ExcludeSemantics(
               child: GestureDetector(
+                key: itemKeys != null && i < itemKeys!.length
+                    ? itemKeys![i]
+                    : null,
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   pixelTick(context);
