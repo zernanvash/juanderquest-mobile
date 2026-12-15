@@ -175,29 +175,16 @@ class _PixelHotbarState extends State<PixelHotbar> {
                     softWrap: false,
                     style: PixelType.labelSmall(
                       context,
-                      color:
-                          selected ? PixelPalette.greenDark : PixelPalette.slate,
+                      color: selected ? PixelPalette.ink : PixelPalette.slate,
                     ).copyWith(fontWeight: selected ? FontWeight.w700 : null),
                   ),
                 ),
-                // Plan 137 WP3: wider contrasting active marker (24 dp) so the
-                // selected destination stays unmistakable even without colour.
+                // Selected marker: a short gold bar under the label.
                 Container(
-                  key: selected ? ValueKey('hotbar_active_marker_$i') : null,
                   margin: EdgeInsets.only(top: grid.unit),
-                  width: 24,
-                  height: grid.px(1.5).clamp(3.0, 6.0),
-                  decoration: selected
-                      ? const BoxDecoration(
-                          color: PixelPalette.greenDark,
-                          border: Border(
-                            top: BorderSide(
-                              color: PixelPalette.sun,
-                              width: 1,
-                            ),
-                          ),
-                        )
-                      : null,
+                  width: grid.px(6),
+                  height: grid.unit,
+                  color: selected ? PixelPalette.sun : PixelPalette.parchment,
                 ),
               ],
             ),
@@ -208,9 +195,8 @@ class _PixelHotbarState extends State<PixelHotbar> {
   }
 }
 
-/// The MENU button in the middle of the bottom bar: quiet paper with a gold
-/// accent when closed so the active tab stays primary, and solid raised gold
-/// when open as CLOSE (Plan 137 WP3).
+/// The MENU button in the middle of the bottom bar: a raised gold slot that
+/// opens (and, as CLOSE, shuts) the main menu.
 class PixelMenuButton extends StatefulWidget {
   const PixelMenuButton({
     super.key,
@@ -218,14 +204,12 @@ class PixelMenuButton extends StatefulWidget {
     required this.onPressed,
     this.label = 'Menu',
     this.closeLabel = 'Close',
-    this.focusNode,
   });
 
   final bool open;
   final VoidCallback onPressed;
   final String label;
   final String closeLabel;
-  final FocusNode? focusNode;
 
   @override
   State<PixelMenuButton> createState() => _PixelMenuButtonState();
@@ -233,9 +217,8 @@ class PixelMenuButton extends StatefulWidget {
 
 class _PixelMenuButtonState extends State<PixelMenuButton> {
   bool _down = false;
-  bool _focused = false;
 
-  static const _openStyle = PixelBoxStyle(
+  static const _style = PixelBoxStyle(
     fill: PixelPalette.sun,
     highlight: PixelPalette.sunLight,
     shade: PixelPalette.amber,
@@ -243,96 +226,50 @@ class _PixelMenuButtonState extends State<PixelMenuButton> {
     shadowPx: 1,
   );
 
-  static const _closedStyle = PixelBoxStyle(
-    fill: PixelPalette.paper,
-    highlight: PixelPalette.paper,
-    shade: PixelPalette.paperDim,
-    outline: PixelPalette.woodDeep,
-    corner: 2,
-    shadowPx: 0,
-    bevel: false,
-  );
-
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
     final text = widget.open ? widget.closeLabel : widget.label;
-    final style = widget.open
-        ? _openStyle
-        : (_down ? _closedStyle.copyWith(fill: PixelPalette.paperDim) : _closedStyle);
     return Semantics(
       button: true,
       expanded: widget.open,
       label: widget.open ? 'Close menu' : 'Open menu',
       child: ExcludeSemantics(
-        child: FocusableActionDetector(
-          focusNode: widget.focusNode,
-          onShowFocusHighlight: (v) => setState(() => _focused = v),
-          actions: {
-            ActivateIntent: CallbackAction<ActivateIntent>(
-              onInvoke: (_) {
-                pixelTick(context, sfx: widget.open ? 'back' : 'sheet_open');
-                widget.onPressed();
-                return null;
-              },
-            ),
+        child: GestureDetector(
+          key: const ValueKey('hotbar_menu_button'),
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) {
+            setState(() => _down = false);
+            pixelTick(context, sfx: widget.open ? 'back' : 'sheet_open');
+            widget.onPressed();
           },
-          child: GestureDetector(
-            key: const ValueKey('hotbar_menu_button'),
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _down = true),
-            onTapCancel: () => setState(() => _down = false),
-            onTapUp: (_) {
-              setState(() => _down = false);
-              pixelTick(context, sfx: widget.open ? 'back' : 'sheet_open');
-              widget.onPressed();
-            },
-            child: Transform.translate(
-              // Sits slightly above the bar when open; calmer when closed.
-              offset: Offset(0, widget.open ? -grid.px(3) : -grid.px(1.5)),
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  border: _focused
-                      ? Border.all(color: PixelPalette.ink, width: 2)
-                      : null,
-                ),
-                child: SizedBox.square(
-                  dimension: 58,
-                  child: PixelPanel(
-                    style: style,
-                    pressed: _down && widget.open,
-                    textured: false,
-                    padding: 1,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (!widget.open)
-                          Container(
-                            width: 20,
-                            height: 3,
-                            margin: const EdgeInsets.only(bottom: 3),
-                            color: PixelPalette.sun,
-                          ),
-                        PixelIconFit(
-                          widget.open ? _closeIcon : _menuIcon,
-                          box: 20,
-                        ),
-                        SizedBox(height: grid.unit),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            text,
-                            maxLines: 1,
-                            style: PixelType.labelSmall(
-                              context,
-                              color: PixelPalette.ink,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
+          child: Transform.translate(
+            // Sits a little above the bar, like a raised slot.
+            offset: Offset(0, -grid.px(3)),
+            child: SizedBox.square(
+              dimension: 60,
+              child: PixelPanel(
+                style: _style,
+                pressed: _down,
+                padding: 1,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    PixelIconFit(widget.open ? _closeIcon : _menuIcon, box: 22),
+                    SizedBox(height: grid.unit),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        style: PixelType.labelSmall(context,
+                                color: PixelPalette.ink)
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),

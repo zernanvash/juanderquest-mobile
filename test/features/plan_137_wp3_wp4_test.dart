@@ -4,11 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
-import 'package:juanderquest_app/core/pixel/generated/designer_art.g.dart';
-import 'package:juanderquest_app/core/pixel/generated/pixel_palette.g.dart';
 import 'package:juanderquest_app/core/pixel/pixel_box.dart';
 import 'package:juanderquest_app/core/pixel/pixel_grid.dart';
-import 'package:juanderquest_app/core/pixel/pixel_nav.dart';
 import 'package:juanderquest_app/core/theme/app_theme.dart';
 import 'package:juanderquest_app/core/widgets/quest_card.dart';
 import 'package:juanderquest_app/features/auth/models/user_model.dart';
@@ -88,71 +85,7 @@ void main() {
     });
   });
 
-  group('Plan 137 WP3 — Hotbar, Menu button, and landscape scrollable menu', () {
-    testWidgets(
-        'PixelHotbar active marker is 24 dp wide and PixelMenuButton switches from quiet closed to raised gold open',
-        (tester) async {
-      var open = false;
-      final menuFocus = FocusNode();
-      addTearDown(menuFocus.dispose);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          child: PixelScope(
-            settings: const PixelSettings(reduceMotion: true),
-            child: MaterialApp(
-              theme: AppTheme.pixel,
-              home: StatefulBuilder(
-                builder: (context, setState) => Scaffold(
-                  body: const SizedBox.expand(),
-                  bottomNavigationBar: PixelHotbar(
-                    index: 1,
-                    onTap: (_) {},
-                    center: PixelMenuButton(
-                      focusNode: menuFocus,
-                      open: open,
-                      onPressed: () => setState(() => open = !open),
-                    ),
-                    items: const [
-                      PixelHotbarItem(label: 'Home', icon: DesignerArt.navHome),
-                      PixelHotbarItem(
-                          label: 'Explore', icon: DesignerArt.navExplore),
-                      PixelHotbarItem(label: 'Shop', icon: DesignerArt.navShop),
-                      PixelHotbarItem(
-                          label: 'Profile', icon: DesignerArt.navProfile),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      // Active marker on index 1 is 24 dp wide (>= 20 dp).
-      final markerRect =
-          tester.getRect(find.byKey(const ValueKey('hotbar_active_marker_1')));
-      expect(markerRect.width, greaterThanOrEqualTo(20));
-
-      PixelPanel menuPanel() => tester.widget<PixelPanel>(
-            find.descendant(
-              of: find.byKey(const ValueKey('hotbar_menu_button')),
-              matching: find.byType(PixelPanel),
-            ),
-          );
-
-      // Closed: quiet paper (shadowPx 0, bevel false).
-      expect(menuPanel().style.shadowPx, 0);
-      expect(menuPanel().style.bevel, isFalse);
-
-      // Tap Menu -> opens: solid raised gold (shadowPx 1, fill sun).
-      await tester.tap(find.byKey(const ValueKey('hotbar_menu_button')));
-      await tester.pump();
-      expect(menuPanel().style.shadowPx, 1);
-      expect(menuPanel().style.fill, PixelPalette.sun);
-    });
-
+  group('Plan 137 WP3 — Landscape scrollable Main Menu', () {
     testWidgets(
         'MainMenuOverlay scrolls inside 568x320 landscape so last command (PRACTICE GAMES) is reachable without overflow',
         (tester) async {
