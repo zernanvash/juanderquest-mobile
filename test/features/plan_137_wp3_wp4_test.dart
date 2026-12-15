@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:juanderquest_app/core/network/api_client.dart';
+import 'package:juanderquest_app/core/pixel/generated/designer_art.g.dart';
 import 'package:juanderquest_app/core/pixel/pixel_box.dart';
+import 'package:juanderquest_app/core/pixel/pixel_frame.dart';
 import 'package:juanderquest_app/core/pixel/pixel_grid.dart';
+import 'package:juanderquest_app/core/pixel/pixel_nav.dart';
 import 'package:juanderquest_app/core/theme/app_theme.dart';
 import 'package:juanderquest_app/core/widgets/quest_card.dart';
 import 'package:juanderquest_app/features/auth/models/user_model.dart';
@@ -83,6 +86,126 @@ void main() {
       'tutorial_seen_quests': 'true',
       'tutorial_seen_profile': 'true',
     });
+  });
+
+  group('Plan 137a — Bamboo bars across 320/360/412 dp and 568x320 landscape',
+      () {
+    for (final (label, size, dpr) in const [
+      ('320x568 portrait', Size(320, 568), 2.0),
+      ('360x800 portrait', Size(360, 800), 2.0),
+      ('412x915 portrait', Size(412, 915), 2.625),
+      ('568x320 landscape', Size(568, 320), 2.0),
+    ]) {
+      testWidgets(
+          'bamboo rails centered & unstretched and Menu toggles from all 4 tabs at $label',
+          (tester) async {
+        tester.view.devicePixelRatio = dpr;
+        tester.view.physicalSize =
+            Size(size.width * dpr, size.height * dpr);
+        addTearDown(tester.view.reset);
+
+        const titles = ['JuanderQuest', 'Explore', 'Traveler Shop', 'Passport'];
+        var tab = 0;
+        var menuOpen = false;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: PixelScope(
+              settings: const PixelSettings(reduceMotion: true),
+              child: MaterialApp(
+                theme: AppTheme.pixel,
+                home: MediaQuery(
+                  data: MediaQueryData(
+                    size: size,
+                    devicePixelRatio: dpr,
+                    padding: const EdgeInsets.only(bottom: 24),
+                    disableAnimations: true,
+                  ),
+                  child: StatefulBuilder(
+                    builder: (context, setState) => Scaffold(
+                      body: Column(
+                        children: [
+                          PixelAppBar(title: titles[tab], isTab: true),
+                          const Expanded(child: SizedBox.expand()),
+                        ],
+                      ),
+                      bottomNavigationBar: PixelHotbar(
+                        index: tab,
+                        onTap: (i) => setState(() {
+                          tab = i;
+                          menuOpen = false;
+                        }),
+                        center: PixelMenuButton(
+                          open: menuOpen,
+                          onPressed: () =>
+                              setState(() => menuOpen = !menuOpen),
+                        ),
+                        items: const [
+                          PixelHotbarItem(
+                              label: 'Home', icon: DesignerArt.navHome),
+                          PixelHotbarItem(
+                              label: 'Explore', icon: DesignerArt.navExplore),
+                          PixelHotbarItem(
+                              label: 'Shop', icon: DesignerArt.navShop),
+                          PixelHotbarItem(
+                              label: 'Profile', icon: DesignerArt.navProfile),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        for (var t = 0; t < titles.length; t++) {
+          if (t > 0) {
+            await tester.tap(find.text(const [
+              'Home',
+              'Explore',
+              'Shop',
+              'Profile',
+            ][t]));
+            await tester.pump();
+          }
+          for (final key in const [
+            'pixel_app_bar_border',
+            'pixel_hotbar_border',
+          ]) {
+            final strip = find.byKey(ValueKey(key));
+            final clip = tester.getRect(strip);
+            final img =
+                find.descendant(of: strip, matching: find.byType(Image));
+            final sprite = tester.getRect(img);
+            expect(clip.width, closeTo(size.width, 0.01));
+            expect(
+                clip.height * dpr, closeTo(PixelFrameStrip.height * dpr.round(), 0.01));
+            expect(sprite.width * dpr,
+                closeTo(PixelFrameStrip.width * dpr.round(), 0.01));
+            expect(sprite.center.dx, closeTo(clip.center.dx, 0.01));
+          }
+          final face = find.descendant(
+            of: find.byType(PixelMenuButton),
+            matching: find.byType(PixelPanel),
+          );
+          final hit = find.byKey(const ValueKey('hotbar_menu_button'));
+          expect(
+            tester.getCenter(face),
+            within(distance: 0.01, from: tester.getCenter(hit)),
+          );
+          // Open and close menu from this tab.
+          await tester.tap(hit);
+          await tester.pump();
+          expect(menuOpen, isTrue);
+          await tester.tap(hit);
+          await tester.pump();
+          expect(menuOpen, isFalse);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('Plan 137 WP3 — Landscape scrollable Main Menu', () {
