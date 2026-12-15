@@ -21,8 +21,6 @@ import 'package:juanderquest_app/core/theme/app_theme.dart';
 import 'package:juanderquest_app/features/app_update/domain/update_classification.dart';
 import 'package:juanderquest_app/features/app_update/domain/update_repository.dart';
 import 'package:juanderquest_app/features/app_update/models/app_version_info.dart';
-import 'package:juanderquest_app/features/app_update/providers/app_update_provider.dart'
-    hide apiClientProvider;
 import 'package:juanderquest_app/features/app_update/providers/startup_update_controller.dart';
 import 'package:juanderquest_app/features/auth/models/user_model.dart';
 import 'package:juanderquest_app/features/auth/providers/auth_provider.dart';
@@ -492,12 +490,12 @@ void main() {
   testWidgets('WP0 Home fixture with promo and sparse stats', (tester) async {
     setViewport(tester);
     final api = _stubApi();
-    final promoVersion = AppVersionInfo(
+    const promoVersion = AppVersionInfo(
       versionCode: 249,
       versionName: '0.4.22',
       downloadUrl: 'https://example.test/app.apk',
       changelog: 'Fixture',
-      promoPanel: const HomePromoPanelConfig(
+      promoPanel: HomePromoPanelConfig(
         campaignId: 'fixture-feedback-137',
         title: 'Share Your Beta Feedback!',
         body: 'Tell us what feels clear and what feels crowded on Home.',
@@ -524,7 +522,7 @@ void main() {
           startupUpdateControllerProvider.overrideWith(
             (_) => _StubStartup(
               repo,
-              StartupGateState(
+              const StartupGateState(
                   phase: GatePhase.ready, latestVersion: promoVersion),
             ),
           ),

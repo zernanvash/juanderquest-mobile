@@ -10,8 +10,6 @@ import 'package:juanderquest_app/core/theme/app_theme.dart';
 import 'package:juanderquest_app/features/app_update/domain/update_classification.dart';
 import 'package:juanderquest_app/features/app_update/domain/update_repository.dart';
 import 'package:juanderquest_app/features/app_update/models/app_version_info.dart';
-import 'package:juanderquest_app/features/app_update/providers/app_update_provider.dart'
-    hide apiClientProvider;
 import 'package:juanderquest_app/features/app_update/providers/startup_update_controller.dart';
 import 'package:juanderquest_app/features/auth/models/user_model.dart';
 import 'package:juanderquest_app/features/auth/providers/auth_provider.dart';
@@ -234,12 +232,12 @@ void main() {
     testWidgets(
         'HomePromoPanel suppresses redundant Feedback eyebrow when title names it and stays quiet/flat',
         (tester) async {
-      final versionWithFeedbackTitle = AppVersionInfo(
+      const versionWithFeedbackTitle = AppVersionInfo(
         versionCode: 249,
         versionName: '0.4.22',
         downloadUrl: 'https://example.test/a.apk',
         changelog: 'x',
-        promoPanel: const HomePromoPanelConfig(
+        promoPanel: HomePromoPanelConfig(
           campaignId: 'c-fb',
           title: 'Share Your Beta Feedback!',
           body: 'Ibahagi ang iyong karanasan sa aming maikling survey para mapaganda pa ang app.',
@@ -256,7 +254,7 @@ void main() {
             startupUpdateControllerProvider.overrideWith(
               (_) => _StubStartup(
                 repo,
-                StartupGateState(
+                const StartupGateState(
                     phase: GatePhase.ready,
                     latestVersion: versionWithFeedbackTitle),
               ),
@@ -522,13 +520,13 @@ void main() {
             settings: const PixelSettings(reduceMotion: true),
             child: MaterialApp(
               theme: AppTheme.pixel,
-              home: MediaQuery(
-                data: const MediaQueryData(
+              home: const MediaQuery(
+                data: MediaQueryData(
                   size: Size(320, 568),
                   textScaler: TextScaler.linear(2.0),
                   disableAnimations: true,
                 ),
-                child: const ShopScreen(),
+                child: ShopScreen(),
               ),
             ),
           ),

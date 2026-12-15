@@ -51,9 +51,9 @@ void main() {
       for (final art in PixelSettings.artSizes) {
         await _pumpWithGrid(
           tester,
-          Column(
+          const Column(
             mainAxisSize: MainAxisSize.min,
-            children: const [
+            children: [
               PixelPanel(
                 key: ValueKey('default_panel'),
                 child: SizedBox(width: 40, height: 20),
