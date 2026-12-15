@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -395,6 +396,22 @@ class _StyleFixtureWidgetState extends State<_StyleFixtureWidget> {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUpAll(() async {
+    if ((Platform.environment['PLAN_137_CAPTURE_DIR'] ?? '').isEmpty) return;
+    Future<void> loadFont(String family, String path) async {
+      final file = File(path);
+      if (!file.existsSync()) return;
+      final loader = FontLoader(family);
+      final bytes = await file.readAsBytes();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      await loader.load();
+    }
+
+    await loadFont('Silkscreen', 'assets/fonts/Silkscreen-Regular.ttf');
+    await loadFont('PressStart2P', 'assets/fonts/PressStart2P-Regular.ttf');
+    await loadFont('PixelifySans', 'assets/fonts/PixelifySans.ttf');
+  });
+
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({
       'tutorial_seen_shop': 'true',
@@ -423,6 +440,7 @@ void main() {
         child: PixelScope(
           settings: const PixelSettings(reduceMotion: true),
           child: MaterialApp(
+            debugShowCheckedModeBanner: false,
             theme: AppTheme.pixel,
             home: RepaintBoundary(
               key: _captureRootKey,
@@ -575,6 +593,7 @@ void main() {
           child: RepaintBoundary(
             key: _captureRootKey,
             child: MaterialApp.router(
+              debugShowCheckedModeBanner: false,
               theme: AppTheme.pixel,
               routerConfig: router,
             ),
@@ -629,6 +648,7 @@ void main() {
           child: RepaintBoundary(
             key: _captureRootKey,
             child: MaterialApp(
+              debugShowCheckedModeBanner: false,
               theme: AppTheme.pixel,
               home: const ShopScreen(),
             ),

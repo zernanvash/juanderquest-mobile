@@ -75,11 +75,11 @@ extension _ShopHubView on _ShopScreenState {
     );
   }
 
+  /// Plan 137 WP2: plain section heading (no full-width raised awning bar).
   Widget _awning(BuildContext context, PixelGrid grid) {
-    return PixelPanel(
+    return Padding(
       key: const ValueKey('shop_bazaar_awning'),
-      style: PixelBoxStyle.darkWood.copyWith(corner: 2, shadowPx: 1),
-      padding: 2,
+      padding: EdgeInsets.symmetric(vertical: grid.px(1)),
       child: Row(
         children: [
           const SizedBox.square(
@@ -92,7 +92,7 @@ extension _ShopHubView on _ShopScreenState {
               'Bazaar stalls',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: PixelType.title(context, color: PixelPalette.cream),
+              style: PixelType.title(context, color: PixelPalette.ink),
             ),
           ),
         ],
@@ -114,8 +114,9 @@ extension _ShopHubView on _ShopScreenState {
         _update(() => _selectedTab = category.$1);
       },
       child: PixelPanel(
-        style: PixelBoxStyle.parchment.copyWith(corner: 2, shadowPx: 1),
+        style: PixelBoxStyle.quiet,
         padding: 2,
+        textured: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -174,8 +175,9 @@ extension _ShopHubView on _ShopScreenState {
         onTap();
       },
       child: PixelPanel(
-        style: style.copyWith(corner: 2, shadowPx: 1),
+        style: style.copyWith(corner: 2, shadowPx: 0, bevel: false),
         padding: 1,
+        textured: false,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(

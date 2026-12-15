@@ -16,29 +16,29 @@ extension _ShopTrunkTab on _ShopScreenState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: grid.px(1),
-          runSpacing: grid.px(1),
-          children: [
-            _pill(context, grid,
-                key: const ValueKey('shop_inv_look'),
-                label: 'My Look',
-                active: !_inventoryVouchers,
-                onTap: () => _update(() => _inventoryVouchers = false)),
-            _pill(context, grid,
-                key: const ValueKey('shop_inv_vouchers'),
-                label: 'My Vouchers',
-                active: _inventoryVouchers,
-                onTap: () => _update(() => _inventoryVouchers = true)),
+        PixelSegmented(
+          flat: true,
+          items: const ['My Look', 'My Vouchers'],
+          itemKeys: const [
+            ValueKey('shop_inv_look'),
+            ValueKey('shop_inv_vouchers'),
           ],
+          selectedIndex: _inventoryVouchers ? 1 : 0,
+          onChanged: (i) => _update(() => _inventoryVouchers = i == 1),
         ),
         SizedBox(height: grid.px(3)),
         if (!_inventoryVouchers && state.owned.isEmpty)
-          const PixelEmptyState(
-            key: ValueKey('shop_owned_empty'),
-            icon: DesignerArt.navProfile,
+          PixelEmptyState(
+            key: const ValueKey('shop_owned_empty'),
+            icon: DesignerArt.gem,
             title: 'No cosmetics owned',
-            message: 'Browse the shop to get started.',
+            message: 'Owned cosmetics and unlocks show up here.',
+            action: PixelButton(
+              key: const ValueKey('shop_browse_cosmetics'),
+              label: 'Browse cosmetics',
+              variant: PixelButtonVariant.primary,
+              onPressed: () => _update(() => _selectedTab = 0),
+            ),
           )
         else if (!_inventoryVouchers)
           for (final kind in const [
@@ -49,7 +49,8 @@ extension _ShopTrunkTab on _ShopScreenState {
           ]) ...[
             if (state.owned.any((owned) => owned.item.kind == kind)) ...[
               PixelPanel(
-                style: PixelBoxStyle.parchment,
+                style: PixelBoxStyle.quiet,
+                textured: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -109,6 +110,8 @@ extension _ShopTrunkTab on _ShopScreenState {
                                     ? 'Unequip'
                                     : 'Equip',
                                 variant: PixelButtonVariant.secondary,
+                                style: PixelBoxStyle.quietPaper,
+                                textColor: PixelPalette.greenDark,
                                 onPressed: () async {
                                   final error = await ref
                                       .read(cosmeticsProvider.notifier)
@@ -142,12 +145,15 @@ extension _ShopTrunkTab on _ShopScreenState {
             action: PixelButton(
               label: 'Browse merchant offers',
               variant: PixelButtonVariant.secondary,
+              style: PixelBoxStyle.quietPaper,
+              textColor: PixelPalette.greenDark,
               onPressed: () => _update(() => _selectedTab = 1),
             ),
           )
         else
           PixelPanel(
-            style: PixelBoxStyle.parchment,
+            style: PixelBoxStyle.quiet,
+            textured: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -193,10 +199,10 @@ extension _ShopTrunkTab on _ShopScreenState {
                 redeemed.usedAt == null
                     ? PixelChip(
                         tr(context, en: 'Ready to use', tl: 'Magagamit'),
-                        style: PixelBoxStyle.green,
-                        textColor: PixelPalette.white)
+                        boxed: false,
+                        textColor: PixelPalette.greenDark)
                     : PixelChip(tr(context, en: 'Used', tl: 'Nagamit na'),
-                        style: PixelBoxStyle.stone),
+                        boxed: false, textColor: PixelPalette.slate),
                 Text(
                   redeemed.usedAt == null
                       ? tr(context,
@@ -223,12 +229,15 @@ extension _ShopTrunkTab on _ShopScreenState {
               children: [
                 PixelChip(
                   redeemed.code,
-                  style: PixelBoxStyle.slot,
+                  boxed: false,
+                  textColor: PixelPalette.ink,
                 ),
                 PixelButton(
                   key: ValueKey('shop_show_qr_${redeemed.code}'),
                   label: tr(context, en: 'Show QR', tl: 'Ipakita ang QR'),
                   variant: PixelButtonVariant.secondary,
+                  style: PixelBoxStyle.quietPaper,
+                  textColor: PixelPalette.greenDark,
                   onPressed: () => _showRedeemedVoucherModal(context, redeemed),
                 ),
               ],

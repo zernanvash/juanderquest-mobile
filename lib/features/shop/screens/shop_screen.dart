@@ -375,15 +375,19 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                           grid.px(8) + MediaQuery.paddingOf(context).bottom,
                         ),
                         children: [
-                          if (user?.hasBoundWallet != true) ...[
-                            _walletPrompt(context, grid),
-                            SizedBox(height: grid.px(3)),
-                          ],
-                          if (_selectedTab == null)
-                            _hub(context, grid, cosmeticsState, voucherState)
-                          else ...[
+                          if (_selectedTab == null) ...[
+                            if (user?.hasBoundWallet != true) ...[
+                              _walletPrompt(context, grid),
+                              SizedBox(height: grid.px(3)),
+                            ],
+                            _hub(context, grid, cosmeticsState, voucherState),
+                          ] else ...[
                             _categoryHeader(context, grid),
-                            SizedBox(height: grid.px(3)),
+                            SizedBox(height: grid.px(2)),
+                            if (user?.hasBoundWallet != true) ...[
+                              _walletPrompt(context, grid),
+                              SizedBox(height: grid.px(2)),
+                            ],
                           ],
                           if (_selectedTab == null)
                             const SizedBox.shrink()
@@ -419,17 +423,18 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
       key: const ValueKey('shop_link_wallet'),
       behavior: HitTestBehavior.opaque,
       onTap: () => context.push('/wallet/connect'),
-      child: PixelPanel(
-        style: PixelBoxStyle.slot.copyWith(shadowPx: 0),
-        padding: 1,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: grid.px(2),
-            vertical: grid.px(1),
-          ),
-          child: Text(
-            'Link your wallet to buy cosmetics >',
-            style: PixelType.small(context),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: PixelPanel(
+          style: PixelBoxStyle.quietPaper,
+          padding: 2,
+          textured: false,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Link wallet (only needed to buy cosmetics) >',
+              style: PixelType.small(context, color: PixelPalette.slate),
+            ),
           ),
         ),
       ),
@@ -444,6 +449,8 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
           key: const ValueKey('shop_back_to_hub'),
           label: '< All',
           variant: PixelButtonVariant.secondary,
+          style: PixelBoxStyle.quietPaper,
+          textColor: PixelPalette.greenDark,
           onPressed: () {
             pixelTick(context);
             setState(() => _selectedTab = null);

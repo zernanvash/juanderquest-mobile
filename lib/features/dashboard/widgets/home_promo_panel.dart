@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/pixel/generated/designer_art.g.dart';
 import '../../../core/pixel/generated/pixel_palette.g.dart';
-import '../../../core/pixel/pixel_art.dart';
 import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
@@ -26,11 +24,16 @@ final homePromoUrlLauncherProvider = Provider<PromoUrlLauncher>(
   (_) => _defaultLaunchPromoUrl,
 );
 
+/// Plan 137 WP2: quiet flat promo surface with one accent rule and a single
+/// unmistakable primary action.
 const _promoCardStyle = PixelBoxStyle(
   fill: PixelPalette.cream,
-  highlight: PixelPalette.sunLight,
-  shade: PixelPalette.amber,
+  highlight: PixelPalette.cream,
+  shade: PixelPalette.paperDim,
   outline: PixelPalette.woodDeep,
+  corner: 2,
+  shadowPx: 0,
+  bevel: false,
 );
 
 /// Highlighted admin-controlled feedback/promotion form card on Home.
@@ -98,34 +101,46 @@ class _HomePromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grid = PixelGrid.of(context);
+    final showEyebrow = !promo.title.toLowerCase().contains('feedback');
     return PixelPanel(
       key: const ValueKey('home_promo_panel'),
       style: _promoCardStyle,
+      textured: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          Container(
+            height: grid.px(1),
+            color: PixelPalette.sun,
+          ),
+          SizedBox(height: grid.px(2)),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox.square(
-                dimension: 20,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: PixelSprite(DesignerArt.juanChoice, scale: 2),
-                ),
-              ),
-              SizedBox(width: grid.px(2)),
-              const Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    PixelChip(
-                      'FEEDBACK',
-                      style: PixelBoxStyle.gold,
-                      textColor: PixelPalette.ink,
+                    if (showEyebrow) ...[
+                      Text(
+                        'Feedback',
+                        key: const ValueKey('home_promo_eyebrow'),
+                        style: PixelType.small(
+                          context,
+                          color: PixelPalette.woodDeep,
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      SizedBox(height: grid.px(0.5)),
+                    ],
+                    Text(
+                      promo.title,
+                      key: const ValueKey('home_promo_title'),
+                      softWrap: true,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelType.title(context, color: PixelPalette.ink),
                     ),
                   ],
                 ),
@@ -137,8 +152,8 @@ class _HomePromoCard extends StatelessWidget {
                   key: const ValueKey('home_promo_dismiss'),
                   onTap: onDismiss,
                   child: const SizedBox(
-                    width: 40,
-                    height: 40,
+                    width: 48,
+                    height: 48,
                     child: Center(
                       child: Icon(
                         Icons.close_rounded,
@@ -151,28 +166,18 @@ class _HomePromoCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: grid.px(2)),
-          Text(
-            promo.title,
-            key: const ValueKey('home_promo_title'),
-            softWrap: true,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: PixelType.body(context, color: PixelPalette.ink)
-                .copyWith(fontWeight: FontWeight.w700),
-          ),
           if (promo.body.isNotEmpty) ...[
-            SizedBox(height: grid.px(1.5)),
+            SizedBox(height: grid.px(1)),
             Text(
               promo.body,
               key: const ValueKey('home_promo_body'),
               softWrap: true,
               maxLines: 5,
               overflow: TextOverflow.ellipsis,
-              style: PixelType.small(context, color: PixelPalette.slate),
+              style: PixelType.body(context, color: PixelPalette.slate),
             ),
           ],
-          SizedBox(height: grid.px(3)),
+          SizedBox(height: grid.px(2.5)),
           PixelButton(
             key: const ValueKey('home_promo_cta'),
             label: promo.ctaLabel.toUpperCase(),

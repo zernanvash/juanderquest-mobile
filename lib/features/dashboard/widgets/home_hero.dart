@@ -155,7 +155,8 @@ class HomeHero extends ConsumerWidget {
                             key: const ValueKey('home_hero_title_chip'),
                             label: effectiveTitle,
                             style: PixelBoxStyle.green,
-                            textColor: PixelPalette.white,
+                            textColor: textSoft,
+                            boxed: false,
                           ),
                         ],
                         if (homeTown != null) ...[
@@ -211,34 +212,65 @@ class HomeHero extends ConsumerWidget {
                 }),
               ],
               SizedBox(height: grid.px(2)),
-              // Quests, visits, towns, streak: plain on the card.
+              // Plan 137 WP2: compact stats strip using content height; use a
+              // 2x2 grid when narrow or scaled so labels never squeeze.
               KeyedSubtree(
                 key: const ValueKey('home_hero_stats_strip'),
-                child: ConstrainedBox(
-                  // Design system: tap targets are at least 48 tall.
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: grid.px(1),
-                        runSpacing: grid.px(1),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final scale =
+                        MediaQuery.textScalerOf(context).scale(1.0);
+                    final useTwoByTwo =
+                        constraints.maxWidth < 300 || scale >= 1.3;
+                    if (useTwoByTwo) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _statItem(
-                              context, 'QUESTS', '$questsCount', textSoft),
-                          _statItem(
-                              context, 'VISITS', '$visitsCount', textSoft),
-                          _statItem(context, 'TOWNS', '$townsCount', textSoft),
-                          _statItem(
-                              context, 'STREAK', '${streakDays}D', textSoft),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _statItem(context, 'QUESTS',
+                                    '$questsCount', textSoft),
+                              ),
+                              SizedBox(width: grid.px(2)),
+                              Expanded(
+                                child: _statItem(context, 'VISITS',
+                                    '$visitsCount', textSoft),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: grid.px(1)),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _statItem(context, 'TOWNS',
+                                    '$townsCount', textSoft),
+                              ),
+                              SizedBox(width: grid.px(2)),
+                              Expanded(
+                                child: _statItem(context, 'STREAK',
+                                    '${streakDays}D', textSoft),
+                              ),
+                            ],
+                          ),
                         ],
-                      ),
-                    ],
-                  ),
+                      );
+                    }
+                    return Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: grid.px(1),
+                      runSpacing: grid.px(1),
+                      children: [
+                        _statItem(context, 'QUESTS', '$questsCount', textSoft),
+                        _statItem(context, 'VISITS', '$visitsCount', textSoft),
+                        _statItem(context, 'TOWNS', '$townsCount', textSoft),
+                        _statItem(
+                            context, 'STREAK', '${streakDays}D', textSoft),
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -276,8 +308,15 @@ class HomeHero extends ConsumerWidget {
     required String label,
     required PixelBoxStyle style,
     required Color textColor,
+    bool boxed = true,
   }) {
-    return PixelChip(label, key: key, style: style, textColor: textColor);
+    return PixelChip(
+      label,
+      key: key,
+      style: style,
+      textColor: textColor,
+      boxed: boxed,
+    );
   }
 
   Widget _homeTownLine(

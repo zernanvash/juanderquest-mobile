@@ -9,6 +9,7 @@ import '../../../core/pixel/pixel_box.dart';
 import '../../../core/pixel/pixel_controls.dart';
 import '../../../core/pixel/pixel_feedback.dart';
 import '../../../core/pixel/pixel_grid.dart';
+import '../../../core/pixel/pixel_ink.dart';
 import '../../../core/pixel/pixel_rpg.dart';
 import '../../../core/pixel/pixel_text.dart';
 import '../../../core/pixel/pixel_text_3d.dart';
@@ -47,14 +48,17 @@ class HomeVlogPanel extends ConsumerWidget {
 
     return PixelPanel(
       key: const ValueKey('home_vlog_panel'),
-      style: PixelBoxStyle.wood,
+      style: PixelBoxStyle.quiet,
+      textured: false,
       padding: PixelPanel.sectionPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PixelSectionTitle(
             'JUANLOG',
+            colors: PixelText3DColors.green,
             value: running ? 'TRAIL RUNNING' : null,
+            valueColor: PixelPalette.greenDark,
           ),
           SizedBox(height: grid.px(2)),
           if (running) ...[
@@ -78,6 +82,8 @@ class HomeVlogPanel extends ConsumerWidget {
                     key: const ValueKey('home_vlog_my_vlogs'),
                     label: 'MY VLOGS (${saved.length})',
                     variant: PixelButtonVariant.secondary,
+                    style: PixelBoxStyle.quietPaper,
+                    textColor: PixelPalette.greenDark,
                     onPressed: () => unawaited(_showSaved(context)),
                   ),
                 ),
@@ -153,7 +159,7 @@ class _RunningTrail extends ConsumerWidget {
           (session.trailTitle ?? 'Trail').toUpperCase(),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: PixelType.body(context, color: PixelPalette.paper)
+          style: PixelType.body(context, color: PixelPalette.ink)
               .copyWith(fontWeight: FontWeight.w700),
         ),
         if (next != null) ...[
@@ -167,13 +173,13 @@ class _RunningTrail extends ConsumerWidget {
                 dist != null
                     ? 'NEXT: $next · ${_formatDistance(dist)}'
                     : 'NEXT: $next',
-                style: PixelType.small(context, color: PixelPalette.cream),
+                style: PixelType.small(context, color: PixelPalette.slate),
               ),
               PixelChip(
                 inRange ? 'IN RANGE' : 'OUTSIDE TOLERANCE',
                 key: const ValueKey('home_vlog_tolerance_badge'),
-                style: inRange ? PixelBoxStyle.green : PixelBoxStyle.gold,
-                textColor: inRange ? PixelPalette.paper : PixelPalette.ink,
+                boxed: false,
+                textColor: inRange ? PixelPalette.greenDark : PixelInk.gold,
               ),
             ],
           ),
@@ -186,6 +192,8 @@ class _RunningTrail extends ConsumerWidget {
                 key: const ValueKey('home_vlog_resume_trail'),
                 label: 'RESUME TRAIL',
                 variant: PixelButtonVariant.secondary,
+                style: PixelBoxStyle.quietPaper,
+                textColor: PixelPalette.greenDark,
                 onPressed: () =>
                     context.push('/navigate', extra: session.destination),
               ),
