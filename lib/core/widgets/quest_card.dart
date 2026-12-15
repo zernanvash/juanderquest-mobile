@@ -50,6 +50,8 @@ class QuestCard extends StatelessWidget {
     if (status.toUpperCase() == 'COMPLETED') return _completedCard(context);
     final grid = PixelGrid.of(context);
     final card = PixelPanel(
+      style: PixelBoxStyle.quiet,
+      textured: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -169,13 +171,13 @@ class QuestCard extends StatelessWidget {
             children: [
               PixelChip(
                 '${quest.radiusMeters}m geofence',
-                style: PixelBoxStyle.slot,
+                boxed: false,
                 textColor: PixelPalette.slate,
               ),
               if (quest.steps.isNotEmpty)
                 PixelChip(
                   '${quest.steps.length} ${quest.steps.length == 1 ? 'task' : 'tasks'}',
-                  style: PixelBoxStyle.slot,
+                  boxed: false,
                   textColor: PixelPalette.slate,
                 ),
             ],
@@ -187,8 +189,9 @@ class QuestCard extends StatelessWidget {
                 child: PixelButton(
                   key: ValueKey('quest_directions_${quest.id}'),
                   label: 'Directions',
-                  style: PixelBoxStyle.wood,
-                  textColor: PixelPalette.white,
+                  variant: PixelButtonVariant.secondary,
+                  style: PixelBoxStyle.quietPaper,
+                  textColor: PixelPalette.greenDark,
                   expand: true,
                   onPressed: onDirections,
                 ),
@@ -198,6 +201,7 @@ class QuestCard extends StatelessWidget {
                 child: PixelButton(
                   key: ValueKey('quest_open_${quest.id}'),
                   label: dailyMission ? 'Play >' : 'View quest >',
+                  variant: PixelButtonVariant.primary,
                   expand: true,
                   onPressed: onTap,
                 ),
@@ -236,6 +240,8 @@ class QuestCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: PixelPanel(
+          style: PixelBoxStyle.quiet,
+          textured: false,
           padding: 2,
           child: Row(
             children: [
@@ -268,8 +274,8 @@ class QuestCard extends StatelessWidget {
               SizedBox(width: grid.px(1)),
               const PixelChip(
                 'Completed',
-                style: PixelBoxStyle.green,
-                textColor: PixelPalette.white,
+                boxed: false,
+                textColor: PixelPalette.greenDark,
               ),
             ],
           ),

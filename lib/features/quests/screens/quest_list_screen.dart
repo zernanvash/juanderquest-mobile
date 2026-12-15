@@ -175,16 +175,27 @@ class _QuestListScreenState extends ConsumerState<QuestListScreen> {
   }) {
     if (state.isLoading && state.quests.isEmpty) {
       return [
-        const Padding(
-          padding: EdgeInsets.all(32),
-          child: Center(child: PixelLoader()),
+        Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            key: const ValueKey('my_quests_list_loading'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const PixelLoader(label: 'Loading quests'),
+              SizedBox(height: grid.px(2)),
+              Text(
+                'Loading quests…',
+                style: PixelType.body(context, color: PixelPalette.slate),
+              ),
+            ],
+          ),
         ),
       ];
     }
     if (state.error != null && state.quests.isEmpty) {
       return [
         _UnavailablePanel(
-          message: 'Failed to load quest trails',
+          message: "Couldn't load quests",
           onRetry: () => ref.read(questProvider.notifier).fetchQuests(),
         ),
       ];
@@ -293,10 +304,11 @@ class _UnavailablePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return PixelEmptyState(
       key: const ValueKey('my_quests_list_error'),
-      icon: DesignerArt.questionMark,
       title: message,
+      message: 'Check your connection and try again.',
       action: PixelButton(
-        label: 'RETRY',
+        key: const ValueKey('my_quests_retry_button'),
+        label: 'Retry',
         variant: PixelButtonVariant.primary,
         onPressed: onRetry,
       ),

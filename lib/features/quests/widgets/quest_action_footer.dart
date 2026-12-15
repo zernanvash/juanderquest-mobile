@@ -45,6 +45,8 @@ extension _QuestActionFooter on _DetailContentState {
                     key: const ValueKey('quest_funding_btn'),
                     label: tr(context, en: 'Funding', tl: 'Pondo'),
                     variant: PixelButtonVariant.secondary,
+                    style: PixelBoxStyle.quietPaper,
+                    textColor: PixelPalette.greenDark,
                     onPressed: () =>
                         context.push('/quests/${widget.quest.id}/funding'),
                   ),
@@ -52,6 +54,8 @@ extension _QuestActionFooter on _DetailContentState {
                     key: const ValueKey('quest_qr_sheet_btn'),
                     label: 'QR sheet',
                     variant: PixelButtonVariant.secondary,
+                    style: PixelBoxStyle.quietPaper,
+                    textColor: PixelPalette.greenDark,
                     onPressed: () =>
                         context.push('/quests/${widget.quest.id}/qr-sheet'),
                   ),
@@ -173,6 +177,8 @@ extension _QuestActionFooter on _DetailContentState {
                         key: const ValueKey('quest_retry_progress_btn'),
                         label: 'Retry progress',
                         variant: PixelButtonVariant.secondary,
+                        style: PixelBoxStyle.quietPaper,
+                        textColor: PixelPalette.greenDark,
                         compact: true,
                         onPressed: _loading ? null : _loadProgress,
                       ),
@@ -221,7 +227,24 @@ extension _QuestActionFooter on _DetailContentState {
                   ),
                   SizedBox(height: grid.px(1)),
                   if (_loading)
-                    const Center(child: PixelLoader())
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const PixelLoader(label: 'Loading quest progress'),
+                        SizedBox(width: grid.px(2)),
+                        Flexible(
+                          child: Text(
+                            'Loading progress…',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: PixelType.small(
+                              context,
+                              color: PixelPalette.paperDim,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
                   else if (!signedIn)
                     PixelButton(
                       key: const ValueKey('quest_signin_btn'),

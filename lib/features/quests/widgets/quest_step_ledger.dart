@@ -74,14 +74,14 @@ extension _QuestStepLedger on _DetailContentState {
     final isNeedsChanges = step.isNeedsChanges;
     final isReady = step.isReady;
     final isLocked = step.isLocked;
-    final readyStyle = PixelBoxStyle.parchment.copyWith(
+    final readyStyle = PixelBoxStyle.quiet.copyWith(
       outline: PixelPalette.sun,
     );
     final style = isReady
         ? readyStyle
         : isLocked
-            ? PixelBoxStyle.slot
-            : PixelBoxStyle.parchment;
+            ? PixelBoxStyle.slot.copyWith(bevel: false, shadowPx: 0)
+            : PixelBoxStyle.quiet;
     final actionVisible = hasAttempt &&
         (isReady || isNeedsChanges) &&
         !_completed &&
@@ -90,6 +90,7 @@ extension _QuestStepLedger on _DetailContentState {
     return PixelPanel(
       key: ValueKey('quest_task_${step.order}'),
       style: style,
+      textured: false,
       padding: 2,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

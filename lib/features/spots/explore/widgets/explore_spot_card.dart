@@ -65,7 +65,8 @@ class ExploreSpotCard extends StatelessWidget {
           onTapCard();
         },
         child: PixelPanel(
-          style: PixelBoxStyle.parchment,
+          style: PixelBoxStyle.quiet,
+          textured: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -103,33 +104,31 @@ class ExploreSpotCard extends StatelessWidget {
                     ),
                     SizedBox(height: grid.px(1)),
 
-                    // Town · Category caption + Optional Truthful Recommendation Chip
-                    Wrap(
-                      spacing: grid.px(1),
-                      runSpacing: grid.px(1),
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          '${spot.municipality.toUpperCase()} · ${categoryLabel(spot.category).toUpperCase()}',
-                          style: PixelType.small(
-                            context,
-                            color: PixelInk.muted,
-                          ),
-                        ),
-                        if (recommendationReason != null)
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: PixelChip(
-                              recommendationReason.toUpperCase(),
-                              style: _recommendationStyle(recommendationReason),
-                              textColor: _recommendationTextColor(
-                                recommendationReason,
-                              ),
-                            ),
-                          ),
-                      ],
+                    // Town · Category caption
+                    Text(
+                      '${spot.municipality.toUpperCase()} · ${categoryLabel(spot.category).toUpperCase()}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelType.small(
+                        context,
+                        color: PixelInk.muted,
+                      ),
                     ),
+                    // Plan 137 WP4: wrapping sentence-case recommendation
+                    // metadata (no FittedBox or action-like raised chip).
+                    if (recommendationReason != null) ...[
+                      SizedBox(height: grid.px(1)),
+                      Text(
+                        recommendationReason,
+                        key: ValueKey('explore_reason_${spot.id}'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: PixelType.small(
+                          context,
+                          color: _recommendationTextColor(recommendationReason),
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ],
                     if (hasQuest) ...[
                       SizedBox(height: grid.px(1)),
                       // Owner 2026-11-17: just the trophy, no words.
@@ -256,24 +255,13 @@ class ExploreSpotCard extends StatelessWidget {
     );
   }
 
-  static PixelBoxStyle _recommendationStyle(String reason) {
-    final lower = reason.toLowerCase();
-    if (lower.contains('quest') || lower.contains('saved in your wishlist')) {
-      return PixelBoxStyle.gold;
-    }
-    if (lower.contains('quiet') || lower.startsWith('visited by @')) {
-      return PixelBoxStyle.green;
-    }
-    return PixelBoxStyle.parchment;
-  }
-
   static Color _recommendationTextColor(String reason) {
     final lower = reason.toLowerCase();
     if (lower.contains('quest') || lower.contains('saved in your wishlist')) {
-      return PixelPalette.ink;
+      return PixelInk.gold;
     }
     if (lower.contains('quiet') || lower.startsWith('visited by @')) {
-      return PixelPalette.white;
+      return PixelPalette.greenDark;
     }
     return PixelPalette.greenDeep;
   }
